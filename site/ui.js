@@ -40,7 +40,7 @@
   }
   function set(k, v) {
     prefs[k] = v;
-    if (k === 't' && v === 'light') delete prefs.t;
+    if (k === 't' && v === 'dark') delete prefs.t;
     if (k === 'f' && v === 1) delete prefs.f;
     if (k === 'c' && !v) delete prefs.c;
     save(prefs); apply();
