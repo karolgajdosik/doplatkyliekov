@@ -11,7 +11,7 @@
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* bez úložiska */ } }
   var prefs = load();
   function cur() {
-    return { t: prefs.t || 'light', f: prefs.f != null ? +prefs.f : 1, c: !!prefs.c };
+    return { t: prefs.t || 'dark', f: prefs.f != null ? +prefs.f : 1, c: !!prefs.c };
   }
   function apply() {
     var p = cur();
@@ -21,7 +21,7 @@
     if (p.c) root.dataset.contrast = 'high'; else delete root.dataset.contrast;
     var light = root.dataset.eff === 'light';
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', p.c ? (light ? '#ffffff' : '#000000') : (light ? '#ffffff' : '#0e1714'));
+    if (meta) meta.setAttribute('content', p.c ? (light ? '#ffffff' : '#000000') : (light ? '#ffffff' : '#05070a'));
     paint();
   }
   function paint() {
@@ -156,4 +156,8 @@
   // kto už hodnotil, nevidí otázku znova
   var box = document.querySelector('[data-feedback]');
   if (box) { try { if (localStorage.getItem('fb:' + box.getAttribute('data-feedback'))) box.hidden = true; } catch (err) {} }
+  // dizajn Nočný pulz: trvalé animácie (žiara, obiehajúci okraj, pás úspor) až po načítaní alebo pri prvej interakcii
+  function pzOn() { document.documentElement.classList.add('pz-on'); }
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, pzOn, { once: true, passive: true }); });
+  if (document.readyState === 'complete') setTimeout(pzOn, 3500); else window.addEventListener('load', function () { setTimeout(pzOn, 3500); }, { once: true });
 })();

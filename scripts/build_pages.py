@@ -277,9 +277,9 @@ def load(name, default=None):
 # ---------- šablóny ----------
 
 # písma sú na vlastnom serveri (site/fonts, @font-face v style.css) – rýchlejšie a bez kontaktu s Google
-FONTS = ('<link rel="preload" href="/fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>'
-         '<link rel="preload" href="/fonts/onest-latin-ext-wght-normal.woff2" as="font" type="font/woff2" crossorigin>'
-         '<meta name="theme-color" content="#ffffff">'
+FONTS = ('<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>'
+         '<link rel="preload" href="/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>'
+         '<meta name="theme-color" content="#05070a">'
          '<link rel="manifest" href="/manifest.webmanifest">'
          '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">'
          '<meta name="apple-mobile-web-app-capable" content="yes">'
@@ -320,7 +320,7 @@ IC = {
 }
 
 # skript v <head>: použije uloženú voľbu zobrazenia ešte pred vykreslením (bez bliknutia)
-PREFS_HEAD = ("<script>(function(){var d=document.documentElement;d.dataset.theme='light';d.dataset.fs='1';"
+PREFS_HEAD = ("<script>(function(){var d=document.documentElement;d.dataset.theme='dark';d.dataset.fs='1';"
               "try{var s=JSON.parse(localStorage.getItem('zobrazenie.v1')||'{}');if(s.t)d.dataset.theme=s.t;"
               "if(s.f!=null)d.dataset.fs=s.f;if(s.c)d.dataset.contrast='high';}catch(e){}var t=d.dataset.theme;"
               "d.dataset.eff=(t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';})();</script>")
@@ -1137,6 +1137,14 @@ def limit_year_note():
     return ""
 
 
+def price_ring(p, label="platíte vy"):
+    """Prstenec: akú časť ceny v lekárni doplácate (dizajn Nočný pulz). Dekorácia, čísla sú vedľa v texte."""
+    if not p.get("konc") or p.get("dop") is None:
+        return ""
+    share = max(0, min(100, round(100 * p["dop"] / p["konc"])))
+    return f'<span class="ring" style="--p:{share}" aria-hidden="true"><b>{share} %</b><small>{esc(label)}</small></span>'
+
+
 def is_chronic(g):
     """Lieky na dlhodobé užívanie (tablety, kapsuly ústami; bez antiinfektív a liekov proti bolesti) – pri nich dáva zmysel ročná úspora."""
     return g["f"].startswith("p.o.") and not re.match(r"^(J|N02|M01A|A07|P)", g["a"] or "")
@@ -1750,7 +1758,7 @@ def build():
   </section>
     {alerts_html}
   <section class="slip">
-    <div class="prices prices-top">
+    <div class="prices prices-top{' has-ring' if price_ring(p) else ''}">{price_ring(p)}
       <div><span>Cena v lekárni</span><b>{eur(p['konc'])}</b></div>
       <div><span>Zaplatí poisťovňa</span><b>{eur(p['uzp'])}</b></div>
       <div class="you"><span>Doplatíte vy</span><b class="dop">{eur(p['dop'])}</b></div>
@@ -3371,7 +3379,44 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
                  + "".join(f'<a href="/lekarne/{q}" style="--c:{c}"><i></i>{t}<b>{n}</b></a>' for q, t, n, c in cats_links if n)
                  + '</nav></section>')
     conds_html = "".join(f'<a href="/choroby/{c[0]}/">{esc(c[1][:1].upper() + c[1][1:])}</a>' for c in CONDITIONS[:8])
+    # dizajn „Nočný pulz“ (29. 11. 2026): ukážka výsledku vedľa vyhľadávania a bežiaci pás najväčších úspor;
+    # výber rovnaký ako „Kde sa najviac preplatí“ (index.html): tablety ústami, rozdiel aspoň 2 €, bez opioidov
+    tops_b = []
+    for g in groups:
+        l = sorted_items(g)
+        if len(l) < 2 or not g["f"].startswith("p.o.") or re.match(r"^(N02A|N07B)", g["a"] or ""):
+            continue
+        mx = max(l, key=lambda x: x["dop"])
+        if mx["dop"] - l[0]["dop"] >= 2 and mx["dop"] <= 40 and (mx["konc"] or 0) <= 120:
+            tops_b.append((mx["dop"] - l[0]["dop"], g, mx, l))
+    tops_b.sort(key=lambda t: -t[0])
+    demo_html = ticker_html = ""
+    if tops_b:
+        gap, g, mx, l = next((t for t in tops_b if len(t[3]) >= 4), tops_b[0])
+        share = round(100 * mx["dop"] / mx["konc"]) if mx["konc"] else 0
+        show = l[:3] + [mx] if mx not in l[:3] else l[:4]
+        rows_d = "".join(
+            f'<span class="hd-n{" me" if x is mx else ""}">{esc(x["name"])}</span>'
+            f'<span class="hd-t"><i class="{"best" if x is l[0] else "me" if x is mx else ""}" style="width:{max(3, round(100 * x["dop"] / mx["dop"]))}%"></i></span>'
+            f'<span class="hd-v{" best" if x is l[0] else " me" if x is mx else ""}">{eur(x["dop"])}</span>' for x in show)
+        yearly = (f'<span class="hd-chip c-save"><b>−{eur(gap * 12)}</b><small>ročne pri 1 balení mesačne</small></span>'
+                  if is_chronic(g) else "")
+        demo_html = (
+                     f'<a class="hero-demo" href="/liek/{esc(mx["slug"])}/" aria-label="Ukážka porovnania: {esc(mx["name"])}, doplatok {eur(mx["dop"])}, '
+                     f'najlacnejšia náhrada {esc(l[0]["name"])} za {eur(l[0]["dop"])}">'
+                     f'<span class="hd-card" aria-hidden="true"><span class="hd-head"><span><b>{esc(mx["name"])}</b>'
+                     f'<small>{esc(g["a"])} · {esc(g["s"].upper())}</small></span>'
+                     f'<span class="hd-ring" style="--p:{share}"><span><b>{share} %</b><small>platíte vy</small></span></span></span>'
+                     f'<span class="hd-rows">{rows_d}</span>'
+                     f'<span class="hd-foot"><span>Úspora na balení</span><b>−{eur(gap)}</b></span></span>'
+                     f'<span aria-hidden="true">{yearly}<span class="hd-chip c-zero"><b>{f"{zero_total:,}".replace(",", " ")}</b><small>liekov za 0 €</small></span>'
+                     f'<span class="hd-chip c-ai">{IC["spark"]}<small>AI prečíta krabičku aj recept</small></span></span></a>')
+        items_t = "".join(f'<li><a href="/liek/{esc(t[2]["slug"])}/">{esc(t[2]["name"])} <s>{eur(t[2]["dop"])}</s> → {esc(t[3][0]["name"])} '
+                          f'<b>{eur(t[3][0]["dop"])}</b></a></li>' for t in tops_b[:8])
+        ticker_html = (f'<section class="ticker" aria-label="Najväčšie úspory: rovnaká látka, nižší doplatok"><div class="tk-track">'
+                       f'<ul>{items_t}</ul><ul aria-hidden="true">{items_t.replace("<a ", "<a tabindex=\"-1\" ")}</ul></div></section>')
     for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header("/"), "TILES": tiles_html, "BANNER": banner_html, "MAPA": mapa_html, "CONDS": conds_html,
+                 "DEMO": demo_html, "TICKER": ticker_html,
                  "FOOTER": site_footer(esc(PLATNOST)), "BOTTOM": bottom_nav("/"), "PANELS": site_panels("/")}.items():
         tpl = tpl.replace(f"<!--{k}-->", v)
     tpl = tpl.replace('<link rel="canonical" href="https://doplatkyliekov.sk/">', '<link rel="canonical" href="https://doplatkyliekov.sk/">\n' + hreflang_links(alt_paths("root")))
@@ -3397,7 +3442,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
         tiles_l = L["tiles"](L["date"](nxt["platnostIso"]) if nxt else "", n_vyp, zero_total)
         tiles_l_html = "".join(f'<a class="tile{cls}" href="{h}">{IC[ic]}<strong>{esc(t)}</strong><span>{esc(sub)}</span></a>'
                                for h, ic, t, sub, cls in tiles_l)
-        for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header_l(L, L["root"]), "TILES": tiles_l_html, "CONDS": conds_html,
+        for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header_l(L, L["root"]), "TILES": tiles_l_html, "CONDS": conds_html, "DEMO": "", "TICKER": "", "BANNER": "",
                      "FOOTER": site_footer_l(L, esc(PLATNOST), alt_paths("root")), "BOTTOM": bottom_nav_l(L, L["root"]),
                      "PANELS": site_panels_l(L, L["root"])}.items():
             tl = tl.replace(f"<!--{k}-->", v)
