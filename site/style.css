@@ -1168,3 +1168,27 @@ h2 { letter-spacing: -0.025em; }
 :root[data-eff="dark"]:not([data-contrast]) .mapa-pin em, :root[data-eff="dark"]:not([data-contrast]) .mapa-pin b { background: #0d1218; color: color-mix(in srgb, var(--c) 45%, #fff); }
 :root[data-eff="dark"]:not([data-contrast]) .mapa-pin { box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 4px 14px rgba(0, 0, 0, .6); }
 :root[data-eff="dark"]:not([data-contrast]) .mapa-cat:focus-visible, :root[data-eff="dark"]:not([data-contrast]) .mapa-chip:focus-visible, :root[data-eff="dark"]:not([data-contrast]) .mapa-main:focus-visible, :root[data-eff="dark"]:not([data-contrast]) .mapa-btn:focus-visible, :root[data-eff="dark"]:not([data-contrast]) .mapa-loc:focus-visible { outline-color: var(--accent); }
+
+/* ---------- Nočný pulz: hlavička bez presvitania obsahu, zoznamy liekov (30. 11. 2026) ---------- */
+:root[data-eff="dark"]:not([data-contrast]) .site-head { background: linear-gradient(180deg, #05070a 0%, #05070a 72%, rgba(5, 7, 10, 0) 100%); padding-bottom: 10px; }
+:root[data-eff="dark"]:not([data-contrast]) main input.filter, :root[data-eff="dark"]:not([data-contrast]) .filter { background: #0b1016 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%233df5b0' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 20px 50%; padding-left: 54px; border-color: var(--line-strong); box-shadow: 0 0 50px -18px rgba(61, 245, 176, .35); }
+:root[data-eff="dark"]:not([data-contrast]) main input.filter:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(61, 245, 176, .15), 0 0 40px -10px rgba(61, 245, 176, .55); outline: none; }
+.zero-group summary { align-items: center; }
+.zero-group summary span { font-family: var(--font-display); letter-spacing: -0.015em; }
+.zero-group summary::before { content: "+"; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; margin-right: 4px; border: 1px solid var(--line-strong); font-size: 17px; line-height: 1; transition: transform .2s; }
+.zero-group[open] summary::before { content: "−"; }
+.zero-group summary small { font-family: var(--font-mono); font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); }
+.zero-group .glist { gap: 0; }
+.zero-group .glist li { border: 0; border-radius: 0; padding: 14px 2px; border-top: 1px solid var(--line); }
+.glist h3 a { text-decoration: none; }
+.glist h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.zero-group .glist h3 { font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.zero-group .glist h3 a::after { content: " →"; }
+:root[data-eff="dark"]:not([data-contrast]) .zero-group { background: linear-gradient(160deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .015)); border-color: var(--line); transition: border-color .2s; }
+:root[data-eff="dark"]:not([data-contrast]) .zero-group:hover, :root[data-eff="dark"]:not([data-contrast]) .zero-group[open] { border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+:root[data-eff="dark"]:not([data-contrast]) .zero-group[open] summary::before { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); box-shadow: 0 0 18px -2px var(--glow); }
+:root[data-eff="dark"]:not([data-contrast]) .zero-group .glist li { background: transparent; border-top-color: var(--line); }
+:root[data-eff="dark"]:not([data-contrast]) .zero-group .glist li:hover { border-color: var(--line); background: linear-gradient(90deg, rgba(61, 245, 176, .05), transparent 80%); }
+:root[data-eff="dark"]:not([data-contrast]) .glist .gline .mono { color: var(--accent); }
+.zero-group .gline .mono { padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); font-size: 15px; }
+:root[data-eff="dark"]:not([data-contrast]) .zero-group .gline .mono { box-shadow: 0 0 16px -6px var(--glow); }
