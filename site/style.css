@@ -1192,3 +1192,12 @@ h2 { letter-spacing: -0.025em; }
 :root[data-eff="dark"]:not([data-contrast]) .glist .gline .mono { color: var(--accent); }
 .zero-group .gline .mono { padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); font-size: 15px; }
 :root[data-eff="dark"]:not([data-contrast]) .zero-group .gline .mono { box-shadow: 0 0 16px -6px var(--glow); }
+
+/* ---------- Nočný pulz: odkazy, pilulky, nadpis mapy (30. 11. 2026) ---------- */
+.chips a { text-decoration: none; }
+.chips a:hover { border-color: var(--accent); color: var(--accent); }
+:root[data-eff="dark"]:not([data-contrast]) main a { text-decoration-color: rgba(61, 245, 176, .45); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+:root[data-eff="dark"]:not([data-contrast]) main a:hover { text-decoration-color: currentColor; }
+:root[data-eff="dark"]:not([data-contrast]) .chips a { background: rgba(255, 255, 255, .04); border-color: var(--line-strong); }
+.mapa-h1 { font-family: var(--font-display); letter-spacing: -0.04em; font-weight: 600; font-size: clamp(34px, 5.6vw, 56px); line-height: 1.03; }
+:root[data-eff="dark"]:not([data-contrast]) .mapa-h1 { background: linear-gradient(92deg, #f2f5f7 0%, #f2f5f7 45%, #9ff7d3 80%, #c9c1ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
