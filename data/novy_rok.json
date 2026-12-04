@@ -1,0 +1,198 @@
+{
+ "rok": 2027,
+ "platnost": "2027-01-01",
+ "up": 59,
+ "down": 23,
+ "gone": 9,
+ "new": 25,
+ "top_down": [
+  {
+   "n": "Lenalidomid STADA 10 mg tvrdé kapsuly",
+   "slug": "lenalidomid-stada-10-mg-tvrde-kapsuly-8485c",
+   "s": "Lenalidomid",
+   "pack": "cps dur 21x10 mg",
+   "od": 255.11,
+   "do": 0.0,
+   "d": -255.11
+  },
+  {
+   "n": "Pomalidomid STADA 4 mg tvrdé kapsuly",
+   "slug": "pomalidomid-stada-4-mg-tvrde-kapsuly-9716e",
+   "s": "Pomalidomid",
+   "pack": "cps dur 21x4 mg",
+   "od": 215.3,
+   "do": 0.0,
+   "d": -215.3
+  },
+  {
+   "n": "Lenalidomid STADA 25 mg tvrdé kapsuly",
+   "slug": "lenalidomid-stada-25-mg-tvrde-kapsuly-8487c",
+   "s": "Lenalidomid",
+   "pack": "cps dur 21x25 mg",
+   "od": 184.83,
+   "do": 0.0,
+   "d": -184.83
+  },
+  {
+   "n": "Nintedanib Teva 150 mg mäkké kapsuly",
+   "slug": "nintedanib-teva-150-mg-makke-kapsuly-5706e",
+   "s": "Nintedanib",
+   "pack": "cps mol 60x1x150 mg",
+   "od": 198.42,
+   "do": 135.38,
+   "d": -63.04
+  },
+  {
+   "n": "Nilotinib STADA 200 mg tvrdé kapsuly",
+   "slug": "nilotinib-stada-200-mg-tvrde-kapsuly-7309e",
+   "s": "Nilotinib",
+   "pack": "cps dur 120",
+   "od": 18.45,
+   "do": 0.0,
+   "d": -18.45
+  },
+  {
+   "n": "Enkia 2,5 mg filmom obalené tablety",
+   "slug": "enkia-2-5-mg-filmom-obalene-tablety-0538f",
+   "s": "Rivaroxabán",
+   "pack": "tbl flm 196x2,5 mg",
+   "od": 28.39,
+   "do": 15.03,
+   "d": -13.36
+  },
+  {
+   "n": "Metoject PEN 7,5 mg injekčný roztok naplnený v injekčnom pere",
+   "slug": "metoject-pen-7-5-mg-injekcny-roztok-naplneny-v-injekcnom-per-4680e",
+   "s": "Metotrexát",
+   "pack": "sol ira 1x0,15 ml/7,5 mg",
+   "od": 5.12,
+   "do": 0.0,
+   "d": -5.12
+  },
+  {
+   "n": "MST Continus 100 mg",
+   "slug": "mst-continus-100-mg-94312",
+   "s": "Morfín",
+   "pack": "tbl mod 60x100 mg",
+   "od": 4.65,
+   "do": 0.0,
+   "d": -4.65
+  },
+  {
+   "n": "Metoject PEN 10 mg injekčný roztok naplnený v injekčnom pere",
+   "slug": "metoject-pen-10-mg-injekcny-roztok-naplneny-v-injekcnom-pere-4581e",
+   "s": "Metotrexát",
+   "pack": "sol ira 1x0,2 ml/10 mg",
+   "od": 4.41,
+   "do": 0.0,
+   "d": -4.41
+  },
+  {
+   "n": "Xerdoxo 2,5 mg filmom obalené tablety",
+   "slug": "xerdoxo-2-5-mg-filmom-obalene-tablety-4390d",
+   "s": "Rivaroxabán",
+   "pack": "tbl flm 56x2,5 mg",
+   "od": 8.38,
+   "do": 4.5,
+   "d": -3.88
+  }
+ ],
+ "top_up": [
+  {
+   "n": "Gevesla 150 mg",
+   "slug": "gevesla-150-mg-9576e",
+   "s": "Nintedanib",
+   "pack": "cps mol 60x1x150 mg",
+   "od": 198.42,
+   "do": 459.78,
+   "d": 261.36
+  },
+  {
+   "n": "Puqod 150 mg mäkké kapsuly",
+   "slug": "puqod-150-mg-makke-kapsuly-6320e",
+   "s": "Nintedanib",
+   "pack": "cps mol 60x1x150 mg",
+   "od": 198.42,
+   "do": 459.78,
+   "d": 261.36
+  },
+  {
+   "n": "Nintedanib STADA 150 mg",
+   "slug": "nintedanib-stada-150-mg-0348f",
+   "s": "Nintedanib",
+   "pack": "cps mol 60x1x150 mg",
+   "od": 198.42,
+   "do": 459.78,
+   "d": 261.36
+  },
+  {
+   "n": "Ofev 150 mg mäkké kapsuly",
+   "slug": "ofev-150-mg-makke-kapsuly-3085b",
+   "s": "Nintedanib",
+   "pack": "cps mol 60x1x150 mg",
+   "od": 1179.51,
+   "do": 1440.87,
+   "d": 261.36
+  },
+  {
+   "n": "Bendamustine Glenmark 2,5 mg/ml",
+   "slug": "bendamustine-glenmark-2-5-mg-ml-6406b",
+   "s": "Bendamustín",
+   "pack": "plc ifo 5x100 mg",
+   "od": 0.03,
+   "do": 260.24,
+   "d": 260.21
+  },
+  {
+   "n": "Nintedanib Accord 150 mg mäkké kapsuly",
+   "slug": "nintedanib-accord-150-mg-makke-kapsuly-6167e",
+   "s": "Nintedanib",
+   "pack": "cps mol 60x150 mg",
+   "od": 0.0,
+   "do": 135.38,
+   "d": 135.38
+  },
+  {
+   "n": "Imatinib STADA Arzneimittel 100 mg filmom obalené tablety",
+   "slug": "imatinib-stada-arzneimittel-100-mg-filmom-obalene-tablety-0213f",
+   "s": "Imatinib",
+   "pack": "tbl flm 60x1x100 mg",
+   "od": 0.0,
+   "do": 133.42,
+   "d": 133.42
+  },
+  {
+   "n": "Imatinib Glenmark 400 mg filmom obalené tablety",
+   "slug": "imatinib-glenmark-400-mg-filmom-obalene-tablety-3996a",
+   "s": "Imatinib",
+   "pack": "tbl flm 30x400 mg",
+   "od": 0.0,
+   "do": 87.28,
+   "d": 87.28
+  },
+  {
+   "n": "Imatinib STADA Arzneimittel 400 mg filmom obalené tablety",
+   "slug": "imatinib-stada-arzneimittel-400-mg-filmom-obalene-tablety-0218f",
+   "s": "Imatinib",
+   "pack": "tbl flm 30x1x400 mg",
+   "od": 0.0,
+   "do": 87.21,
+   "d": 87.21
+  },
+  {
+   "n": "Bendamustine Glenmark 2,5 mg/ml",
+   "slug": "bendamustine-glenmark-2-5-mg-ml-6402b",
+   "s": "Bendamustín",
+   "pack": "plc ifo 5x25 mg",
+   "od": 0.0,
+   "do": 65.05,
+   "d": 65.05
+  }
+ ],
+ "dp_ok": true,
+ "dp_down": 5,
+ "dp_up": 0,
+ "dp_gone": 12,
+ "zp_ok": false,
+ "vytvorene": "2026-12-04"
+}

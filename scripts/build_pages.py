@@ -290,8 +290,8 @@ CAPSULE = ('<svg class="capsule" width="40" height="22" viewBox="0 0 40 22" aria
            'fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M11 1h9v20h-9a10 10 0 0 1 0-20z" fill="var(--accent)"/></svg>')
 
 ICON = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' "
-        "rx='8' fill='%23087a5f'/%3E%3Crect x='4' y='10' width='24' height='12' rx='6' fill='none' stroke='%23ffffff' "
-        "stroke-width='2.4'/%3E%3Cpath d='M10 10h6v12h-6a6 6 0 0 1 0-12z' fill='%23ffffff'/%3E%3C/svg%3E")
+        "rx='8' fill='%2305070a'/%3E%3Crect x='4' y='10' width='24' height='12' rx='6' fill='none' stroke='%233df5b0' "
+        "stroke-width='2.4'/%3E%3Cpath d='M10 10h6v12h-6a6 6 0 0 1 0-12z' fill='%233df5b0'/%3E%3C/svg%3E")
 
 
 # ---------- spoločné rozloženie: hlavička, menu, zobrazenie, spodná lišta, pätička ----------
@@ -322,7 +322,7 @@ IC = {
 # skript v <head>: použije uloženú voľbu zobrazenia ešte pred vykreslením (bez bliknutia)
 PREFS_HEAD = ("<script>(function(){var d=document.documentElement;d.dataset.theme='dark';d.dataset.fs='1';"
               "try{var s=JSON.parse(localStorage.getItem('zobrazenie.v1')||'{}');if(s.t)d.dataset.theme=s.t;"
-              "if(s.f!=null)d.dataset.fs=s.f;if(s.c)d.dataset.contrast='high';}catch(e){}var t=d.dataset.theme;"
+              "if(s.f!=null)d.dataset.fs=s.f;if(s.c)d.dataset.contrast='high';if(s.m)d.dataset.motion='off';}catch(e){}var t=d.dataset.theme;"
               "d.dataset.eff=(t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';})();</script>")
 
 # (adresa, názov, krátky názov na mobil, triedy: m = aj na mobile, x-960 / x-1100 = skryť pod danou šírkou)
@@ -413,6 +413,11 @@ def site_panels(path):
     <strong>Režim pre slabozrakých</strong>
     <input type="checkbox" role="switch" id="set-contrast">
     <small>Vysoký kontrast, väčšie a čitateľnejšie písmo, podčiarknuté odkazy, bez animácií a priehľadných efektov.</small>
+  </label>
+  <label class="switch">
+    <strong>Bez animácií</strong>
+    <input type="checkbox" role="switch" id="set-motion">
+    <small>Zastaví pohyblivé prvky: žiaru v pozadí, obiehajúci okraj a bežiaci pás úspor.</small>
   </label>
   <button type="button" class="set-reset" id="set-reset">Obnoviť pôvodné zobrazenie</button>
   <p class="set-note">Voľba sa uloží len v tomto prehliadači.</p>
@@ -525,6 +530,11 @@ def site_panels_l(L, path):
     <strong>{esc(L["contrast"])}</strong>
     <input type="checkbox" role="switch" id="set-contrast">
     <small>{esc(L["contrast_desc"])}</small>
+  </label>
+  <label class="switch">
+    <strong>{esc(L["motion"])}</strong>
+    <input type="checkbox" role="switch" id="set-motion">
+    <small>{esc(L["motion_desc"])}</small>
   </label>
   <button type="button" class="set-reset" id="set-reset">{esc(L["reset"])}</button>
   <p class="set-note">{esc(L["set_note"])}</p>
@@ -1137,6 +1147,14 @@ def limit_year_note():
     return ""
 
 
+def year_save(saving):
+    """Ročná úspora s výberom počtu balení mesačne (½, 1, 2, 3). Bez JavaScriptu ostane text pre jedno balenie (ui.js prepočíta)."""
+    opts = "".join(f'<label><input type="radio" name="ys" value="{v}"{" checked" if v == "1" else ""}><span>{t}</span></label>'
+                   for v, t in (("0.5", "½"), ("1", "1"), ("2", "2"), ("3", "3")))
+    return (f'<div class="year-save" data-save="{saving:.2f}"><fieldset class="ys-pick"><legend>Balení mesačne</legend>{opts}</fieldset>'
+            f'<p aria-live="polite"><span data-ys-txt>Ak užívate jedno balenie mesačne</span>, ušetríte <strong><span data-ys>{eur(saving * 12)}</span> ročne</strong>.</p></div>')
+
+
 def price_ring(p, label="platíte vy"):
     """Prstenec: akú časť ceny v lekárni doplácate (dizajn Nočný pulz). Dekorácia, čísla sú vedľa v texte."""
     if not p.get("konc") or p.get("dop") is None:
@@ -1558,8 +1576,7 @@ def build():
                        f'Najlacnejšia alternatíva s rovnakou látkou, silou a balením je '
                        f'<strong><a href="/liek/{esc(cheapest["slug"])}/">{esc(cheapest["name"])}</a></strong> za {eur(cheapest["dop"])}.</p>'
                        f'<div class="big">−{eur(saving)}<small>na jednom balení</small></div>'
-                       + (f'<p class="year-save">Ak užívate jedno balenie mesačne, ušetríte <strong>{eur(saving * 12)} ročne</strong>.</p>'
-                          if is_chronic(g) else "")
+                       + (year_save(saving) if is_chronic(g) else "")
                        + f'<p class="pharm-row">{pharm_button(p, cheapest)}<small>Ukážte lekárnikovi na mobile, o ktorý liek ide.</small></p>'
                        + share_row(p, cheapest, saving) + '</div>')
         elif len(items) > 1:
@@ -1974,6 +1991,7 @@ def build():
     <h1 class="page-h1">Zmeny doplatkov od {nd}</h1>
     <p class="page-sub">Ministerstvo zverejňuje zoznam hradených liekov vopred. Porovnali sme ho s aktuálnym zoznamom. Vyšší doplatok: {plural_lieky(len(ups))}, nižší doplatok: {plural_lieky(len(downs))}, vypadne zo zoznamu: {plural_lieky(len(gone))}.</p>
   </section>
+  {('<p><a class="btn-ghost" href="/co-sa-meni-od-1-januara-' + nxt["platnostIso"][:4] + '/">Čo sa mení od 1. januára ' + nxt["platnostIso"][:4] + ': lieky, pomôcky, limit →</a></p>') if nxt["platnostIso"][5:7] == "01" else ""}
   <section class="card"><h2>Doplatok stúpne ({len(ups)})</h2><ul class="glist">{change_list(ups, "up") or "<li>Žiadne zvýšenia.</li>"}</ul>{'<p class="hint">Zobrazených 150 najväčších zmien.</p>' if len(ups) > 150 else ''}</section>
   <section class="card"><h2>Doplatok klesne ({len(downs)})</h2><ul class="glist">{change_list(downs, "down") or "<li>Žiadne zníženia.</li>"}</ul>{'<p class="hint">Zobrazených 150 najväčších zmien.</p>' if len(downs) > 150 else ''}</section>
   <section class="card"><h2>Vypadnú zo zoznamu ({len(gone)})</h2><p class="hint">Tieto lieky poisťovňa od {nd} nemusí hradiť. Nové lieky v zozname: {len(new_kods)}.</p><ul class="glist">{gone_html or "<li>Žiadne.</li>"}</ul></section>"""
@@ -1987,6 +2005,93 @@ def build():
     <p class="page-sub">Ministerstvo zatiaľ nezverejnilo zoznam na budúci mesiac. Zvyčajne ho zverejní v druhej polovici mesiaca. Hneď ako bude k dispozícii, nájdete tu všetky zmeny doplatkov.</p>
   </section>"""
         write("/zmeny/", page("Zmeny doplatkov za lieky", "Zmeny doplatkov za lieky od budúceho mesiaca.", "/zmeny/", body, breadcrumb_ld(crumb_items)))
+
+    # --- nový rok: „Čo sa mení od 1. januára“ (od zverejnenia januárového zoznamu do konca januára) ---
+    # Súhrn sa uloží do data/novy_rok.json, aby stránka po 1. 1. (keď už januárový zoznam platí) ostala s rovnakými číslami.
+    ny_path = None
+    ny_file = DATA / "novy_rok.json"
+    ny = json.loads(ny_file.read_text(encoding="utf-8")) if ny_file.exists() else None
+    if nxt and nxt["platnostIso"][5:7] == "01":
+        def _row(d, g, p, c):
+            return {"n": p["name"], "slug": p["slug"], "s": g["s"], "pack": short_pack(p["pack"]), "od": p["dop"], "do": c["dop"], "d": d}
+        dp_rows = []
+        try:
+            dpc = json.loads((DATA / "dp.json").read_text(encoding="utf-8"))
+            dpn = json.loads((DATA / "dp_next.json").read_text(encoding="utf-8"))
+            if dpn.get("od", "")[:7] == nxt["platnostIso"][:7]:
+                for gg in dpc["groups"]:
+                    for x in gg["i"]:
+                        nv = dpn["prices"].get(x["kod"], "gone")
+                        if nv == "gone":
+                            dp_rows.append({"n": x["n"], "od": x["dop"], "do": None})
+                        elif nv is not None and x["dop"] is not None and abs(nv - x["dop"]) >= 0.01:
+                            dp_rows.append({"n": x["n"], "od": x["dop"], "do": nv})
+            dp_ok = True
+        except (OSError, ValueError, KeyError):
+            dp_ok = False
+        zp_ok = (DATA / "zp_next.json").exists()
+        ny = {"rok": int(nxt["platnostIso"][:4]), "platnost": nxt["platnostIso"], "up": len(zm_ups), "down": len(zm_downs), "gone": len(zm_gone),
+              "new": len([k for k in nxt["prices"] if k not in by_kod]),
+              "top_down": [_row(*t) for t in zm_downs[:10]], "top_up": [_row(*t) for t in zm_ups[:10]],
+              "dp_ok": dp_ok, "dp_down": sum(1 for r in dp_rows if r["do"] is not None and r["do"] < r["od"]),
+              "dp_up": sum(1 for r in dp_rows if r["do"] is not None and r["do"] > r["od"]), "dp_gone": sum(1 for r in dp_rows if r["do"] is None),
+              "zp_ok": zp_ok, "vytvorene": dt.date.today().isoformat()}
+        ny_file.write_text(json.dumps(ny, ensure_ascii=False, indent=1), encoding="utf-8")
+    if ny and dt.date.today().isoformat() <= f"{ny['rok']}-01-31":
+        Y = ny["rok"]
+        ny_path = f"/co-sa-meni-od-1-januara-{Y}/"
+        plati = dt.date.today().isoformat() >= ny["platnost"]
+        crumb_items = [("Domov", "/"), ("Zmeny doplatkov", "/zmeny/"), (f"Čo sa mení od 1. 1. {Y}", None)]
+
+        def _li(r, cls):
+            return (f'<li><div class="gline"><a href="/liek/{esc(r["slug"])}/">{esc(r["n"])}</a>'
+                    f'<span class="mono {cls}">{"+" if r["d"] > 0 else "−"}{eur(abs(r["d"]))}</span>'
+                    f'<small>{esc(r["pack"])} · {eur(r["od"])} → {eur(r["do"])}</small></div></li>')
+        verb = "sa zmenilo" if plati else "sa mení"
+        stats = (f'<div class="stats3 ny-stats"><div><span>Zlacnie</span><b class="down">{ny["down"]}</b></div>'
+                 f'<div><span>Zdražie</span><b class="up">{ny["up"]}</b></div><div><span>Vypadne zo zoznamu</span><b>{ny["gone"]}</b></div>'
+                 f'<div><span>Nové v zozname</span><b>{ny["new"]}</b></div></div>')
+        dp_txt = (f'Doplatok klesne pri {ny["dp_down"]}, stúpne pri {ny["dp_up"]} a {ny["dp_gone"]} potravín vypadne zo zoznamu.'
+                  if ny["dp_ok"] else "Nový zoznam dietetických potravín ministerstvo zatiaľ nezverejnilo.")
+        zp_txt = ("Nový zoznam pomôcok na 1. štvrťrok je zverejnený, ceny a doplatky nájdete v <a href=\"/pomocky/\">Zdravotníckych pomôckach</a>."
+                  if ny["zp_ok"] else "Nový zoznam pomôcok na 1. štvrťrok ministerstvo zatiaľ nezverejnilo. Doplníme ho hneď, ako vyjde; dovtedy platí "
+                  "<a href=\"/pomocky/\">aktuálny zoznam</a>.")
+        lim_txt = (f'Sumy ochranného limitu na rok {Y} sú v <a href="/ochranny-limit/">kalkulačke ochranného limitu</a>.' if LIMIT_ROK >= Y else
+                   f'Ochranný limit sa na rok {Y} prepočíta z priemernej mzdy. Nové sumy doplníme do <a href="/ochranny-limit/">kalkulačky ochranného limitu</a> '
+                   f'hneď po ich zverejnení; doplatky za 1. štvrťrok {Y} sa už budú počítať do nového limitu.')
+        tip = ("" if plati else
+               f'<section class="card ny-tip"><p class="eyebrow">Tip do konca roka</p><h2>Liek zdražie? Vyzdvihnite si ho ešte v decembri</h2>'
+               f'<p>Doplatok sa určuje podľa dňa, keď liek v lekárni vydajú, nie podľa dátumu receptu. Ak vášmu lieku od 1. januára stúpne doplatok '
+               f'a máte platný recept, oplatí sa ho vyzdvihnúť do 31. decembra. Pri lieku, ktorý zlacnie, je to naopak.</p></section>')
+        body = f"""{crumbs(crumb_items)}
+  <section class="intro">
+    <p class="eyebrow">Nový rok {Y}</p>
+    <h1 class="page-h1">Čo {verb} od 1. januára {Y}</h1>
+    <p class="page-sub">Od 1. januára platí nový zoznam hradených liekov a dietetických potravín, od 1. štvrťroka nový zoznam zdravotníckych pomôcok a nové sumy ochranného limitu. Prehľad podľa údajov ministerstva zdravotníctva.</p>
+  </section>
+  {stats}
+  {tip}
+  <section class="card"><h2>Lieky: najviac zlacnie</h2><ul class="glist">{"".join(_li(r, "down") for r in ny["top_down"]) or "<li>Žiadne zníženia.</li>"}</ul>
+    <p><a class="btn-ghost" href="/zmeny/">Všetky zmeny doplatkov →</a></p></section>
+  <section class="card"><h2>Lieky: najviac zdražie</h2><ul class="glist">{"".join(_li(r, "up") for r in ny["top_up"]) or "<li>Žiadne zvýšenia.</li>"}</ul></section>
+  <section class="card"><h2>Dietetické potraviny</h2><p>{dp_txt}</p><p><a href="/dieteticke-potraviny/">Dietetické potraviny a doplatky →</a></p></section>
+  <section class="card"><h2>Zdravotnícke pomôcky</h2><p>{zp_txt}</p></section>
+  <section class="card"><h2>Ochranný limit {Y}</h2><p>{lim_txt}</p></section>
+  <section class="card prose"><h2>Čo urobiť</h2><ul>
+    <li>Vyhľadajte svoje lieky a pozrite sa, či sa ich doplatok mení. Pri každom lieku vidíte aj lacnejšiu náhradu s rovnakou látkou.</li>
+    <li>Uložte si ich do <a href="/moje-lieky/">Mojich liekov</a> a zapnite upozornenia. Pri ďalšej zmene vám pošleme jeden e-mail.</li>
+    <li>Ak sa liek vyradí zo zoznamu, poraďte sa s lekárom o náhrade, ktorú poisťovňa hradí.</li>
+  </ul></section>"""
+        desc = (f"Čo sa mení od 1. januára {Y}: doplatok klesne pri {plural_lieky(ny['down'])}, stúpne pri {plural_lieky(ny['up'])}, "
+                f"{plural_lieky(ny['gone'])} vypadne zo zoznamu. Dietetické potraviny, pomôcky a ochranný limit {Y}.")
+        faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": f"Ako sa menia doplatky za lieky od 1. januára {Y}?",
+             "acceptedAnswer": {"@type": "Answer", "text": f"Podľa nového zoznamu ministerstva doplatok klesne pri {plural_lieky(ny['down'])}, stúpne pri {plural_lieky(ny['up'])} a {plural_lieky(ny['gone'])} vypadne zo zoznamu hradených liekov."}},
+            {"@type": "Question", "name": "Oplatí sa vyzdvihnúť liek ešte v decembri?",
+             "acceptedAnswer": {"@type": "Answer", "text": "Doplatok sa určuje podľa dňa výdaja v lekárni. Ak lieku od januára stúpne doplatok a máte platný recept, oplatí sa ho vyzdvihnúť do 31. decembra."}}]}
+        write(ny_path, page(f"Čo sa mení od 1. januára {Y}: doplatky za lieky, pomôcky, limit", desc, ny_path, body, [breadcrumb_ld(crumb_items), faq],
+                            og=f"/og/novy-rok-{Y}.jpg"))
+        urls.append((ny_path, "0.8"))
 
     # --- výpadky ---
     crumb_items = [("Domov", "/"), ("Výpadky liekov", None)]
@@ -2780,12 +2885,12 @@ def build():
   </section>
   <section class="card">
     <h2>Porovnanie</h2>
-    <div class="scroll"><table class="ltable">
+    <div class="scroll"><table class="ltable ins-table">
       <thead><tr><th>Poisťovňa</th><th>Deti</th><th>Dospelí</th><th>Hlavné podmienky</th></tr></thead>
       <tbody>
-        <tr><td><strong>Union</strong></td><td>do 18 rokov <strong>bez limitu</strong>, ak je v Unione aj aspoň jeden zákonný zástupca</td><td>spolu až <strong>300 €</strong> za celú dobu poistenia</td><td>dospelí: preventívna prehliadka u zubára a všeobecného lekára (ženy 18–69 aj gynekológ, muži 50–69 aj urológ); žiadosť do 30. 6. nasledujúceho roka (deti)</td></tr>
-        <tr><td><strong>Dôvera</strong></td><td colspan="2">až <strong>400 € na každého člena rodiny</strong> (rodičia a deti do 18 rokov), jednorazový kredit na dobu poistenia; od 1. 4. 2026 navýšený o 100 €</td><td>preventívka u všeobecného lekára a zubára; žiadosť do konca marca nasledujúceho roka; nie pre dlžníkov</td></tr>
-        <tr><td><strong>VšZP</strong></td><td>Peňaženka zdravia MINI: do 18 rokov až <strong>100 € ročne</strong>; MAXI: deti s rodičmi spolu až <strong>450 € ročne</strong> (od 1. 5. 2026)</td><td>až <strong>20 € ročne</strong></td><td>pravidelné preventívne prehliadky; doklad o úhrade nahrať do aplikácie alebo ePobočky do 60 dní</td></tr>
+        <tr><td class="ins-name"><strong>Union</strong></td><td data-label="Deti">do 18 rokov <strong>bez limitu</strong>, ak je v Unione aj aspoň jeden zákonný zástupca</td><td data-label="Dospelí">spolu až <strong>300 €</strong> za celú dobu poistenia</td><td data-label="Podmienky">dospelí: preventívna prehliadka u zubára a všeobecného lekára (ženy 18–69 aj gynekológ, muži 50–69 aj urológ); žiadosť do 30. 6. nasledujúceho roka (deti)</td></tr>
+        <tr><td class="ins-name"><strong>Dôvera</strong></td><td colspan="2" data-label="Deti aj dospelí">až <strong>400 € na každého člena rodiny</strong> (rodičia a deti do 18 rokov), jednorazový kredit na dobu poistenia; od 1. 4. 2026 navýšený o 100 €</td><td data-label="Podmienky">preventívka u všeobecného lekára a zubára; žiadosť do konca marca nasledujúceho roka; nie pre dlžníkov</td></tr>
+        <tr><td class="ins-name"><strong>VšZP</strong></td><td data-label="Deti">Peňaženka zdravia MINI: do 18 rokov až <strong>100 € ročne</strong>; MAXI: deti s rodičmi spolu až <strong>450 € ročne</strong> (od 1. 5. 2026)</td><td data-label="Dospelí">až <strong>20 € ročne</strong></td><td data-label="Podmienky">pravidelné preventívne prehliadky; doklad o úhrade nahrať do aplikácie alebo ePobočky do 60 dní</td></tr>
       </tbody>
     </table></div>
     <p class="hint">Benefity sa vzťahujú na doplatky za lieky (a pri Unione a Dôvere aj dietetické potraviny) na predpis, čiastočne hradené poisťovňou a vydané v slovenskej lekárni. Voľnopredajné lieky ani zdravotnícke pomôcky sa nepreplácajú.</p>
@@ -3122,6 +3227,10 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     # --- dáta pre novinárov, ťahák pre ambulancie, kalkulačka na vloženie (scripts/build_extras.py) ---
     from build_extras import build_extras
     og_jobs = []
+    if ny_path:
+        og_jobs.append((SITE / "og" / f"novy-rok-{ny['rok']}.jpg", f"Nový rok {ny['rok']}", f"Čo sa mení od 1. januára {ny['rok']}",
+                        f"Zdražie {plural_lieky(ny['up'])}, {ny['gone']} vypadne zo zoznamu · dietetické potraviny, pomôcky, ochranný limit",
+                        str(ny["down"]), "liekov zlacnie"))
     (SITE / "vlozit").mkdir(parents=True, exist_ok=True)
     for fn in ("okno.js", "embed.js"):
         shutil.copy(ROOT / "templates" / fn, SITE / "vlozit" / fn)
@@ -3337,7 +3446,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
             parts.append(f"{n_up} {'zdražie' if n_up == 1 else 'zdražejú' if 2 <= n_up <= 4 else 'zdražie'}")
         if n_gone:
             parts.append(f"{n_gone} {'vypadne' if n_gone == 1 else 'vypadnú' if 2 <= n_gone <= 4 else 'vypadne'} zo zoznamu")
-        banner_html = (f'<a class="change-banner" href="/zmeny/"><strong>Od {nd_txt} sa menia doplatky</strong>'
+        banner_html = (f'<a class="change-banner" href="{ny_path or "/zmeny/"}"><strong>Od {nd_txt} sa menia doplatky</strong>'
                        f'<span>{", ".join(parts) or "zmeny v zozname liekov"}. Skontrolujte, či sa týkajú vašich liekov →</span></a>')
     tiles = [
         ("/moje-lieky/", "mine", "Moje lieky", "Uložte si lieky, upozorníme vás na zmenu", ""),

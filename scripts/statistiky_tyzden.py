@@ -105,7 +105,7 @@ def tabulka(nadpis, riadky, spolu):
                 f'<td style="padding:4px 8px;border-bottom:1px solid #eee;text-align:right">{c}</td>'
                 f'<td style="padding:4px 8px;border-bottom:1px solid #eee;text-align:right;color:#666">{round(100 * c / spolu) if spolu else 0} %</td></tr>'
                 for n, c in riadky)
-    return f'<h3 style="margin:20px 0 6px">{nadpis}</h3><table style="border-collapse:collapse;width:100%;font-size:14px">{r}</table>'
+    return f'<h3 style="margin:24px 0 8px;font-family:Consolas,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#3df5b0">{nadpis}</h3><table style="border-collapse:collapse;width:100%;font-size:14px">{r}</table>'
 
 
 def odbery():
@@ -127,7 +127,7 @@ def odbery():
         except RuntimeError:
             return ""
         out.append(f"{nazov}: <b>{n}</b>")
-    return '<h3 style="margin:20px 0 6px">Prihlásení</h3><p style="margin:0">' + " · ".join(out) + "</p>"
+    return '<h3 style="margin:24px 0 8px;font-family:Consolas,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#3df5b0">Prihlásení</h3><p style="margin:0">' + " · ".join(out) + "</p>"
 
 
 def stav_webu(od):
@@ -152,7 +152,7 @@ def stav_webu(od):
     t_ = "".join(f'<tr><td style="padding:4px 8px;border-bottom:1px solid #eee">{html.escape(n)}</td><td style="padding:4px 8px;border-bottom:1px solid #eee;text-align:right">{b}</td>'
                  f'<td style="padding:4px 8px;border-bottom:1px solid #eee;text-align:right;color:{"#b34700" if z else "#087a5f"}">{z or "–"}</td>'
                  f'<td style="padding:4px 8px;border-bottom:1px solid #eee">{"✓" if posl else "✗ chyba"}</td></tr>' for n, b, z, posl in riadky)
-    return (f'<h3 style="margin:24px 0 6px">Stav webu {"– všetko v poriadku" if ok else "– pozor"}</h3>'
+    return (f'<h3 style="margin:24px 0 8px;font-family:Consolas,monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#3df5b0">Stav webu {"– všetko v poriadku" if ok else "– pozor"}</h3>'
             '<table style="border-collapse:collapse;width:100%;font-size:14px"><tr><th style="text-align:left;padding:4px 8px">Automatická úloha</th>'
             '<th style="text-align:right;padding:4px 8px">behov</th><th style="text-align:right;padding:4px 8px">chýb</th><th style="text-align:left;padding:4px 8px">teraz</th></tr>'
             + t_ + "</table>")
@@ -182,21 +182,23 @@ def main():
     krajiny = [(x["dimensions"]["countryName"] or "neznáma", v(x)) for x in s["krajiny"]]
     maxd = max([c for _, c in dni] or [1]) or 1
     graf = "".join(f'<tr><td style="padding:2px 8px;font-size:13px;white-space:nowrap">{d}</td><td style="padding:2px 0;width:100%">'
-                   f'<div style="background:#087a5f;height:12px;border-radius:6px;width:{max(2, round(100 * c / maxd))}%"></div></td>'
+                   f'<div style="background:#3df5b0;background:linear-gradient(90deg,#3df5b0,#8b7cff);height:12px;border-radius:6px;width:{max(2, round(100 * c / maxd))}%"></div></td>'
                    f'<td style="padding:2px 8px;font-size:13px;text-align:right">{c}</td></tr>' for d, c in dni)
     obdobie = f"{od.day}. {od.month}. – {do.day}. {do.month}. {do.year}"
-    telo = f"""<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:0 auto;color:#12211d">
-<h2 style="margin:0 0 4px">Návštevnosť <a href="https://doplatkyliekov.sk" style="color:#087a5f">doplatkyliekov.sk</a></h2><p style="margin:0 0 16px;color:#666">{obdobie}</p>
-<p style="font-size:28px;font-weight:700;margin:0">{spolu} návštev</p>
-<p style="margin:4px 0 16px;color:#444">{zmena} · {zobrazenia} zobrazení stránok{f' · najviac v deň {naj[0]} ({naj[1]})' if naj and naj[1] else ''}</p>
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import mailstyle  # noqa: PLC0415
+    zmena_col = "#3df5b0" if spolu >= pred else "#ffb547"
+    vnutro = f"""<p style="margin:0 0 6px;color:#8e99a8;font-family:Consolas,monospace;font-size:13px">{obdobie}</p>
+<p style="font-size:44px;line-height:1;font-weight:700;margin:6px 0 0;font-family:'JetBrains Mono',Consolas,monospace;color:#f2f5f7">{spolu}<span style="font-size:18px;color:#aeb7c4;font-family:Inter,Arial,sans-serif;font-weight:normal"> návštev</span></p>
+<p style="margin:8px 0 18px;color:#aeb7c4"><strong style="color:{zmena_col}">{zmena}</strong> · {zobrazenia} zobrazení stránok{f' · najviac v deň {naj[0]} ({naj[1]})' if naj and naj[1] else ''}</p>
 <table style="border-collapse:collapse;width:100%">{graf}</table>
 {tabulka('Najčítanejšie stránky (vstupné)', stranky, spolu)}
 {tabulka('Odkiaľ prišli', zdroje, spolu)}
 {tabulka('Zariadenia', zariadenia, spolu)}
 {tabulka('Krajiny', krajiny, spolu)}
 {odbery()}
-{stav_webu(od)}
-<p style="margin-top:24px;font-size:12px;color:#888">Cloudflare Web Analytics (bez cookies, bez robotov; naše automatické testy sa nepočítajú). „Priamo / správy“ sú aj odkazy poslané cez WhatsApp, Messenger či e-mail.</p></div>"""
+{stav_webu(od)}"""
+    telo = mailstyle.layout("Návštevnosť doplatkyliekov.sk", vnutro, "Týždenný prehľad", foot="""<p style="margin:0">Cloudflare Web Analytics (bez cookies, bez robotov; naše automatické testy sa nepočítajú). „Priamo / správy“ sú aj odkazy poslané cez WhatsApp, Messenger či e-mail.</p>""")
     print(f"{obdobie}: {spolu} návštev ({zmena}); stránky {len(stranky)}, zdroje {len(zdroje)}")
     if "--nahlad" in sys.argv or not brevo:
         Path("statistiky_nahlad.html").write_text(telo, encoding="utf-8")

@@ -93,17 +93,10 @@ def esc(s):
     return html.escape(str(s), quote=True)
 
 
-def layout(title, inner):
-    return f"""<!doctype html><html lang="sk"><body style="margin:0;background:#f1f5f4;font-family:Arial,Helvetica,sans-serif;color:#0a1a16">
-<div style="max-width:560px;margin:0 auto;padding:28px 20px">
-<p style="font-weight:bold;font-size:16px;margin:0 0 20px">doplatky<span style="color:#00866a">liekov</span>.sk</p>
-<div style="background:#ffffff;border-radius:14px;padding:24px;border:1px solid #dce6e3">
-<h1 style="font-size:20px;line-height:1.3;margin:0 0 14px">{esc(title)}</h1>
-{inner}
-</div>
-<p style="font-size:12px;color:#5d716b;line-height:1.5;margin:18px 4px 0">Údaje pochádzajú zo Zoznamu kategorizovaných liekov MZ SR a z hlásení ŠÚKL.
-Majú informačný charakter a nenahrádzajú radu lekára ani lekárnika.</p>
-</div></body></html>"""
+def layout(title, inner, eyebrow="Upozornenie na doplatky", foot=""):
+    """Vzhľad e-mailov: scripts/mailstyle.py (dizajn Nočný pulz)."""
+    import mailstyle  # noqa: PLC0415
+    return mailstyle.layout(title, inner, eyebrow, foot)
 
 
 def delete_value(key):
@@ -205,6 +198,33 @@ def changes_for(ctx, kody, notified, since):
     return items
 
 
+def reminder_items(ctx, kody):
+    """Lieky, ktorým o 1–4 dni stúpne doplatok alebo vypadnú zo zoznamu (pripomienka pred platnosťou nového zoznamu)."""
+    nxt = ctx.nxt
+    if not nxt:
+        return []
+    try:
+        left = (dt.date.fromisoformat(nxt["platnostIso"]) - dt.date.today()).days
+    except ValueError:
+        return []
+    if not 1 <= left <= 4:
+        return []
+    nd = sk_date_long(nxt["platnostIso"])
+    out = []
+    for kod in kody:
+        hit = ctx.products.get(kod)
+        if not hit:
+            continue
+        g, p, cheapest = hit
+        np_ = nxt["prices"].get(kod)
+        url = f"{SITE}/liek/{product_slug(p['name'], p['kod'])}/"
+        if np_ is None:
+            out.append((url, p["name"], f"Od {nd} vypadne zo zoznamu hradených liekov. Teraz doplácate {eur(p['dop'])}."))
+        elif np_[2] is not None and p["dop"] is not None and np_[2] - p["dop"] >= 0.01:
+            out.append((url, p["name"], f"Od {nd} doplatok stúpne z {eur(p['dop'])} na {eur(np_[2])}."))
+    return out
+
+
 def digest_html(ctx):
     """Mesačný prehľad zmien z nového zoznamu ministerstva."""
     nxt = ctx.nxt
@@ -222,8 +242,10 @@ def digest_html(ctx):
 
     def li(d, p, new):
         u = f"{SITE}/liek/{product_slug(p['name'], p['kod'])}/"
-        return (f'<li style="margin:0 0 8px"><a href="{esc(u)}" style="color:#00866a">{esc(p["name"])}</a>: '
-                f'{eur(p["dop"])} → {eur(new)}</li>')
+        col = "#3df5b0" if new < (p["dop"] or 0) else "#ffb547"
+        return (f'<li style="margin:0 0 8px"><a href="{esc(u)}" style="color:#f2f5f7;text-decoration:none">{esc(p["name"])}</a>: '
+                f'<span style="font-family:Consolas,monospace;color:#8e99a8">{eur(p["dop"])}</span> → '
+                f'<strong style="font-family:Consolas,monospace;color:{col}">{eur(new)}</strong></li>')
     n_vyp = sum(1 for k, v in ctx.vyp.items() if v["stav"] in ("R", "Z") and k in ctx.products)
     inner = (f'<p style="line-height:1.6;margin:0 0 14px">Od {nd} platí nový zoznam hradených liekov. Doplatok klesne pri '
              f'<strong>{len(downs)}</strong> liekoch, stúpne pri <strong>{len(ups)}</strong> a <strong>{len(gone)}</strong> liekov vypadne zo zoznamu. '
@@ -318,27 +340,50 @@ def run_email(ctx):
         since = (rec.get("confirmedAt") or rec.get("created") or "")[:10]
         unsub = f"{SITE}/api/unsubscribe?t={rec['token']}"
         manage = f"{SITE}/upozornenia/sprava/?t={rec['token']}"
-        foot = (f'<p style="font-size:13px;color:#5d716b;line-height:1.5;margin:18px 0 0">Tento e-mail dostávate, lebo ste sa prihlásili na upozornenia na doplatkyliekov.sk. '
-                f'<a href="{esc(manage)}" style="color:#5d716b">Upraviť upozornenia</a> · <a href="{esc(unsub)}" style="color:#5d716b">Odhlásiť sa</a></p>')
+        foot = (f'<p style="margin:0">Tento e-mail dostávate, lebo ste sa prihlásili na upozornenia na doplatkyliekov.sk. '
+                f'<a href="{esc(manage)}" style="color:#aeb7c4">Upraviť upozornenia</a> · <a href="{esc(unsub)}" style="color:#aeb7c4">Odhlásiť sa</a></p>')
         if digest and rec.get("digest") and notified.get("digest") != nxt["platnostIso"]:
             title_d, inner_d = digest
             if DRY:
                 print(f"[skúška] prehľad {rec['email']}")
             else:
                 try:
-                    if send(rec["email"], title_d, layout(title_d, inner_d + foot), unsub):
+                    if send(rec["email"], title_d, layout(title_d, inner_d, "Mesačný prehľad", foot), unsub):
                         notified["digest"] = nxt["platnostIso"]
                         put_value(key, rec)
                 except Exception as e:  # noqa: BLE001
                     print(f"Chyba pri prehľade pre {rec['email'][:3]}…: {e}")
+        # pripomienka 1–4 dni pred platnosťou nového zoznamu: lieky, ktorým stúpne doplatok alebo vypadnú (vyzdvihnúť ešte za starú cenu)
+        rem = reminder_items(ctx, rec.get("kody", []))
+        if rem and notified.get("pred") != nxt["platnostIso"]:
+            nd = sk_date_long(nxt["platnostIso"])
+            lis_r = "".join(
+                f'<tr><td style="padding:14px 16px;border:1px solid #232a33;border-radius:14px;background:#111820">'
+                f'<a href="{esc(u)}" style="color:#ffb547;font-weight:bold;font-size:17px;text-decoration:none">{esc(n)} →</a>'
+                f'<div style="margin-top:4px;color:#aeb7c4;line-height:1.55">{esc(t)}</div></td></tr><tr><td style="height:10px;font-size:0">&nbsp;</td></tr>'
+                for u, n, t in rem)
+            title_r = f"Pripomienka: od {nd} sa menia doplatky vašich liekov"
+            inner_r = (f'<p style="margin:0 0 16px;color:#aeb7c4">Doplatok sa určuje podľa dňa výdaja v lekárni. Ak máte na tieto lieky platný recept, '
+                       f'oplatí sa ich vyzdvihnúť ešte pred {nd}.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{lis_r}</table>')
+            if DRY:
+                print(f"[skúška] pripomienka {rec['email'][:3]}…: {len(rem)}")
+            else:
+                try:
+                    if send(rec["email"], title_r, layout(title_r, inner_r, "Pripomienka", foot), unsub):
+                        notified["pred"] = nxt["platnostIso"]
+                        put_value(key, rec)
+                except Exception as e:  # noqa: BLE001
+                    print(f"Chyba pri pripomienke pre {rec['email'][:3]}…: {e}")
         items = changes_for(ctx, rec.get("kody", []), notified, since)
         if not items:
             continue
         lis = "".join(
-            f'<li style="margin:0 0 14px;line-height:1.5"><a href="{esc(u)}" style="color:#00866a;font-weight:bold">{esc(n)}</a><br>{esc(t)}</li>'
+            f'<tr><td style="padding:14px 16px;border:1px solid #232a33;border-radius:14px;background:#111820">'
+            f'<a href="{esc(u)}" style="color:#3df5b0;font-weight:bold;font-size:17px;text-decoration:none">{esc(n)} →</a>'
+            f'<div style="margin-top:4px;color:#aeb7c4;line-height:1.55">{esc(t)}</div></td></tr><tr><td style="height:10px;font-size:0">&nbsp;</td></tr>'
             for u, n, t in items)
         title = "Zmena pri vašich liekoch" if len(items) == 1 else f"Zmeny pri vašich liekoch ({len(items)})"
-        body = layout(title, f'<ul style="padding-left:18px;margin:0">{lis}</ul>' + foot)
+        body = layout(title, f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{lis}</table>', foot=foot)
         if DRY:
             print(f"[skúška] {rec['email']}: {len(items)} položiek")
             continue

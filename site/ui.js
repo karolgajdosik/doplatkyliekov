@@ -11,7 +11,7 @@
   function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* bez úložiska */ } }
   var prefs = load();
   function cur() {
-    return { t: prefs.t || 'dark', f: prefs.f != null ? +prefs.f : 1, c: !!prefs.c };
+    return { t: prefs.t || 'dark', f: prefs.f != null ? +prefs.f : 1, c: !!prefs.c, m: !!prefs.m };
   }
   function apply() {
     var p = cur();
@@ -19,6 +19,7 @@
     root.dataset.eff = (p.t === 'dark' || (p.t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)) ? 'dark' : 'light';
     root.dataset.fs = String(p.f);
     if (p.c) root.dataset.contrast = 'high'; else delete root.dataset.contrast;
+    if (p.m) root.dataset.motion = 'off'; else delete root.dataset.motion;
     var light = root.dataset.eff === 'light';
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', p.c ? (light ? '#ffffff' : '#000000') : (light ? '#ffffff' : '#05070a'));
@@ -37,12 +38,15 @@
     });
     var c = document.getElementById('set-contrast');
     if (c) c.checked = p.c;
+    var mo = document.getElementById('set-motion');
+    if (mo) mo.checked = p.m;
   }
   function set(k, v) {
     prefs[k] = v;
     if (k === 't' && v === 'dark') delete prefs.t;
     if (k === 'f' && v === 1) delete prefs.f;
     if (k === 'c' && !v) delete prefs.c;
+    if (k === 'm' && !v) delete prefs.m;
     save(prefs); apply();
   }
 
@@ -92,6 +96,7 @@
   document.addEventListener('change', function (e) {
     if (e.target.name === 'theme') set('t', e.target.value);
     if (e.target.id === 'set-contrast') set('c', e.target.checked);
+    if (e.target.id === 'set-motion') set('m', e.target.checked);
   });
   document.addEventListener('keydown', function (e) {
     if (!openEl) return;
@@ -160,4 +165,21 @@
   function pzOn() { document.documentElement.classList.add('pz-on'); }
   ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, pzOn, { once: true, passive: true }); });
   if (document.readyState === 'complete') setTimeout(pzOn, 3500); else window.addEventListener('load', function () { setTimeout(pzOn, 3500); }, { once: true });
+  // ročná úspora podľa počtu balení mesačne (stránka lieku, .year-save)
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || t.name !== 'ys') return;
+    var box = t.closest('.year-save'); if (!box) return;
+    var n = parseFloat(t.value), s = parseFloat(box.getAttribute('data-save')) || 0;
+    var v = (Math.round(s * n * 12 * 100) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' €';
+    var out = box.querySelector('[data-ys]'), txt = box.querySelector('[data-ys-txt]');
+    if (out) out.textContent = v;
+    if (txt) txt.textContent = n === 0.5 ? 'Ak vám balenie vydrží dva mesiace' : 'Ak užívate ' + (n === 1 ? 'jedno balenie' : n === 2 ? 'dve balenia' : 'tri balenia') + ' mesačne';
+    try { localStorage.setItem('ys.n', t.value); } catch (er) { /* bez úložiska */ }
+  });
+  (function () {
+    var n = null; try { n = localStorage.getItem('ys.n'); } catch (er) { /* bez úložiska */ }
+    if (!n || n === '1') return;
+    var r = document.querySelector('.year-save input[name="ys"][value="' + n + '"]');
+    if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+  })();
 })();

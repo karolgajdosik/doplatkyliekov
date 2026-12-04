@@ -106,8 +106,11 @@ def main():
     if problems:
         key = os.environ.get("BREVO_API_KEY")
         if key:
-            html = ("<p>Strážca webu doplatkyliekov.sk našiel problém:</p><ul>" + "".join(f"<li>{p}</li>" for p in problems)
-                    + "</ul><p>Celý výsledok:</p><pre>" + "\n".join(notes) + "</pre>")
+            import mailstyle  # noqa: PLC0415
+            html = mailstyle.layout("Strážca webu našiel problém", '<ul style="padding-left:18px;margin:0 0 14px;color:#ffb547">'
+                                    + "".join(f"<li>{p}</li>" for p in problems) + '</ul><p style="margin:0 0 6px;color:#aeb7c4">Celý výsledok:</p>'
+                                    '<pre style="white-space:pre-wrap;font-size:12px;color:#aeb7c4;background:#05070a;padding:12px;border-radius:10px">'
+                                    + "\n".join(notes) + "</pre>", "Strážca webu")
             payload = {"sender": {"name": "Strážca doplatkyliekov.sk", "email": "upozornenia@doplatkyliekov.sk"},
                        "to": [{"email": TO}], "subject": f"⚠ doplatkyliekov.sk: {problems[0][:80]}", "htmlContent": html}
             try:
