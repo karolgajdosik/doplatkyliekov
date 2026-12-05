@@ -31,7 +31,8 @@ MZ_URL = ("https://www.health.gov.sk/odbornik/klasifikacie-katalogy-a-registre/s
           "siet-nemocnic-rozhodnutia-mzsr-o-zoradeni-do-1-siete-nemocnic/")
 UDZS = "https://www.udzs-sk.sk"
 VOS_PAGE = UDZS + "/urad/udaje-o-vyhodnoteni-sieti-poskytovatelov-ambulantnej-starostlivosti-podla-zakona-c-578-2004-z-z/"
-SEARCH = [UDZS + "/?s=%C4%8Dakaj%C3%BAcich", UDZS + "/urad/oznamy-uradu/"]
+SEARCH = [UDZS + "/urad/oznamy-uradu/informacie-o-udajoch-zo-suhrnneho-zoznamu-poistencov-cakajucich-na-poskytnutie-planovanej-zdravotnej-starostlivosti-za-vsetky-3-zdravotne-poistovne/",
+          UDZS + "/?s=%C4%8Dakaj%C3%BAcich", UDZS + "/urad/oznamy-uradu/"]
 KAT = {"Nemocnice I. úrovne": "I", "Nemocnice II. – V. úrovne": "II-V", "Partnerské nemocnice": "P",
        "Ostatné špecializované nemocnice": "S"}
 
