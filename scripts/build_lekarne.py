@@ -38,7 +38,7 @@ def fetch(query=QUERY):
             except Exception as e:  # noqa: BLE001
                 last = f"{url}: {e}"
                 print("Overpass zlyhal:", last)
-                time.sleep(10)
+                time.sleep(30 + 30 * attempt)
     raise SystemExit(f"Lekárne sa nepodarilo stiahnuť ({last})")
 
 
@@ -125,6 +125,7 @@ def main():
         print(f"Obec doplnená pri {fill_city(out, places)} lekárňach")
     except SystemExit as e:
         print("Obce sa nepodarilo doplniť:", e)
+    time.sleep(45)  # Overpass obmedzuje rýchle opakované dotazy z jednej adresy
     try:
         vydajne(places)
     except SystemExit as e:
