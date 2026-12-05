@@ -1,8 +1,8 @@
 """Stránky /kupele/ (z data/kupele.json, build_kupele.py) a /cakacie-lehoty/ (čakanie na plánované operácie).
 
 Čakacie lehoty: národný portál čakacích listín (ecakacielistiny.npz.sk) nie je dostupný mimo Slovenska, preto
-stránka uvádza súhrnné údaje Úradu pre dohľad (ÚDZS) s dátumom a zdrojom a práva pacienta. Čísla aktualizovať ručne
-podľa novej tlačovej správy ÚDZS (spravidla dvakrát ročne).
+stránka uvádza súhrnné údaje Úradu pre dohľad (ÚDZS) s dátumom a zdrojom a práva pacienta. Súhrnné čísla sa od 12/2026
+berú automaticky z data/nemocnice.json (build_nemocnice.py, analýza ÚDZS); CAKANIE nižšie je záloha a mediány z roku 2025.
 """
 import json
 from urllib.parse import quote
@@ -91,7 +91,31 @@ def build_info_pages(c):
         n += 1
 
     # --- čakacie lehoty ---
-    C = CAKANIE
+    C = dict(CAKANIE)
+    sluzby_html = lcd_html = ""
+    nf = DATA / "nemocnice.json"
+    if nf.exists():
+        # automaticky z analýzy ÚDZS (build_nemocnice.py, mesačne); ručné CAKANIE je záloha
+        ck = json.loads(nf.read_text(encoding="utf-8")).get("cakanie") or {}
+        if ck.get("k") and ck.get("navrhy") and ck.get("priemer"):
+            fmt = lambda v: f"{v:,}".replace(",", "\u00a0") if isinstance(v, int) else str(v)
+            src = ck.get("zdroj") if str(ck.get("zdroj", "")).startswith("http") else "https://www.udzs-sk.sk/"
+            C.update({"k_datum": ck["k"], "navrhy": fmt(ck["navrhy"]), "pacienti": fmt(ck.get("pacienti", "")),
+                      "nad_lehotu": fmt(ck.get("nad_lehotu", "")), "priemer": str(ck["priemer"]),
+                      "deti": str(ck.get("deti", C["deti"])), "overene": ".\u00a0".join(str(int(x)) for x in reversed(str(json.loads(nf.read_text(encoding="utf-8")).get("datum", "")).split("-"))) or C["overene"],
+                      "zdroj_2026": (src, f"Analýza ÚDZS k {ck['k']}")})
+            if ck.get("nad_lehotu_pct"):
+                C["podiel"] = f"{ck['nad_lehotu_pct']}\u00a0%"
+            if ck.get("sluzby"):
+                sr = "".join(f'<tr><th scope="row">{esc(a[0].upper() + a[1:])}</th><td class="mono">{fmt(b)}</td></tr>' for a, b in ck["sluzby"])
+                sluzby_html = f"""<table class="kp-t"><caption>Na čo sa čaká najčastejšie (k {ck["k"]})</caption>
+      <thead><tr><th scope="col">Výkon</th><th scope="col">Návrhov</th></tr></thead><tbody>{sr}</tbody></table>"""
+            if ck.get("lcd"):
+                why = {"personál": "nedostatok personálu", "vybavenie": "vybavenie nemocnice"}
+                li = "".join(f"<li>{esc(n_)}: {str(v).replace('.', ',')}\u00a0% <small>({why.get(k_, k_)})</small></li>" for k_, n_, v in ck["lcd"])
+                lcd_html = f"""<p>Pri prekročení lehoty z dôvodu na strane nemocnice ÚDZS najčastejšie uviedol (podiel zo všetkých návrhov s prekročenou lehotou):</p>
+    <ul>{li}</ul>
+    <p class="hint">Polovica prípadov prekročenia nemá uvedený dôvod. Nejde o hodnotenie kvality nemocníc.</p>"""
     rows = "".join(f'<tr><th scope="row">{esc(a)}</th><td class="mono">{b} dní</td></tr>' for a, b in C["mediany"])
     crumb_items = [("Domov", "/"), ("Čakanie na operáciu", None)]
     body = f"""{crumbs(crumb_items)}
@@ -102,7 +126,9 @@ def build_info_pages(c):
   </section>
   <section class="card">
     <h2>Koľko sa čaká</h2>
-    <p>K {C["k_datum"]} evidovali poisťovne <strong>{C["navrhy"]}</strong> návrhov na plánovanú operáciu ({C["pacienti"]} pacientov). Priemerne sa čakalo <strong>{C["priemer"]} dní</strong>, deti a mladiství do 17 rokov {C["deti"]} dní. Lehotu prekročilo {C["nad_lehotu"]} návrhov, zhruba každý ôsmy.</p>
+    <p>K {C["k_datum"]} evidovali poisťovne <strong>{C["navrhy"]}</strong> návrhov na plánovanú operáciu ({C["pacienti"]} pacientov). Priemerne sa čakalo <strong>{C["priemer"]} dní</strong>, deti a mladiství do 17 rokov {C["deti"]} dní. Lehotu prekročilo {C["nad_lehotu"]} návrhov{(" (" + C["podiel"] + ")") if C.get("podiel") else ", zhruba každý ôsmy"}.</p>
+    {sluzby_html}
+    {lcd_html}
     <table class="kp-t"><caption>Medián čakania na najčastejšie operácie (k {C["mediany_datum"]})</caption>
       <thead><tr><th scope="col">Výkon</th><th scope="col">Polovica pacientov čakala najviac</th></tr></thead><tbody>{rows}</tbody></table>
     <p class="hint">Zdroje: <a href="{C["zdroj_2026"][0]}" rel="nofollow">{C["zdroj_2026"][1]}</a>; <a href="{C["zdroj_2025"][0]}" rel="nofollow">{C["zdroj_2025"][1]}</a>. Čakanie v konkrétnej nemocnici sa môže výrazne líšiť.</p>
@@ -123,6 +149,8 @@ def build_info_pages(c):
       <li><a href="https://www.dovera.sk/cakacie-listiny" rel="nofollow">Dôvera: čakacie listiny</a></li>
       <li><a href="https://www.union.sk/cakacie-listiny/" rel="nofollow">Union: čakacie listiny</a></li>
       <li><a href="https://www.vszp.sk/" rel="nofollow">VšZP</a> <small>čakacie listiny v časti pre poistencov</small></li>
+      <li><a href="/nemocnice/">Nemocnice</a> <small>oddelenia, sieť nemocníc, adresa</small></li>
+      <li><a href="https://www.kdesaliecit.sk/" rel="nofollow">Kde sa liečiť (INEKO)</a> <small>nezávislé hodnotenie nemocníc</small></li>
       <li><a href="/lekarne/?typ=nemocnice">Nemocnice na mape</a> <small>s oddeleniami</small></li>
     </ul>
     <p class="hint">Ak poisťovňa lehotu nedodrží ani nepomôže, môžete podať podnet na Úrad pre dohľad nad zdravotnou starostlivosťou (ÚDZS). Údaje overené {C["overene"]}.</p>

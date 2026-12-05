@@ -55,14 +55,14 @@
   /* ambulancie: [lat, lon, názov, adresa, odbornosť, neprítomnosť, kraj, page_id]; pohotovosti: [lat, lon, názov, adresa, čas, druh, kraj, page_id] */
   var sluzba = null;
   function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : ''; }
-  /* /sluzba.json: pohotovosti p, nemocnice n [lat, lon, názov, adresa, druh, oddelenia, kraj, page_id],
+  /* /sluzba.json: pohotovosti p, nemocnice n [lat, lon, názov, adresa, druh, oddelenia, kraj, page_id, stránka nemocnice],
      pohotovostné lekárne lm {page_id: [lat, lon, názov, adresa, kraj]} a rozpis lr {dátum: [[page_id, čas]]} */
   function getSluzba() {
     return sluzba || (sluzba = fetch('/sluzba.json').then(function (r) { return r.json(); }).then(function (j) {
       var out = { p: [], n: [], lp: [] };
       j.n.forEach(function (r) {
         var a = splitAddr(r[3]), x = [r[0], r[1], r[2], a[0], a[1], '', '', 'nem', evuc(r[6], r[7])];
-        x.kind = cap(r[4]); x.odd = r[5]; out.n.push(x);
+        x.kind = cap(r[4]); x.odd = r[5]; if (r[8]) x.page = r[8]; out.n.push(x);
       });
       (j.lr[today] || []).forEach(function (e) {
         var m = j.lm[e[0]]; if (!m) return;
@@ -370,6 +370,7 @@
       acts.append(nav);
       if (x[6]) { var tel = el('a', 'mapa-btn', 'Zavolať'); tel.href = 'tel:' + x[6].replace(/[^\d+]/g, ''); acts.append(tel); }
       if (x[8]) { var w = el('a', 'mapa-btn', x.t === 'lekari' || x.t === 'pohotovost' || x.t === 'nemocnice' || x[7] === 'lp' ? 'Detail v registri' : 'Web'); w.href = x[8]; w.target = '_blank'; w.rel = 'noopener'; acts.append(w); }
+      if (x.page) { var pg = el('a', 'mapa-btn', 'O nemocnici'); pg.href = x.page; acts.append(pg); }
       if (x.odd) {
         var dd = el('details', 'mapa-hours'); dd.append(el('summary', null, 'Oddelenia'), el('p', null, x.odd)); acts.append(dd);
       }

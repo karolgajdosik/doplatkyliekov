@@ -33,7 +33,7 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty"]
+             "moje-lieky", "o-nas", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
 CONTACT = "kontakt@doplatkyliekov.sk"  # presmerované cez Cloudflare Email Routing
@@ -338,7 +338,8 @@ MENU = [
     ("Lieky a pomôcky", [("/choroby/", "Lieky podľa ochorenia"), ("/lieky/", "Účinné látky"), ("/skupiny/", "Lieky podľa skupín"),
                          ("/zmeny/", "Zmeny doplatkov"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
                          ("/pomocky/", "Zdravotnícke pomôcky"), ("/dieteticke-potraviny/", "Dietetické potraviny"), ("/asistent/", "AI asistent")], "list"),
-    ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/kupele/", "Kúpele"), ("/cakacie-lehoty/", "Čakanie na operáciu"),
+    ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"),
+                                ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/kupele/", "Kúpele"),
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
     ("Pre lekárov a médiá", [("/pre-lekarov/", "Ťahák pre ambulancie"), ("/data/", "Dáta pre novinárov"), ("/index-doplatkov/", "Index doplatkov"),
                              ("/statistiky/", "Doplatky v číslach"), ("/vlozit/", "Kalkulačka na váš web"), ("/na-vytlacenie/", "Plagát a letáky na vytlačenie")], "fold"),
@@ -1129,7 +1130,8 @@ def ai_card(p):
 
 
 def extract_css():
-    return EXTRA_CSS
+    from build_nemocnice_pages import CSS as NM_CSS
+    return EXTRA_CSS + NM_CSS
 
 
 PLATNOST = ""
@@ -3248,6 +3250,9 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     from build_info_pages import build_info_pages
     build_info_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                       "urls": urls, "DATA": DATA})
+    from build_nemocnice_pages import build_nemocnice_pages
+    nem_paths, _ = build_nemocnice_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
+                                          "urls": urls, "DATA": DATA, "slugify": slugify, "BASE": BASE})
     from build_dp_pages import build_dp_pages
     build_dp_pages({"esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                     "urls": urls, "SITE": SITE, "DATA": DATA, "slugify": slugify, "odb": odb})
@@ -3278,7 +3283,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
             # malý súbor pre pohotovosti, nemocnice a pohotovostné lekárne (rozpis na 45 dní dopredu)
             lim = (dt.date.today() + dt.timedelta(days=45)).isoformat()
             (SITE / "sluzba.json").write_text(json.dumps({
-                "d": lk["datum"], "p": lk["pohotovosti"], "n": lk.get("nemocnice", []), "lm": lk.get("lp_miesta", {}),
+                "d": lk["datum"], "p": lk["pohotovosti"], "n": [r[:8] + [nem_paths.get(r[7], "")] for r in lk.get("nemocnice", [])], "lm": lk.get("lp_miesta", {}),
                 "lr": {d: v for d, v in (lk.get("lp_rozpis") or {}).items() if d <= lim}}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         ICONS_MAP = {
             "lekarne": '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>',
@@ -3365,7 +3370,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
   <section class="article">
     <h2>Čo je zdravotný obvod</h2>
     <p>Samosprávny kraj určuje každej ambulancii všeobecného lekára, pediatra, gynekológa a zubára ulice, z ktorých musí prijať pacienta, aj keď už má veľa pacientov. Lekára si však môžete vybrať slobodne: ak vás prijme, môžete chodiť k lekárovi aj mimo svojho obvodu.</p>
-    <p>Ordinačný čas ukazujeme na dnešný deň podľa registra kraja. Ambulancie inej odbornosti a pohotovosti nájdete na <a href="/lekarne/?typ=lekari">mape lekárov</a>.</p>
+    <p>Ordinačný čas ukazujeme na dnešný deň podľa registra kraja. Ambulancie inej odbornosti a pohotovosti nájdete na <a href="/lekarne/?typ=lekari">mape lekárov</a>. Koľko lekárov vo vašom okrese chýba, ukazuje <a href="/dostupnost-lekarov/">dostupnosť lekárov v okresoch</a>.</p>
   </section>
   <p class="hint">Zdroj: registre zdravotných obvodov samosprávnych krajov (e-VÚC), načítavané pri vyhľadaní. Košický kraj register v e-VÚC nezverejňuje. Pri nejasnostiach kontaktujte odbor zdravotníctva vášho kraja.</p>
   <style>
