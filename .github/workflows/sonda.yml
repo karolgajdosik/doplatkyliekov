@@ -1,0 +1,14 @@
+name: Sonda (dočasná)
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 -u tools/sonda.py
+      - run: |
+          git config user.name "sonda"; git config user.email "noreply@doplatkyliekov.sk"
+          git checkout --orphan sonda-data && git rm -rq --cached . && git add raw && git commit -qm sonda && git push -f origin sonda-data
