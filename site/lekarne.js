@@ -297,12 +297,12 @@
     map.on('moveend', function () { clearTimeout(t); t = setTimeout(refresh, 80); });
     mapEl.classList.add('ready');
   }
-  /* časť mapy zakrytá panelom: na počítači vľavo, na mobile hore lišta a dole panel */
+  /* časť mapy zakrytá panelom: na mobile hore vyhľadávanie a dole panel (na počítači je panel vedľa mapy) */
   function pad() {
-    return desktop.matches ? { paddingTopLeft: [440, 20], paddingBottomRight: [70, 20] } : { paddingTopLeft: [10, 130], paddingBottomRight: [10, 170] };
+    return desktop.matches ? { paddingTopLeft: [30, 30], paddingBottomRight: [70, 30] } : { paddingTopLeft: [10, 120], paddingBottomRight: [10, 140] };
   }
   function focusOn(ll, z) {
-    var dx = desktop.matches ? -220 : 0, dy = desktop.matches ? 0 : (sheetState === 'peek' ? 10 : mapEl.clientHeight * 0.24);
+    var dx = 0, dy = desktop.matches ? 0 : (sheetState === 'peek' ? 10 : mapEl.clientHeight * 0.24);
     var p = map.project(ll, z).add([-dx, dy]);
     map.setView(map.unproject(p, z), z, { animate: !reduce });
   }
@@ -533,11 +533,14 @@
     grip.setAttribute('aria-expanded', s === 'peek' ? 'false' : 'true');
     grip.setAttribute('aria-label', s === 'full' ? 'Zbaliť zoznam' : 'Rozbaliť zoznam');
   }
-  grip.addEventListener('click', function () { if (!moved) setSheet(sheetState === 'peek' ? 'half' : sheetState === 'half' ? 'full' : 'peek'); });
+  function cycle() { setSheet(sheetState === 'peek' ? 'half' : sheetState === 'half' ? 'full' : 'peek'); }
+  var tapped = false;
+  // klávesnica (Enter/medzerník); ťuknutie rieši pointerup, lebo pri zachytení ukazovateľa click na úchyt nepríde
+  grip.addEventListener('click', function () { if (tapped) { tapped = false; return; } if (!moved) cycle(); });
   var startY = 0, startT = 0, moved = false, dragging = false;
   function curT() { var tr = getComputedStyle(sheet).transform; return tr && tr !== 'none' ? new DOMMatrix(tr).m42 : 0; }
   $('lek-sheet-head').addEventListener('pointerdown', function (e) {
-    if (desktop.matches || e.target.closest('button:not(#lek-grip), a')) return;
+    if (desktop.matches || e.target.closest('button:not(#lek-grip), a, select, input, label')) return;
     dragging = true; moved = false; startY = e.clientY; startT = curT();
     sheet.classList.add('drag'); e.currentTarget.setPointerCapture(e.pointerId);
   });
@@ -549,19 +552,14 @@
   $('lek-sheet-head').addEventListener('pointerup', function (e) {
     if (!dragging) return;
     dragging = false; sheet.classList.remove('drag');
-    if (!moved) { sheet.style.transform = ''; return; }
+    if (!moved) { sheet.style.transform = ''; if (!e.target.closest('select, input, label')) { tapped = true; cycle(); setTimeout(function () { tapped = false; }, 400); } return; }
     var y = curT(), h = sheet.offsetHeight, peek = h - 150, half = h * 0.45;
     var best = [['full', 0], ['half', half], ['peek', peek]].sort(function (a, b) { return Math.abs(a[1] - y) - Math.abs(b[1] - y); })[0][0];
     setSheet(best);
     setTimeout(function () { moved = false; }, 50);
   });
 
-  /* na počítači panel začína pod vyhľadávaním a kategóriami (tie sa môžu zalomiť do dvoch riadkov) */
-  var topBox = root.querySelector('.mapa-top');
-  function placeSheet() { sheet.style.top = desktop.matches ? (topBox.offsetTop + topBox.offsetHeight + 8) + 'px' : ''; }
-  window.addEventListener('resize', placeSheet);
   /* ---------- štart ---------- */
-  placeSheet();
   syncCats();
   setSheet('peek');
   refresh();

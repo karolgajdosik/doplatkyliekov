@@ -838,6 +838,82 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
 @media (prefers-reduced-motion:reduce){.mapa-sheet,.mapa-pin{transition:none}}
 :root[data-theme="dark"] .mapa-map:not(.vec) .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) saturate(.5) brightness(.95)}
 @media (prefers-color-scheme:dark){:root[data-theme="auto"] .mapa-map:not(.vec) .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) saturate(.5) brightness(.95)}}
+/* ---- panel mapy v2 (6. 12. 2026): na počítači stĺpec vedľa mapy, na mobile vysúvací panel; farby cez premenné ---- */
+#lek-root{--p-bg:#fff;--p-ink:#0a0f1c;--p-muted:#4a5565;--p-line:#e2e7ee;--p-soft:#f2f5f8;--p-sel:#0a0f1c;--p-sel-ink:#fff;scroll-margin-top:84px}
+:root[data-eff="dark"]:not([data-contrast]) #lek-root{--p-bg:#0b1016;--p-ink:#f2f5f7;--p-muted:#aeb7c4;--p-line:rgba(255,255,255,.09);--p-soft:rgba(255,255,255,.045);--p-sel:#3df5b0;--p-sel-ink:#04150e;background:#0b1016}
+:root[data-contrast][data-eff="dark"] #lek-root{--p-bg:#000;--p-ink:#fff;--p-muted:#e6e6e6;--p-line:#8a8a8a;--p-soft:#111;--p-sel:#ffe600;--p-sel-ink:#000}
+:root[data-contrast]:not([data-eff="dark"]) #lek-root{--p-muted:#222;--p-line:#555}
+#lek-root .mapa-search,#lek-root .mapa-sug,#lek-root .mapa-sheet{background:var(--p-bg);color:var(--p-ink)}
+#lek-root .mapa-search{border:1px solid var(--p-line);border-radius:14px;padding:3px 3px 3px 14px}
+#lek-root .mapa-search input{color:var(--p-ink);font-size:16px;padding:9px 4px;background:transparent}
+#lek-root .mapa-search input::placeholder{color:var(--p-muted)}
+#lek-root .mapa-loc{width:40px;height:40px;min-height:40px!important;border-radius:11px}
+#lek-root .mapa-sug{border:1px solid var(--p-line);border-radius:14px}
+#lek-root .mapa-sug li{color:var(--p-ink)}
+#lek-root .mapa-sug li.act,#lek-root .mapa-sug li:hover{background:var(--p-soft)}
+#lek-root .mapa-sug .sg-s,#lek-root .mapa-sug .sg-none{color:var(--p-muted)}
+/* kategórie */
+#lek-root .mapa-cat{gap:8px;min-height:40px!important;padding:4px 12px 4px 4px!important;border-radius:12px;border:1px solid var(--p-line)!important;background:var(--p-bg);color:var(--p-ink);font-size:15px;font-weight:600;box-shadow:none}
+#lek-root .mapa-cap{width:30px;height:30px;border-radius:9px;background:var(--c);color:#fff;flex:none}
+#lek-root .mapa-cap svg{margin:0}
+#lek-root .mapa-n{color:var(--p-muted);font-family:var(--font-mono,monospace);font-size:12px;font-weight:500}
+#lek-root .mapa-cat:hover{background:var(--p-soft)}
+#lek-root .mapa-cat[aria-checked="true"]{background:color-mix(in srgb,var(--c) 14%,var(--p-bg));border-color:var(--c)!important;color:var(--p-ink);box-shadow:inset 0 0 0 1px var(--c)}
+#lek-root .mapa-cat[aria-checked="true"] .mapa-n{color:var(--p-ink)}
+#lek-root .mapa-cat[aria-checked="true"] .mapa-cap{background:var(--c);color:#fff}
+/* hlavička zoznamu */
+#lek-root .mapa-sheet-head{border-bottom:1px solid var(--p-line);padding:2px 14px 10px}
+#lek-root .mapa-count{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--p-ink)}
+#lek-root .mapa-filters{gap:6px}
+#lek-root .mapa-chip{min-height:34px!important;padding:4px 12px!important;font-size:14px;border:1px solid var(--p-line)!important;background:var(--p-soft);color:var(--p-ink);border-radius:10px}
+#lek-root .mapa-chip[aria-pressed="true"]{background:var(--p-sel);color:var(--p-sel-ink);border-color:var(--p-sel)!important}
+#lek-root .mapa-odb select{min-height:34px;font-size:14px;border:1px solid var(--p-line);background:var(--p-soft);color:var(--p-ink);border-radius:10px;padding:4px 30px 4px 12px}
+#lek-root .mapa-grip span{background:var(--p-line)}
+/* zoznam: kompaktné riadky, tlačidlá len pri vybranom mieste */
+#lek-root .mapa-list{padding:4px 8px 20px}
+#lek-root .mapa-item{margin:0;padding:0;border-radius:12px}
+#lek-root .mapa-item+.mapa-item{border-top:1px solid var(--p-line)}
+#lek-root .mapa-item:hover{background:var(--p-soft)}
+#lek-root .mapa-item.sel{background:color-mix(in srgb,var(--c) 12%,var(--p-bg));border-top-color:transparent;box-shadow:inset 3px 0 0 var(--c)}
+#lek-root .mapa-item.sel+.mapa-item{border-top-color:transparent}
+#lek-root .mapa-main{grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:10px 8px!important}
+#lek-root .mapa-ic{width:32px;height:32px;border-radius:9px;background:color-mix(in srgb,var(--c) 16%,var(--p-bg));color:var(--c)}
+:root[data-eff="dark"]:not([data-contrast]) #lek-root .mapa-ic{color:color-mix(in srgb,var(--c) 50%,#fff)}
+#lek-root .mapa-name{font-size:15.5px;line-height:1.3}
+#lek-root .mapa-meta,#lek-root .mapa-addr{font-size:13.5px}
+#lek-root .mapa-addr{color:var(--p-muted)}
+#lek-root .mapa-kind{color:var(--p-muted);font-weight:500}
+#lek-root .mapa-st.na{color:var(--p-muted)}
+:root[data-eff="dark"]:not([data-contrast]) #lek-root .mapa-st.on{color:#3df5b0}
+:root[data-eff="dark"]:not([data-contrast]) #lek-root .mapa-st.off{color:#ffb547}
+#lek-root .mapa-dist{font-size:13.5px;font-family:var(--font-mono,monospace);color:var(--p-ink)}
+#lek-root .mapa-acts{display:none;padding:0 8px 12px 50px;gap:6px}
+#lek-root .mapa-item.sel .mapa-acts{display:flex}
+#lek-root .mapa-btn{min-height:36px;padding:4px 14px;font-size:14px;border:1px solid var(--p-line);color:var(--p-ink);border-radius:10px}
+#lek-root .mapa-btn.pri{background:var(--c);border-color:var(--c);color:#fff}
+#lek-root .mapa-hours summary,#lek-root .mapa-hours pre,#lek-root .mapa-hours p{color:var(--p-muted);font-size:14px}
+#lek-root .mapa-empty{color:var(--p-muted)}
+#lek-root .mapa-cat:focus-visible,#lek-root .mapa-chip:focus-visible,#lek-root .mapa-main:focus-visible,#lek-root .mapa-btn:focus-visible,#lek-root .mapa-grip:focus-visible,#lek-root .mapa-loc:focus-visible{outline:3px solid var(--p-ink);outline-offset:2px}
+/* mobil: celá výška obrazovky bez hornej a spodnej lišty, kategórie v jednom posuvnom riadku */
+@media (max-width:899px){
+  #lek-root{height:max(460px,calc(100svh - 215px));scroll-margin-top:120px}
+  #lek-root .mapa-search{box-shadow:0 8px 24px -12px rgba(0,0,0,.5)}
+  #lek-root .mapa-cat{box-shadow:0 4px 14px -8px rgba(0,0,0,.45)}
+  #lek-root .mapa-sheet{border:1px solid var(--p-line);border-bottom:0;height:calc(100% - 64px);border-radius:18px 18px 0 0}
+  #lek-root .mapa-sheet[data-state="peek"]{transform:translateY(calc(100% - 118px))}
+}
+/* počítač: panel 380 px vľavo, mapa vpravo – nič neprekrýva mapu */
+@media (min-width:900px){
+  #lek-root{display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:max(560px,calc(100dvh - 110px));border:1px solid var(--p-line);background:var(--p-bg)}
+  #lek-root .mapa-map{position:relative;inset:auto;grid-column:2;grid-row:1/3;min-height:0;border-left:1px solid var(--p-line)}
+  #lek-root .mapa-top{position:relative;inset:auto;width:auto;grid-column:1;grid-row:1;gap:12px;padding:14px 14px 12px;z-index:700}
+  #lek-root .mapa-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;overflow:visible}
+  #lek-root .mapa-cat{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px 6px!important;min-height:0!important;font-size:12.5px;min-width:0}
+  #lek-root .mapa-cl-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #lek-root .mapa-n{font-size:11px;line-height:1}
+  #lek-root .mapa-sheet{position:relative;inset:auto;top:auto!important;width:auto;height:auto;grid-column:1;grid-row:2;min-height:0;border-radius:0;box-shadow:none;border:0;border-top:1px solid var(--p-line);transform:none!important}
+  #lek-root .mapa-sheet-head{padding-top:12px}
+}
 """
 
 EXTRA_CSS = """

@@ -1161,28 +1161,8 @@ h2 { letter-spacing: -0.025em; }
 :root[data-eff="dark"]:not([data-contrast]) .mapa .leaflet-control-attribution { background: rgba(5, 7, 10, .7); color: var(--muted); }
 :root[data-eff="dark"]:not([data-contrast]) .mapa .leaflet-control-attribution a { color: var(--accent); }
 :root[data-eff="dark"]:not([data-contrast]) .mapa .leaflet-control-zoom a { background: #0d1218; color: var(--ink); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-search, :root[data-eff="dark"]:not([data-contrast]) .mapa-sug, :root[data-eff="dark"]:not([data-contrast]) .mapa-sheet { background: rgba(13, 18, 25, .94); color: var(--ink); border: 1px solid var(--line); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 20px 50px -20px rgba(0, 0, 0, .8); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-search input, :root[data-eff="dark"]:not([data-contrast]) .mapa-sug li { color: var(--ink); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-sug li.act, :root[data-eff="dark"]:not([data-contrast]) .mapa-sug li:hover { background: rgba(61, 245, 176, .08); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-sug .sg-s, :root[data-eff="dark"]:not([data-contrast]) .mapa-sug .sg-none, :root[data-eff="dark"]:not([data-contrast]) .mapa-n, :root[data-eff="dark"]:not([data-contrast]) .mapa-st.na, :root[data-eff="dark"]:not([data-contrast]) .mapa-empty { color: var(--faint); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-cat { background: rgba(13, 18, 25, .9); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-cap { background: linear-gradient(90deg, var(--c) 50%, color-mix(in srgb, var(--c) 30%, #0b1016) 50%); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-cat[aria-checked="true"] { box-shadow: 0 0 24px -6px var(--c); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-sheet-head { border-bottom-color: var(--line); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-grip span { background: #4f5d6e; }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-odb select, :root[data-eff="dark"]:not([data-contrast]) .mapa-chip { background: rgba(255, 255, 255, .04); color: var(--ink); border-color: var(--line-strong) !important; }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) !important; }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-item + .mapa-item { border-top-color: var(--line); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-item.sel { background: color-mix(in srgb, var(--c) 14%, #0d1218); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-ic { background: color-mix(in srgb, var(--c) 22%, #0d1218); color: color-mix(in srgb, var(--c) 55%, #fff); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-kind { color: color-mix(in srgb, var(--c) 50%, #fff); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-st.on { color: var(--accent); } :root[data-eff="dark"]:not([data-contrast]) .mapa-st.off { color: var(--save); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-addr, :root[data-eff="dark"]:not([data-contrast]) .mapa-hours summary, :root[data-eff="dark"]:not([data-contrast]) .mapa-hours pre { color: var(--muted); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-btn { color: var(--ink); border-color: var(--line-strong); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-btn.pri { color: #fff; }
 :root[data-eff="dark"]:not([data-contrast]) .mapa-pin em, :root[data-eff="dark"]:not([data-contrast]) .mapa-pin b { background: #0d1218; color: color-mix(in srgb, var(--c) 45%, #fff); }
 :root[data-eff="dark"]:not([data-contrast]) .mapa-pin { box-shadow: 0 0 0 2px rgba(255, 255, 255, .85), 0 4px 14px rgba(0, 0, 0, .6); }
-:root[data-eff="dark"]:not([data-contrast]) .mapa-cat:focus-visible, :root[data-eff="dark"]:not([data-contrast]) .mapa-chip:focus-visible, :root[data-eff="dark"]:not([data-contrast]) .mapa-main:focus-visible, :root[data-eff="dark"]:not([data-contrast]) .mapa-btn:focus-visible, :root[data-eff="dark"]:not([data-contrast]) .mapa-loc:focus-visible { outline-color: var(--accent); }
 
 /* ---------- Nočný pulz: hlavička bez presvitania obsahu, zoznamy liekov (30. 11. 2026) ---------- */
 :root[data-eff="dark"]:not([data-contrast]) .site-head { background: linear-gradient(180deg, #05070a 0%, #05070a 72%, rgba(5, 7, 10, 0) 100%); padding-bottom: 10px; }
