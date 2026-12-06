@@ -1113,7 +1113,13 @@ h2 { letter-spacing: -0.025em; }
 @media print { .ticker, .hero-demo { display: none !important; } body::before, body::after { display: none !important; } }
 
 @media (min-width: 1240px) { .site-head-in { flex-wrap: nowrap; max-width: 1240px; } .top-nav { order: 0; flex-basis: auto; margin-right: auto; } .site-head .brand-link { margin-right: 12px; } .top-nav a { border-color: transparent; background: transparent; } .head-btn.ai-btn { width: auto; } .site-head-in > .head-btn { flex: none; } .top-nav { min-width: 0; } }
-@media (min-width: 1240px) and (max-width: 1499px) { .top-nav a.x-1100 { display: none; } }
+/* na počítači: položky, ktoré sa nezmestia (aj pri väčšom písme), sa zalomia do skrytého 2. riadku; ui.js ich skryje aj pre klávesnicu */
+@media (min-width: 1240px) {
+  .site-head-in { max-width: min(1560px, 100%); }
+  .top-nav { flex: 1 1 0; flex-wrap: wrap; height: 44px; overflow: hidden; align-content: flex-start; padding: 2px; margin: -2px auto -2px -2px; }
+  .top-nav a { line-height: 1.5; }
+  .top-nav a.nav-off { visibility: hidden; }
+}
 
 /* ---------- Nočný pulz: podstránky (29. 11. 2026) ---------- */
 .wrap:not(.wrap-home) { max-width: 860px; }
@@ -1150,7 +1156,7 @@ h2 { letter-spacing: -0.025em; }
 :root[data-eff="dark"]:not([data-contrast]) .purpose a, :root[data-eff="dark"]:not([data-contrast]) .cond-chips a { background: rgba(255, 255, 255, .04); border-color: var(--line); }
 :root[data-eff="dark"]:not([data-contrast]) .prose h2 { font-family: var(--font-display); }
 /* mapa lekární v tmavom režime */
-:root[data-eff="dark"]:not([data-contrast]) .leaflet-tile-pane { filter: invert(.92) hue-rotate(180deg) saturate(.45) brightness(.85) contrast(.95); }
+:root[data-eff="dark"]:not([data-contrast]) .mapa-map:not(.vec) .leaflet-tile-pane { filter: invert(.92) hue-rotate(180deg) saturate(.45) brightness(.85) contrast(.95); }
 :root[data-eff="dark"]:not([data-contrast]) .leaflet-container { background: #0b1016; }
 :root[data-eff="dark"]:not([data-contrast]) .mapa .leaflet-control-attribution { background: rgba(5, 7, 10, .7); color: var(--muted); }
 :root[data-eff="dark"]:not([data-contrast]) .mapa .leaflet-control-attribution a { color: var(--accent); }
@@ -1284,7 +1290,6 @@ h2 { letter-spacing: -0.025em; }
 .prices > span.ring { text-transform: none; letter-spacing: 0; font-size: inherit; color: inherit; }
 .prices > .ring small { text-transform: uppercase; letter-spacing: .06em; font-family: var(--font-mono); font-size: 9px; }
 .hero-demo { padding-top: 60px; }
-@media (min-width: 1240px) and (max-width: 1499px) { .top-nav a[href="/ochranny-limit/"] { display: none; } }
 
 /* Zobrazenie → Bez animácií (WCAG 2.2.2): všetko pohyblivé zastaví */
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }

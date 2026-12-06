@@ -162,6 +162,19 @@
   var box = document.querySelector('[data-feedback]');
   if (box) { try { if (localStorage.getItem('fb:' + box.getAttribute('data-feedback'))) box.hidden = true; } catch (err) {} }
   // dizajn Nočný pulz: trvalé animácie (žiara, obiehajúci okraj, pás úspor) až po načítaní alebo pri prvej interakcii
+  /* horná lišta na počítači: položky v skrytom druhom riadku vyradiť aj z poradia klávesnice */
+  (function () {
+    var nav = document.querySelector('.top-nav');
+    if (!nav || !window.matchMedia) return;
+    var wide = matchMedia('(min-width: 1240px)');
+    function fit() {
+      var a = nav.querySelectorAll('a'), top = a.length ? a[0].offsetTop : 0;
+      for (var i = 0; i < a.length; i++) a[i].classList.toggle('nav-off', wide.matches && a[i].offsetTop > top + 4);
+    }
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(nav); else window.addEventListener('resize', fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  })();
   function pzOn() { document.documentElement.classList.add('pz-on'); }
   ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) { window.addEventListener(ev, pzOn, { once: true, passive: true }); });
   if (document.readyState === 'complete') setTimeout(pzOn, 3500); else window.addEventListener('load', function () { setTimeout(pzOn, 3500); }, { once: true });

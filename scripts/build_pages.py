@@ -742,7 +742,7 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
 .mapa-sub{margin:0;color:var(--muted);max-width:60ch}
 .mapa{--cat:#087a5f;position:relative;height:max(500px,calc(100dvh - 210px));border-radius:22px;overflow:hidden;background:#e7eeea;box-shadow:0 1px 2px rgba(16,40,32,.08),0 18px 40px -22px rgba(16,40,32,.35);isolation:isolate;overflow:clip}
 .mapa-map{position:absolute;inset:0;z-index:0;background:linear-gradient(135deg,#e9f0ec,#dfe8e3)}
-.mapa-map .leaflet-tile-pane{filter:saturate(.55) contrast(1.02) brightness(1.03)}
+.mapa-map:not(.vec) .leaflet-tile-pane{filter:saturate(.55) contrast(1.02) brightness(1.03)}
 .mapa-map.fail::after{content:"Mapa sa nenačítala";position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
 .mapa .leaflet-control-attribution{font-size:11px;background:rgba(255,255,255,.75);border-radius:8px 0 0 0}
 .mapa .leaflet-control-zoom{border:0!important;box-shadow:0 2px 10px rgba(16,40,32,.18);border-radius:14px;overflow:hidden;margin:0 14px 14px 0!important}
@@ -836,8 +836,8 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
   .mapa-sheet-head{padding-top:14px;cursor:default}
 }
 @media (prefers-reduced-motion:reduce){.mapa-sheet,.mapa-pin{transition:none}}
-:root[data-theme="dark"] .mapa-map .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) saturate(.5) brightness(.95)}
-@media (prefers-color-scheme:dark){:root[data-theme="auto"] .mapa-map .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) saturate(.5) brightness(.95)}}
+:root[data-theme="dark"] .mapa-map:not(.vec) .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) saturate(.5) brightness(.95)}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"] .mapa-map:not(.vec) .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) saturate(.5) brightness(.95)}}
 """
 
 EXTRA_CSS = """
@@ -2694,7 +2694,7 @@ def build():
     <h2 id="ceny">Skutočné doplatky v lekárňach</h2>
     <p>Pri čítaní bločku v prehľade ochranného limitu môžete zaškrtnúť, že chcete <strong>anonymne prispieť</strong> zaplatenými sumami. Vtedy na náš server (Cloudflare KV) odošleme len kód lieku, sumu zaplatenú za jedno balenie, obec a názov lekárne a mesiac nákupu. Neukladáme vašu IP adresu, fotku, dátum nákupu ani nič, čo by vás identifikovalo. Súhrn (najnižšia a bežná suma, obce) sa zobrazuje na stránkach liekov. Príspevok je dobrovoľný; bez zaškrtnutia sa nič neodošle. Údaje uchovávame najviac 300 posledných záznamov pre každý liek a zobrazujeme posledné 3 mesiace. Právny základ: oprávnený záujem informovať verejnosť o cenách; ide o anonymné údaje.</p>
     <h2 id="lekarne">Lekárne v okolí</h2>
-    <p>Ak na stránke Lekárne v okolí použijete tlačidlo „Lekárne pri mne“, prehliadač po vašom povolení zistí polohu a vzdialenosti vypočíta priamo vo vašom zariadení; polohu nikam neposielame ani neukladáme. Mapa sa zobrazí až po kliknutí na „Zobraziť na mape“; vtedy sa mapové podklady načítajú zo serverov OpenStreetMap Foundation (Spojené kráľovstvo), ktoré pritom vidia vašu IP adresu.</p>
+    <p>Ak na stránke Lekárne v okolí použijete tlačidlo „Lekárne pri mne“, prehliadač po vašom povolení zistí polohu a vzdialenosti vypočíta priamo vo vašom zariadení; polohu nikam neposielame ani neukladáme. Mapa sa zobrazí až po kliknutí na „Zobraziť na mape“; vtedy sa mapové podklady načítajú zo serverov služby OpenFreeMap (ak prehliadač nepodporuje WebGL, zo serverov OpenStreetMap Foundation v Spojenom kráľovstve), ktoré pritom vidia vašu IP adresu.</p>
     <h2 id="prepojenie">Prepojenie zariadení</h2>
     <p>Ak zapnete prepojenie zariadení v Mojich liekoch, vaše údaje uložené v prehliadači (zoznamy liekov, členovia rodiny, karta pre núdzu, pripomienky a prehľad doplatkov) sa <strong>zašifrujú priamo vo vašom zariadení</strong> (AES-256-GCM) a na náš server (Cloudflare KV) sa uloží len zašifrovaný obsah. Kľúč na rozšifrovanie je iba v QR kóde a odkaze, ktorý zobrazí vaše zariadenie; na server sa neposiela, preto údaje nevieme prečítať ani my. Kto má odkaz alebo QR kód, vidí vaše údaje, preto ho zdieľajte len so svojimi zariadeniami alebo blízkymi. Zašifrované údaje sa automaticky vymažú, ak sa 13 mesiacov nepoužijú. Prepojenie zrušíte tlačidlom Zrušiť prepojenie.</p>
     <h2>Moje lieky</h2>
@@ -3338,10 +3338,11 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
       <ol class="mapa-list" id="lek-list" aria-label="Miesta v oblasti mapy"></ol>
     </div>
   </section>
-  <p class="hint mapa-src">Lekárne, výdajne pomôcok a optiky: © prispievatelia OpenStreetMap (ODbL), nemusia byť úplné; pomôcky vydávajú aj mnohé lekárne. Pobočky a ich hodiny: weby VšZP, Dôvery a Union, aktualizované mesačne. Ambulancie, neprítomnosti lekárov a pohotovosti: registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), aktualizované týždenne; Košický kraj register v e-VÚC nezverejňuje. Hodiny si pred cestou overte. Mapové podklady sa načítavajú zo serverov OpenStreetMap; vaša poloha sa nikam neposiela.</p>
+  <p class="hint mapa-src">Lekárne, výdajne pomôcok a optiky: © prispievatelia OpenStreetMap (ODbL), nemusia byť úplné; pomôcky vydávajú aj mnohé lekárne. Pobočky a ich hodiny: weby VšZP, Dôvery a Union, aktualizované mesačne. Ambulancie, neprítomnosti lekárov a pohotovosti: registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), aktualizované týždenne; Košický kraj register v e-VÚC nezverejňuje. Hodiny si pred cestou overte. Mapové podklady: OpenFreeMap a OpenMapTiles z údajov OpenStreetMap, načítavajú sa z ich serverov; vaša poloha sa nikam neposiela.</p>
   <style>{MAPA_CSS}</style>
-  <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-  <link rel="preload" href="/vendor/leaflet/leaflet.js" as="script">"""
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
+  <link rel="preload" href="/vendor/leaflet/leaflet.js" as="script">
+  <link rel="preload" href="/vendor/maplibre/maplibre-gl.js" as="script">"""
         write("/lekarne/", page("Lekárne, lekári a pohotovosti v okolí – mapa", "Najbližšie lekárne, ambulantné pohotovosti, lekári podľa odbornosti, výdajne zdravotníckych pomôcok, optiky a pobočky VšZP, Dôvery a Union podľa polohy alebo obce: adresa, hodiny, neprítomnosti a navigácia.",
                                 "/lekarne/", body, breadcrumb_ld(crumb_items), '<script src="/lekarne.js" defer></script>'))
         urls.append(("/lekarne/", "0.6"))

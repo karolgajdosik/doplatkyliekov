@@ -220,17 +220,45 @@
 
   /* ---------- mapa ---------- */
   var SK = [[47.73, 16.83], [49.61, 22.57]];
+  /* podklad: vektorová mapa OpenFreeMap (MapLibre, ostrá a plynulá, tmavá aj svetlá bez CSS filtra);
+     bez WebGL alebo pri chybe načítania rastrové dlaždice OpenStreetMap */
+  var STYLE = { dark: 'https://tiles.openfreemap.org/styles/dark', light: 'https://tiles.openfreemap.org/styles/positron' };
+  function eff() { return document.documentElement.dataset.eff === 'dark' ? 'dark' : 'light'; }
+  function script(src) {
+    return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.body.append(s); });
+  }
+  function addCss(href) { var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = href; document.head.append(css); }
+  function webgl() {
+    try { var c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; }
+  }
   function leaflet() {
     if (window.L) return Promise.resolve();
-    return new Promise(function (res, rej) {
-      var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '/vendor/leaflet/leaflet.css'; document.head.append(css);
-      var s = document.createElement('script'); s.src = '/vendor/leaflet/leaflet.js'; s.onload = res; s.onerror = rej; document.body.append(s);
+    addCss('/vendor/leaflet/leaflet.css');
+    var gl = webgl() ? (addCss('/vendor/maplibre/maplibre-gl.css'), script('/vendor/maplibre/maplibre-gl.js')) : null;
+    return script('/vendor/leaflet/leaflet.js').then(function () {
+      return gl ? gl.then(function () { return script('/vendor/maplibre/leaflet-maplibre-gl.js'); }).catch(function () {}) : null;
     });
+  }
+  function baseLayer() {
+    var osm = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+    if (window.maplibregl && L.maplibreGL) {
+      try {
+        var b = L.maplibreGL({ style: STYLE[eff()], attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> ' + osm }).addTo(map);
+        mapEl.classList.add('vec');
+        var cur = eff();
+        new MutationObserver(function () {
+          var e = eff(); if (e === cur) return; cur = e;
+          try { b.getMaplibreMap().setStyle(STYLE[e]); } catch (er) {}
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-eff'] });
+        return;
+      } catch (e) { mapEl.classList.remove('vec'); }
+    }
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm }).addTo(map);
   }
   function initMap() {
     map = L.map(mapEl, { zoomControl: false, attributionControl: true, zoomSnap: 0.5, tap: true });
     map.attributionControl.setPrefix(false);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    baseLayer();
     L.control.zoom({ position: 'bottomright', zoomInTitle: 'Priblížiť', zoomOutTitle: 'Oddialiť' }).addTo(map);
     layer = L.layerGroup().addTo(map);
     map.fitBounds(SK, pad());
