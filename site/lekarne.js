@@ -250,7 +250,7 @@
     } : null;
     ls.forEach(function (l) {
       try {
-        if (l.type === 'symbol' && /^place_/.test(l.id) && l.layout && l.layout['text-field'])
+        if (l.type === 'symbol' && /^(place_|label_(other|village|town|state|city|country))/.test(l.id) && l.layout && l.layout['text-field'])
           gm.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:sk'], ['get', 'name:latin'], ['get', 'name']]);
         if (!P) return;
         if (l.type === 'symbol' && /^place_/.test(l.id)) {
