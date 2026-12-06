@@ -239,12 +239,43 @@
       return gl ? gl.then(function () { return script('/vendor/maplibre/leaflet-maplibre-gl.js'); }).catch(function () {}) : null;
     });
   }
+  /* úprava štýlu: slovenské názvy miest a v tmavom režime čitateľnejšie cesty a nápisy (farby „Nočný pulz“) */
+  function tune(gm) {
+    var dark = eff() === 'dark', ls = (gm.getStyle() || {}).layers || [];
+    var P = dark ? {
+      background: '#0d131a', water: '#0b2030', waterway: '#0f2a3d', landuse_residential: '#151c25', landcover_wood: '#101c17', landuse_park: '#101c17',
+      highway_minor: '#222b36', highway_major_inner: '#2b3643', highway_major_casing: '#3a4655', highway_major_subtle: '#2f3a47',
+      highway_motorway_inner: '#4a5563', highway_motorway_casing: '#5a6574', highway_motorway_subtle: '#3a4655',
+      boundary_country_z5: '#56627a', boundary_state: '#3a4655', building: '#121820'
+    } : null;
+    ls.forEach(function (l) {
+      try {
+        if (l.type === 'symbol' && /^place_/.test(l.id) && l.layout && l.layout['text-field'])
+          gm.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:sk'], ['get', 'name:latin'], ['get', 'name']]);
+        if (!P) return;
+        if (l.type === 'symbol' && /^place_/.test(l.id)) {
+          gm.setPaintProperty(l.id, 'text-color', /city|country|state/.test(l.id) ? '#d4dbe4' : /town/.test(l.id) ? '#b3bdca' : '#8e99a8');
+          gm.setPaintProperty(l.id, 'text-halo-color', 'rgba(5,7,10,.85)');
+        } else if (l.type === 'symbol' && /name/.test(l.id)) {
+          gm.setPaintProperty(l.id, 'text-color', /water/.test(l.id) ? '#5b8db3' : '#7d8896');
+          gm.setPaintProperty(l.id, 'text-halo-color', 'rgba(5,7,10,.85)');
+        } else {
+          var key = Object.keys(P).filter(function (k) { return l.id.indexOf(k) === 0; })[0];
+          if (!key) return;
+          var prop = l.type === 'background' ? 'background-color' : l.type === 'fill' ? 'fill-color' : l.type === 'line' ? 'line-color' : null;
+          if (prop) gm.setPaintProperty(l.id, prop, P[key]);
+        }
+      } catch (e) {}
+    });
+  }
   function baseLayer() {
     var osm = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
     if (window.maplibregl && L.maplibreGL) {
       try {
         var b = L.maplibreGL({ style: STYLE[eff()], attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> ' + osm }).addTo(map);
         mapEl.classList.add('vec');
+        var gm = b.getMaplibreMap && b.getMaplibreMap();
+        if (gm) gm.on('style.load', function () { tune(gm); });
         var cur = eff();
         new MutationObserver(function () {
           var e = eff(); if (e === cur) return; cur = e;
@@ -256,7 +287,7 @@
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm }).addTo(map);
   }
   function initMap() {
-    map = L.map(mapEl, { zoomControl: false, attributionControl: true, zoomSnap: 0.5, tap: true });
+    map = L.map(mapEl, { zoomControl: false, attributionControl: true, zoomSnap: 0.5, wheelPxPerZoomLevel: 120, tap: true });
     map.attributionControl.setPrefix(false);
     baseLayer();
     L.control.zoom({ position: 'bottomright', zoomInTitle: 'Priblížiť', zoomOutTitle: 'Oddialiť' }).addTo(map);
