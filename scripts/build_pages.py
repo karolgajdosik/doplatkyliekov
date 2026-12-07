@@ -970,6 +970,37 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
 @keyframes mapaPulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.6);opacity:0}}
 @media (prefers-reduced-motion:reduce){.mapa-pin.sel::before{animation:none}}
 :root[data-motion="off"] .mapa-pin.sel::before{animation:none}
+/* karta vybraného miesta */
+#lek-root .mapa-item.has-card{padding:0;margin:4px 0 10px;background:none;box-shadow:none;border-top:0}
+#lek-root .mc{border-radius:16px;overflow:hidden;border:1px solid color-mix(in srgb,#ffb547 50%,var(--p-line));background:var(--p-bg);box-shadow:0 14px 34px -18px rgba(0,0,0,.6)}
+#lek-root .mc-air{position:relative;height:150px;overflow:hidden;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 35%,#0b1016),#0b1016)}
+#lek-root .mc-tiles{position:absolute;left:50%;top:50%;width:768px;display:grid;grid-template-columns:repeat(3,256px)}
+#lek-root .mc-tiles img{width:256px;height:256px;display:block}
+#lek-root .mc-air::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15),transparent 40%,rgba(0,0,0,.35))}
+#lek-root .mc-pin{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#ffb547;box-shadow:0 0 0 4px rgba(255,181,71,.35),0 0 0 2px #fff inset,0 4px 12px rgba(0,0,0,.5);z-index:1}
+#lek-root .mc-kind,#lek-root .mc-dist{position:absolute;top:10px;z-index:1;font:600 11.5px var(--font-mono,monospace);letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:8px;background:rgba(5,7,10,.75);color:#fff}
+#lek-root .mc-kind{left:10px}
+#lek-root .mc-dist{right:10px;text-transform:none}
+#lek-root .mc-body{padding:14px 16px 16px}
+#lek-root .mc-name{margin:0 0 4px;font-size:20px;line-height:1.25;color:var(--p-ink)}
+#lek-root .mc-sub{margin:0 0 4px;font-size:14px;color:var(--p-muted)}
+#lek-root .mc-st{margin:2px 0 6px;font-size:15px;font-weight:600}
+#lek-root .mc-st.on{color:#047857} #lek-root .mc-st.off{color:#a84b08} #lek-root .mc-st.na{color:var(--p-muted)}
+:root[data-eff="dark"]:not([data-contrast]) #lek-root .mc-st.on{color:#3df5b0}
+:root[data-eff="dark"]:not([data-contrast]) #lek-root .mc-st.off{color:#ffb547}
+#lek-root .mc-adr{margin:0 0 12px;font-size:14.5px;color:var(--p-ink)}
+#lek-root .mc-acts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+#lek-root .mc-acts button.mapa-btn{background:transparent;font:inherit;font-size:14px;cursor:pointer}
+#lek-root .mc-h{margin:14px 0 6px;font:500 11.5px var(--font-mono,monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--p-muted)}
+#lek-root .mc-week{width:100%;border-collapse:collapse;font-size:14px}
+#lek-root .mc-week th{width:42px;text-align:left;font-weight:600;color:var(--p-muted);padding:3px 0}
+#lek-root .mc-week td{padding:3px 0;color:var(--p-ink);font-variant-numeric:tabular-nums}
+#lek-root .mc-week tr.today th,#lek-root .mc-week tr.today td{color:var(--p-ink);font-weight:700}
+#lek-root .mc-week tr.today th::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ffb547;margin:0 6px 1px -12px}
+#lek-root .mc-duty{margin:0;padding-left:18px;font-size:14px;color:var(--p-ink)}
+#lek-root .mc-odd{margin:0;font-size:14px;line-height:1.5;color:var(--p-ink)}
+#lek-root .mc-note{margin:12px 0 0;font-size:13.5px;color:var(--p-muted)}
+#lek-root .mc-fix{display:inline-block;margin-top:12px;font-size:13px;color:var(--p-muted)}
 /* prepínač Mapa / Satelit */
 .mapa-layers{display:flex;padding:3px;border-radius:12px;background:var(--p-bg,#fff);border:1px solid var(--p-line,#ddd);box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
 .mapa-layers button{min-height:36px;padding:4px 12px;border:0;border-radius:9px;background:transparent;color:var(--p-ink,#111);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}

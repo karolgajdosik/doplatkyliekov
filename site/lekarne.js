@@ -53,12 +53,13 @@
   function evuc(kraj, pid) { return 'https://www.e-vuc.sk/index.html?page_id=' + pid; }
   function apsKind(n) { n = norm(n); return /zubn/.test(n) ? 'Zubná pohotovosť' : /deti/.test(n) ? 'Pre deti a dorast' : 'Pre dospelých'; }
   /* ambulancie: [lat, lon, názov, adresa, odbornosť, neprítomnosť, kraj, page_id]; pohotovosti: [lat, lon, názov, adresa, čas, druh, kraj, page_id] */
-  var sluzba = null;
+  var sluzba = null, sluzbaRaw = null;
   function cap(s) { return s ? s[0].toUpperCase() + s.slice(1) : ''; }
   /* /sluzba.json: pohotovosti p, nemocnice n [lat, lon, názov, adresa, druh, oddelenia, kraj, page_id, stránka nemocnice],
      pohotovostné lekárne lm {page_id: [lat, lon, názov, adresa, kraj]} a rozpis lr {dátum: [[page_id, čas]]} */
   function getSluzba() {
     return sluzba || (sluzba = fetch('/sluzba.json').then(function (r) { return r.json(); }).then(function (j) {
+      sluzbaRaw = j;
       var out = { p: [], n: [], lp: [] };
       j.n.forEach(function (r) {
         var a = splitAddr(r[3]), x = [r[0], r[1], r[2], a[0], a[1], '', '', 'nem', evuc(r[6], r[7])];
@@ -553,6 +554,7 @@
     items.forEach(function (x) {
       var li = el('li', 'mapa-item' + (selected === x.id ? ' sel' : ''));
       li.id = 'pl-' + x.id; li.style.setProperty('--c', TYP[x.t].color);
+      if (selected === x.id) { li.classList.add('has-card'); li.append(detailCard(x)); listEl.append(li); return; }
       var main = el('button', 'mapa-main'); main.type = 'button';
       var ic = el('span', 'mapa-ic');
       if (x.id === selected && place && place.sel) { ic.classList.add('is-sel'); ic.innerHTML = svg(x.t, 18); }
@@ -605,6 +607,101 @@
       listEl.append(li);
     });
   }
+  /* ---------- karta vybraného miesta: letecký pohľad, stav, kontakty, hodiny ---------- */
+  var KIND = { lekarne: 'Lekáreň', pohotovost: 'Pohotovosť', lekari: 'Ambulancia', nemocnice: 'Nemocnica', pomocky: 'Zdravotnícke pomôcky', optiky: 'Optika', poistovne: 'Pobočka poisťovne' };
+  function aerial(lat, lon) {
+    var z = 18, n = Math.pow(2, z), px = (lon + 180) / 360 * n * 256;
+    var py = (1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * n * 256;
+    var tx = Math.floor(px / 256), ty = Math.floor(py / 256);
+    var box = el('div', 'mc-air'), grid = el('div', 'mc-tiles');
+    grid.style.transform = 'translate(' + (-(px - (tx - 1) * 256)) + 'px,' + (-(py - (ty - 1) * 256)) + 'px)';
+    for (var j = -1; j <= 1; j++) for (var i = -1; i <= 1; i++) {
+      var im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.decoding = 'async';
+      im.src = 'https://ofmozaika.tiles.freemap.sk/' + z + '/' + (tx + i) + '/' + (ty + j) + '.jpg';
+      im.onerror = function () { this.style.visibility = 'hidden'; };
+      grid.append(im);
+    }
+    box.append(grid, el('span', 'mc-pin'));
+    return box;
+  }
+  function weekHours(oh) {
+    var order = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'], todayK = DAYS[new Date().getDay()], rows = [], any = false;
+    order.forEach(function (d) {
+      var sp = spansFor(oh, d);
+      if (sp !== null) any = true;
+      rows.push([d, sp === null ? 'neuvedené' : sp.length ? sp.map(function (a) { return a[1] >= 1440 && a[0] === 0 ? 'nonstop' : hm(a[0]) + '–' + hm(a[1]); }).join(', ') : 'zatvorené']);
+    });
+    if (!any) return null;
+    var t = el('table', 'mc-week');
+    rows.forEach(function (r) {
+      var tr = el('tr', r[0] === todayK ? 'today' : null);
+      tr.append(el('th', null, SKD[r[0]]), el('td', null, r[1])); t.append(tr);
+    });
+    return t;
+  }
+  function dutyDates(x) {
+    if (!sluzbaRaw || x.t !== 'lekarne') return [];
+    var ids = Object.keys(sluzbaRaw.lm || {}).filter(function (k) { var m = sluzbaRaw.lm[k]; return dist([x[0], x[1]], m) < 0.05; });
+    if (!ids.length) return [];
+    var out = [];
+    Object.keys(sluzbaRaw.lr || {}).sort().forEach(function (d) {
+      if (d < today || out.length >= 4) return;
+      sluzbaRaw.lr[d].forEach(function (e) { if (ids.indexOf(String(e[0])) >= 0 && out.length < 4) out.push([d, e[1]]); });
+    });
+    return out;
+  }
+  function detailCard(x) {
+    var c = el('div', 'mc'), top = aerial(x[0], x[1]);
+    top.append(el('span', 'mc-kind', x[7] === 'lp' ? 'Pohotovostná lekáreň' : (LABEL[x[7]] && x.t !== 'lekarne' ? LABEL[x[7]] : KIND[x.t] || '')));
+    if (place && place.prev && x.d >= 0) top.append(el('span', 'mc-dist', km(x.d)));
+    c.append(top);
+    var b = el('div', 'mc-body');
+    b.append(el('h3', 'mc-name', listName(x)));
+    var s = status(x[5]);
+    if (x.t === 'lekari') {
+      var od = lekariOdb(x) || ((/^(.*?),/.exec(x[2] || '') || [])[1] || '');
+      if (od) b.append(el('p', 'mc-sub', od));
+      if (x.abs && x.abs[1] >= today) b.append(el('p', 'mc-st off', x.abs[0] <= today ? 'Neprítomnosť do ' + skd(x.abs[1]) : 'Neprítomnosť ' + skd(x.abs[0]) + '–' + skd(x.abs[1])));
+    } else if (x.kind) b.append(el('p', 'mc-sub', x.kind));
+    if (x[7] === 'lp') b.append(el('p', 'mc-st on', 'Dnes pohotovosť ' + (/^0:00 - 24:00/.test(x.cas) ? 'nonstop' : x.cas.replace(/ - /g, '–'))));
+    else if (x.cas) b.append(el('p', 'mc-st na', 'Ordinačný čas ' + x.cas.replace(/ - /g, '–')));
+    else if (s) b.append(el('p', 'mc-st ' + (s.open ? 'on' : 'off'), s.text));
+    var adr = [x[3], x[4]].filter(Boolean).join(', ');
+    if (adr) b.append(el('p', 'mc-adr', adr));
+    var acts = el('div', 'mc-acts');
+    var nav = el('a', 'mapa-btn pri', 'Navigovať'); nav.href = 'https://www.google.com/maps/dir/?api=1&destination=' + x[0] + ',' + x[1]; nav.target = '_blank'; nav.rel = 'noopener';
+    acts.append(nav);
+    if (x[6]) { var tel = el('a', 'mapa-btn', 'Zavolať ' + x[6]); tel.href = 'tel:' + x[6].replace(/[^\d+]/g, ''); acts.append(tel); }
+    if (x[8]) { var w = el('a', 'mapa-btn', x.t === 'lekari' || x.t === 'pohotovost' || x.t === 'nemocnice' || x[7] === 'lp' ? 'Detail v registri' : 'Web'); w.href = x[8]; w.target = '_blank'; w.rel = 'noopener'; acts.append(w); }
+    if (x.page) { var pg = el('a', 'mapa-btn', 'O nemocnici'); pg.href = x.page; acts.append(pg); }
+    var sh = el('button', 'mapa-btn', 'Zdieľať'); sh.type = 'button';
+    sh.addEventListener('click', function () {
+      var gm = 'https://www.google.com/maps/search/?api=1&query=' + x[0] + ',' + x[1];
+      var txt = listName(x) + (adr ? ', ' + adr : '') + '\n' + gm;
+      if (navigator.share) navigator.share({ title: listName(x), text: txt }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { sh.textContent = 'Skopírované'; setTimeout(function () { sh.textContent = 'Zdieľať'; }, 1800); });
+    });
+    acts.append(sh);
+    b.append(acts);
+    var wk = x[5] && weekHours(x[5]);
+    if (wk) { b.append(el('p', 'mc-h', 'Otváracie hodiny')); b.append(wk); }
+    else if (x.t === 'lekarne' || x.t === 'pomocky' || x.t === 'optiky') b.append(el('p', 'mc-note', 'Otváracie hodiny zatiaľ nie sú zverejnené.'));
+    var dd = dutyDates(x);
+    if (dd.length) {
+      b.append(el('p', 'mc-h', 'Pohotovostná služba'));
+      var ul = el('ul', 'mc-duty');
+      dd.forEach(function (e) { ul.append(el('li', null, skd(e[0]) + ' · ' + (/^0:00 - 24:00/.test(e[1]) ? 'nonstop' : e[1].replace(/ - /g, '–')))); });
+      b.append(ul);
+    }
+    if (x.odd) { b.append(el('p', 'mc-h', 'Oddelenia')); b.append(el('p', 'mc-odd', x.odd)); }
+    if (x.t === 'lekarne' || x.t === 'pomocky' || x.t === 'optiky') {
+      var fix = el('a', 'mc-fix', 'Nesedí niečo? Opravte údaje v OpenStreetMap');
+      fix.href = 'https://www.openstreetmap.org/note/new#map=19/' + x[0] + '/' + x[1]; fix.target = '_blank'; fix.rel = 'noopener';
+      b.append(fix);
+    }
+    c.append(b);
+    return c;
+  }
   function lekariOdb(x) { var d = lekari && lekari._d; return d && x.odb >= 0 ? d.o[x.odb] : ''; }
   function select(x, fromMap) {
     selected = x.id;
@@ -615,6 +712,7 @@
     listEl.scrollTop = 0;
     if (!fromMap && map) focusOn([x[0], x[1]], Math.max(map.getZoom(), 15));
     refresh();
+    if (x.t === 'lekarne' && !sluzbaRaw) getSluzba().then(refresh).catch(function () {});
     setTimeout(function () {
       var li = $('pl-' + x.id);
       if (li) { li.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); var b = li.querySelector('.mapa-main'); if (b && fromMap) b.focus({ preventScroll: true }); }
