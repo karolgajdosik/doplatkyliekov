@@ -96,7 +96,7 @@
       } else if (free) li.append(el('p', 'ob-meta', 'Bez pridelených ulíc: prijíma pacientov v rámci slobodnej voľby lekára.'));
       var acts = el('p', 'ob-acts');
       var nav = el('a', null, 'Navigovať'); nav.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a[2]); nav.target = '_blank'; nav.rel = 'noopener';
-      var det = el('a', null, 'Detail v registri kraja'); det.href = 'https://www.e-vuc.sk/index.php?page_id=' + a[4]; det.target = '_blank'; det.rel = 'noopener';
+      var det = el('a', null, 'Detail v registri kraja'); det.href = 'https://www.e-vuc.sk/index.html?page_id=' + a[4]; det.target = '_blank'; det.rel = 'noopener';
       acts.append(nav, det); li.append(acts);
       out.append(li);
     });

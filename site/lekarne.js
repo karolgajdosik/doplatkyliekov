@@ -50,7 +50,7 @@
     var m = /^(.*?),?\s*(\d{3}\s?\d{2})\s+(.+)$/.exec(a || '');
     return m ? [m[1], m[3]] : [a || '', ''];
   }
-  function evuc(kraj, pid) { return 'https://www.e-vuc.sk/index.php?page_id=' + pid; }
+  function evuc(kraj, pid) { return 'https://www.e-vuc.sk/index.html?page_id=' + pid; }
   function apsKind(n) { n = norm(n); return /zubn/.test(n) ? 'Zubná pohotovosť' : /deti/.test(n) ? 'Pre deti a dorast' : 'Pre dospelých'; }
   /* ambulancie: [lat, lon, názov, adresa, odbornosť, neprítomnosť, kraj, page_id]; pohotovosti: [lat, lon, názov, adresa, čas, druh, kraj, page_id] */
   var sluzba = null;

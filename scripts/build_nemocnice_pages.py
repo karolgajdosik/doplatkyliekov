@@ -217,7 +217,7 @@ def build_nemocnice_pages(c):
     mz_rest = [m for m in mz if m["n"] not in used_mz]
 
     def evuc_url(h):
-        return f"https://www.e-vuc.sk/index.php?page_id={h['pid']}"
+        return f"https://www.e-vuc.sk/index.html?page_id={h['pid']}"
 
     zdroj_mz = siet.get("zdroj") or MZ_SIET
     cak_k = cak.get("k", "")
