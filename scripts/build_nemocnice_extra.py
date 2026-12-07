@@ -24,6 +24,11 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+# GitHub runner občas nemá trasu cez IPv6 („Network is unreachable“) – používame len IPv4
+import socket  # noqa: E402
+_gai = socket.getaddrinfo
+socket.getaddrinfo = lambda host, port, family=0, *a, **k: _gai(host, port, socket.AF_INET, *a, **k)
 DATA = ROOT / "data"
 OUT = DATA / "nemocnice_extra.json"
 UA = {"User-Agent": "doplatkyliekov.sk (kontakt@doplatkyliekov.sk)"}
@@ -265,14 +270,21 @@ def osm_objects():
     import osmium
     import tempfile
     tmp = Path(tempfile.gettempdir()) / "sk.osm.pbf"
-    if not tmp.exists():
-        req = urllib.request.Request(PBF, headers=UA)
-        with urllib.request.urlopen(req, timeout=600) as r, open(tmp, "wb") as f:
-            while True:
-                chunk = r.read(1 << 20)
-                if not chunk:
-                    break
-                f.write(chunk)
+    for attempt in range(3):
+        if tmp.exists():
+            break
+        try:
+            req = urllib.request.Request(PBF, headers=UA)
+            with urllib.request.urlopen(req, timeout=600) as r, open(str(tmp) + ".part", "wb") as f:
+                while True:
+                    chunk = r.read(1 << 20)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            Path(str(tmp) + ".part").rename(tmp)
+        except Exception as e:  # noqa: BLE001
+            print("  Geofabrik:", e)
+            time.sleep(30)
     objs = []
 
     class H(osmium.SimpleHandler):
@@ -366,11 +378,14 @@ def evuc_details(old):
             continue
         t = b.txt(re.sub(r"<script.*?</script>|<style.*?</style>", " ", h, flags=re.S))
         beds = re.findall(r"(\d{1,4})\s*(?:lôžok|lôžka|lôžko|postelí)", t)
-        rec = {k: d.get(k) for k in ("tel", "mail", "web", "op", "ico", "oz") if d.get(k)}
+        rec = {k: re.split(r"\s*Cenník", d.get(k))[0].strip() for k in ("tel", "mail", "web", "op", "ico", "oz") if d.get(k)}
+        mc = re.search(r'href="([^"]+)"[^>]*>[^<]*Cenník na prevzatie', h) or re.search(r'href="([^"]*cenn?ik[^"]*)"', h, re.I)
+        if mc:
+            rec["cennik"] = urllib.parse.urljoin(b.H + "/", mc.group(1).replace("&amp;", "&"))
         if beds:
             rec["beds_txt"] = beds[:40]
         if n == 0:
-            rec["dbg"] = t[t.find("Druh:"):][:2500]
+            rec["dbg"] = t[max(0, t.find("Druh")):][:2500]
         out[pid] = rec
         n += 1
     print(f"e-VÚC detaily nemocníc: {n}")
