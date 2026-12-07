@@ -107,7 +107,8 @@ def build_info_pages(c):
             if ck.get("nad_lehotu_pct"):
                 C["podiel"] = f"{ck['nad_lehotu_pct']}\u00a0%"
             if ck.get("sluzby"):
-                sr = "".join(f'<tr><th scope="row">{esc(a[0].upper() + a[1:])}</th><td class="mono">{fmt(b)}</td></tr>' for a, b in ck["sluzby"])
+                mx = max((b for _, b in ck["sluzby"] if isinstance(b, (int, float))), default=1) or 1
+                sr = "".join(f'<tr><th scope="row">{esc(a[0].upper() + a[1:])}<span class="kp-bar" style="--p:{round(100 * b / mx) if isinstance(b, (int, float)) else 0}%"><i></i></span></th><td class="mono">{fmt(b)}</td></tr>' for a, b in ck["sluzby"])
                 sluzby_html = f"""<table class="kp-t"><caption>Na čo sa čaká najčastejšie (k {ck["k"]})</caption>
       <thead><tr><th scope="col">Výkon</th><th scope="col">Návrhov</th></tr></thead><tbody>{sr}</tbody></table>"""
             if ck.get("lcd"):
@@ -116,13 +117,23 @@ def build_info_pages(c):
                 lcd_html = f"""<p>Pri prekročení lehoty z dôvodu na strane nemocnice ÚDZS najčastejšie uviedol (podiel zo všetkých návrhov s prekročenou lehotou):</p>
     <ul>{li}</ul>
     <p class="hint">Polovica prípadov prekročenia nemá uvedený dôvod. Nejde o hodnotenie kvality nemocníc.</p>"""
-    rows = "".join(f'<tr><th scope="row">{esc(a)}</th><td class="mono">{b} dní</td></tr>' for a, b in C["mediany"])
+    mxm = max((b for _, b in C["mediany"]), default=1) or 1
+    rows = "".join(f'<tr><th scope="row">{esc(a)}<span class="kp-bar m" style="--p:{round(100 * b / mxm)}%"><i></i></span></th><td class="mono">{b} dní</td></tr>' for a, b in C["mediany"])
+    try:
+        _pod = float(str(C.get("podiel", "")).replace("\u00a0%", "").replace(",", "."))
+    except ValueError:
+        _pod = None
+    art = (f'<!--art--><div class="kp-hero"><div class="kp-big"><b>{C["priemer"]}</b><span>dní priemerné čakanie</span></div>'
+           f'<div class="kp-big s"><b>{C["deti"]}</b><span>dní deti do 17 rokov</span></div>'
+           + (f'<div class="kp-big s w"><b>{C["podiel"]}</b><span>návrhov po lehote</span></div>' if C.get("podiel") else "")
+           + f'</div><p class="nm-rcap">ÚDZS k {C["k_datum"]}</p><!--/art-->')
     crumb_items = [("Domov", "/"), ("Čakanie na operáciu", None)]
     body = f"""{crumbs(crumb_items)}
   <section class="intro">
     <p class="eyebrow">Plánované operácie</p>
     <h1 class="page-h1">Čakanie na operáciu: lehoty a vaše práva</h1>
     <p class="page-sub">Koľko sa na Slovensku čaká na plánované operácie, čo je lehota časovej dostupnosti a čo robiť, keď ju nemocnica nedodrží.</p>
+    {art}
   </section>
   <section class="card">
     <h2>Koľko sa čaká</h2>
@@ -162,6 +173,10 @@ def build_info_pages(c):
   .kp-t td{{text-align:right;white-space:nowrap}}
   .kp-t thead th{{font-size:16px;color:var(--muted);font-weight:500}}
   .kp-t thead th:last-child{{text-align:right}}
+  .kp-t th[scope=row]{{font-weight:500}}
+  .kp-bar{{display:block;height:6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);margin-top:6px;overflow:hidden}}
+  .kp-bar i{{display:block;height:100%;width:var(--p);border-radius:inherit;background:linear-gradient(90deg,#38bdf8,#818cf8)}}
+  .kp-bar.m i{{background:linear-gradient(90deg,var(--save),#f87171)}}
   .kp-links li{{padding:6px 0}} .kp-links small{{color:var(--muted);margin-left:6px}}
   </style>"""
     write("/cakacie-lehoty/", page("Čakanie na operáciu – lehoty a práva pacienta",

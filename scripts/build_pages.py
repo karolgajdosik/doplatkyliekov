@@ -328,6 +328,10 @@ IC = {
     "gift": _svg('<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/>'),
     "aid": _svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M12 10.5v6M9 13.5h6"/>'),
     "bottle": _svg('<path d="M10 2h4v3h-4zM9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"/><path d="M8 12h8"/>'),
+    "steth": _svg('<path d="M6 3v6a5 5 0 0 0 10 0V3"/><path d="M11 14v2a5 5 0 0 0 10 0v-1"/><circle cx="21" cy="12" r="2"/>'),
+    "clock": _svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    "home": _svg('<path d="M3 11 12 3l9 8v10H3z"/><path d="M10 21v-6h4v6"/>'),
+    "drop": _svg('<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z"/>'),
     "cube": _svg('<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),
 }
 
@@ -1490,7 +1494,14 @@ SEC_ART = {
     "/dieteticke-potraviny/": (("bottle-N", "sachet-N"), "dp", "potravín v zozname"),
     "/upozornenia/sprava/": (("other-V", "patch-G"), "", ""),
 }
-SEC_ALIAS = {"/skupina/": "/skupiny/"}
+SEC_ART.update({
+    "/nemocnice/": (None, "", ""), "/dostupnost-lekarov/": (None, "", ""), "/cakacie-lehoty/": (None, "", ""),
+    "/kto-je-moj-lekar/": (("other-V", "pen-G"), "", ""), "/kupele/": (("drops-R", "bottle-B"), "", ""),
+})
+HOSP_MENU = ("Nemocnice a lekári", [("/nemocnice/", "Nemocnice", "", "hosp", ""), ("/dostupnost-lekarov/", "Dostupnosť lekárov", "", "steth", ""),
+                                    ("/cakacie-lehoty/", "Čakanie na operáciu", "", "clock", ""), ("/kto-je-moj-lekar/", "Obvodný lekár", "", "home", ""),
+                                    ("/kupele/", "Kúpele", "", "drop", ""), ("/lekarne/?typ=nemocnice", "Nemocnice na mape", "", "map", "")])
+SEC_ALIAS = {"/skupina/": "/skupiny/", "/nemocnica/": "/nemocnice/"}
 CUR_ATTR = ' aria-current="page"'
 COND_ART = {"cukrovka": "/img3d/pen-A.webp", "astma-chochp": "/img3d/inhaler-R.webp", "alergia": "/img3d/nasal-R.webp", "glaukom": "/img3d/eye-S.webp",
             "riedenie-krvi": "/img3d/vial-B.webp", "bolest-zapal": "/img3d/tube-D.webp", "osteoporoza": "/img3d/tablet-M.webp", "migrena": "/img3d/capsule-N.webp",
@@ -1510,25 +1521,36 @@ def sec_hero(path, body):
         key = next((v for a, v in SEC_ALIAS.items() if path.startswith(a)), None)
     if not key or '<section class="intro">' not in body:
         return body
-    gi, item = next(((gi, it) for gi, (_, its) in enumerate(LIEKY_MENU) for it in its if it[0] == key), (0, None))
+    groups = LIEKY_MENU + [HOSP_MENU]
+    gi, item = next(((gi, it) for gi, (_, its) in enumerate(groups) for it in its if it[0] == key), (0, None))
     if not item:
         return body
     imgs, skey, slabel = SEC_ART[key]
     top = path == key
-    val = lp_stats().get("b", {}).get(skey, "") if (skey and top) else ""
-    stat = f'<div class="sh-stat"><b>{esc(val)}</b><span>{esc(slabel)}</span></div>' if val else ""
-    art = (f'<div class="sh-art" aria-hidden="true"><span class="sh-ic">{IC[item[3]]}</span>'
-           f'<img src="/img3d/{imgs[0]}.webp" alt="" width="240" height="180" decoding="async">'
-           f'<img src="/img3d/{imgs[1]}.webp" alt="" width="180" height="135" decoding="async" loading="lazy">{stat}</div>')
-    g, items = LIEKY_MENU[gi]
-    chips = "".join(f'<a href="{h}"{CUR_ATTR if h == key else ""}>{IC[ic]}<span>{esc(t)}</span></a>'
-                    for h, t, d, ic, k in items if h != "/")
-    nav = (f'<nav class="sec-nav g{gi + 1}" aria-label="{esc(g)}">{chips}'
-           f'<button type="button" class="sec-more" data-open="lieky" aria-haspopup="dialog" aria-controls="lieky">Všetko o liekoch</button></nav>')
     i = body.index('<section class="intro">')
     j = body.index("</section>", i)
     inner = body[i + len('<section class="intro">'):j]
-    hero = f'<section class="intro sec-hero g{gi + 1}{" sub" if not top else ""}"><div class="sh-tx">{inner}</div>{art}</section>{nav}'
+    custom = ""
+    if "<!--art-->" in inner:  # vlastný obrázok stránky (mapa, letecký pohľad, ukazovatele)
+        a, b = inner.index("<!--art-->"), inner.index("<!--/art-->")
+        custom, inner = inner[a + 10:b], inner[:a] + inner[b + 11:]
+    if custom:
+        art = f'<div class="sh-art custom" aria-hidden="true">{custom}</div>'
+    elif imgs:
+        val = lp_stats().get("b", {}).get(skey, "") if (skey and top) else ""
+        stat = f'<div class="sh-stat"><b>{esc(val)}</b><span>{esc(slabel)}</span></div>' if val else ""
+        art = (f'<div class="sh-art" aria-hidden="true"><span class="sh-ic">{IC[item[3]]}</span>'
+               f'<img src="/img3d/{imgs[0]}.webp" alt="" width="240" height="180" decoding="async">'
+               f'<img src="/img3d/{imgs[1]}.webp" alt="" width="180" height="135" decoding="async" loading="lazy">{stat}</div>')
+    else:
+        art = f'<div class="sh-art" aria-hidden="true"><span class="sh-ic">{IC[item[3]]}</span></div>'
+    g, items = groups[gi]
+    chips = "".join(f'<a href="{h}"{CUR_ATTR if h == key else ""}>{IC[ic]}<span>{esc(t)}</span></a>'
+                    for h, t, d, ic, k in items if h != "/")
+    more = ('<button type="button" class="sec-more" data-open="lieky" aria-haspopup="dialog" aria-controls="lieky">Všetko o liekoch</button>'
+            if gi < len(LIEKY_MENU) else "")
+    nav = f'<nav class="sec-nav g{gi + 1}" aria-label="{esc(g)}">{chips}{more}</nav>'
+    hero = f'<section class="intro sec-hero g{gi + 1}{" sub" if not top else ""}{" has-custom" if custom else ""}"><div class="sh-tx">{inner}</div>{art}</section>{nav}'
     return body[:i] + hero + body[j + len("</section>"):]
 
 
