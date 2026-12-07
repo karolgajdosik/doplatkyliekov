@@ -7,6 +7,8 @@
   poloha = obec / časť obce (vyhláška adresu neuvádza) cez Nominatim (OpenStreetMap),
 - spokojnost: prieskum spokojnosti hospitalizovaných pacientov VšZP (najlepšia / priemerná / najhoršia v skupine nemocníc),
 - geo: polohy nemocníc, ku ktorým nemáme pracovisko z e-VÚC (najmä Košický kraj) – Nominatim podľa názvu, inak sídla z rozhodnutia,
+- evuc: detail nemocnice v registri e-VÚC (telefón, e-mail, web, prevádzkovateľ, IČO, odborný zástupca, zmienky o lôžkach),
+- hist, zmeny: mesačné snímky úrovne a programov zo siete a zistené zmeny (nová úroveň, pridané / odobraté programy),
 - okolie: zastávky MHD a parkoviská do 400 – 450 m od nemocnice (OpenStreetMap, výrez Geofabrik); pri chybe ostávajú staré.
 Pri chybe zdroja sa ponechajú uložené údaje.
 """
@@ -277,11 +279,11 @@ def osm_objects():
         def node(self, n):
             t = n.tags
             hw, rw, am = t.get("highway"), t.get("railway"), t.get("amenity")
-            if hw == "bus_stop" or rw in ("tram_stop", "station", "halt") or am == "parking":
+            if hw == "bus_stop" or rw in ("tram_stop", "station", "halt") or am in ("parking", "hospital") or t.get("emergency") == "emergency_ward_entrance":
                 objs.append((n.location.lat, n.location.lon, dict(t)))
 
         def way(self, w):
-            if w.tags.get("amenity") != "parking":
+            if w.tags.get("amenity") not in ("parking", "hospital"):
                 return
             try:
                 ls = [(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()]
@@ -291,7 +293,7 @@ def osm_objects():
                 objs.append((sum(x[0] for x in ls) / len(ls), sum(x[1] for x in ls) / len(ls), dict(w.tags)))
 
     H().apply_file(str(tmp), locations=True, idx="flex_mem")
-    print(f"OSM: {len(objs)} zastávok a parkovísk")
+    print(f"OSM: {len(objs)} zastávok, parkovísk a nemocníc")
     return objs
 
 
@@ -308,8 +310,17 @@ def okolie(old, pts):
     for a, b in pts:
         near = [o for dy in (-0.01, 0, 0.01) for dx in (-0.01, 0, 0.01) for o in grid.get((round(a + dy, 2), round(b + dx, 2)), [])]
         stops, park = {}, []
+        hosp, ent = None, None
         for la, lo, t in near:
             d = dist((a, b), (la, lo))
+            if t.get("amenity") == "hospital":
+                if d <= 350 and (hosp is None or d < hosp[0]):
+                    hosp = (d, t)
+                continue
+            if t.get("emergency") == "emergency_ward_entrance":
+                if d <= 600 and (ent is None or d < ent[0]):
+                    ent = (d, la, lo)
+                continue
             if t.get("amenity") == "parking":
                 if d <= 400 and t.get("access") not in ("private", "no", "customers"):
                     park.append([round(d), t.get("fee", ""), t.get("access", ""), (t.get("name") or "")[:60]])
@@ -318,10 +329,81 @@ def okolie(old, pts):
                 k = (t["name"], kind)
                 if k not in stops or d < stops[k]:
                     stops[k] = d
-        out[f"{a:.4f},{b:.4f}"] = {"mhd": sorted([[n, kd, round(d)] for (n, kd), d in stops.items()], key=lambda x: x[2])[:6],
-                                   "park": sorted(park, key=lambda x: x[0])[:5]}
+        rec = {"mhd": sorted([[n, kd, round(d)] for (n, kd), d in stops.items()], key=lambda x: x[2])[:6],
+               "park": sorted(park, key=lambda x: x[0])[:5]}
+        if hosp:
+            t = hosp[1]
+            rec["osm"] = {k: v for k, v in {
+                "tel": t.get("phone") or t.get("contact:phone") or "", "web": t.get("website") or t.get("contact:website") or "",
+                "mail": t.get("email") or t.get("contact:email") or "", "wc": t.get("wheelchair", ""), "em": t.get("emergency", ""),
+                "beds": t.get("beds", ""), "name": t.get("name", "")}.items() if v}
+        if ent:
+            rec["urg"] = [round(ent[1], 5), round(ent[2], 5)]
+        out[f"{a:.4f},{b:.4f}"] = rec
     print(f"okolie: {len(out)} nemocníc, so zastávkou {sum(1 for v in out.values() if v['mhd'])}")
     return out
+
+
+# --- 6. detail nemocnice v registri e-VÚC (kontakty, prevádzkovateľ, odborný zástupca, lôžka) ---
+def evuc_details(old):
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_ambulancie as b
+    from build_lekarne_reg import parse_detail
+    L = json.loads((DATA / "lekari.json").read_text(encoding="utf-8"))
+    out, n = dict(old), 0
+    for r in L.get("nemocnice", []):
+        if r[4] not in ("všeobecná nemocnica", "špecializovaná nemocnica"):
+            continue
+        pid = str(r[7])
+        try:
+            h = b.get(f"{b.H}/index.html?page_id={pid}")
+        except Exception as e:  # noqa: BLE001
+            print("  e-VÚC:", pid, e)
+            continue
+        d = parse_detail(h) if h else None
+        if not d:
+            continue
+        t = b.txt(re.sub(r"<script.*?</script>|<style.*?</style>", " ", h, flags=re.S))
+        beds = re.findall(r"(\d{1,4})\s*(?:lôžok|lôžka|lôžko|postelí)", t)
+        rec = {k: d.get(k) for k in ("tel", "mail", "web", "op", "ico", "oz") if d.get(k)}
+        if beds:
+            rec["beds_txt"] = beds[:40]
+        if n == 0:
+            rec["dbg"] = t[t.find("Druh:"):][:2500]
+        out[pid] = rec
+        n += 1
+    print(f"e-VÚC detaily nemocníc: {n}")
+    return out
+
+
+# --- 7. história rozhodnutí o sieti (zmeny úrovne a programov) ---
+def history(old_hist, old_zm, prog):
+    today = dt.date.today().isoformat()
+    snap = {k: [v.get("uroven"), sorted(f"{p[0]}|{p[1]}" for p in v.get("prog", []))] for k, v in prog.items()}
+    zm = list(old_zm)
+    if old_hist:
+        last = old_hist[max(old_hist)]
+        for k, (u, ps) in snap.items():
+            if k not in last:
+                zm.append({"d": today, "n": k, "typ": "nová v sieti"})
+                continue
+            u0, ps0 = last[k]
+            if u != u0 and u and u0:
+                zm.append({"d": today, "n": k, "typ": "úroveň", "z": u0, "na": u})
+            add = sorted(set(ps) - set(ps0))
+            rem = sorted(set(ps0) - set(ps))
+            if add or rem:
+                zm.append({"d": today, "n": k, "typ": "programy", "plus": add[:20], "minus": rem[:20]})
+        for k in last:
+            if k not in snap:
+                zm.append({"d": today, "n": k, "typ": "mimo siete"})
+    hist = dict(old_hist)
+    if not hist or hist[max(hist)] != snap:
+        hist[today] = snap
+    hist = dict(sorted(hist.items())[-24:])
+    print(f"história siete: {len(hist)} stavov, zmien {len(zm)}")
+    return hist, zm[-300:]
 
 
 def main():
@@ -337,6 +419,8 @@ def main():
     pts = [(r[0], r[1]) for r in L.get("nemocnice", []) if r[4] in ("všeobecná nemocnica", "špecializovaná nemocnica")]
     pts += [tuple(v["g"]) for v in res["geo"].values()]
     res["okolie"] = okolie(old.get("okolie", {}), pts)
+    res["evuc"] = evuc_details(old.get("evuc", {}))
+    res["hist"], res["zmeny"] = history(old.get("hist", {}), old.get("zmeny", []), res["programy"])
     res["cache"] = cache
     OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
