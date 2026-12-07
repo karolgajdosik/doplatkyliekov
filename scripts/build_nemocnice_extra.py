@@ -379,6 +379,24 @@ def evuc_details(old):
         t = b.txt(re.sub(r"<script.*?</script>|<style.*?</style>", " ", h, flags=re.S))
         beds = re.findall(r"(\d{1,4})\s*(?:lôžok|lôžka|lôžko|postelí)", t)
         rec = {k: re.split(r"\s*Cenník", d.get(k))[0].strip() for k in ("tel", "mail", "web", "op", "ico", "oz") if d.get(k)}
+        # formát detailu nemocnice: „Poisťovne: … Poskytovateľ: … IČO: … www… Telefón: …“
+        i0 = t.find("Druh")
+        body = t[i0:t.find("Podobné zariadenia", i0) if t.find("Podobné zariadenia", i0) > 0 else None]
+        mp = re.search(r"Poisťovne:\s*(.+?)\s+(?:Poskytovateľ|Prevádzkovateľ)", body)
+        if mp:
+            rec["poist"] = [x.strip() for x in mp.group(1).split(",") if x.strip()][:5]
+        mo = re.search(r"(?:Poskytovateľ|Prevádzkovateľ):\s*(.+?)\s+IČO", body)
+        if mo:
+            rec["op"] = mo.group(1).strip()
+        tels = re.findall(r"(?:Telefón|Mobil):\s*(\+?[\d][\d /]{6,}\d)", body)
+        if tels:
+            rec["tel"] = ", ".join(dict.fromkeys(x.strip() for x in tels))[:80]
+        mw = re.search(r"\b((?:https?://)?www\.[a-z0-9.-]+\.[a-z]{2,}[^\s]*)", body, re.I)
+        if mw and not rec.get("web"):
+            rec["web"] = mw.group(1)
+        mm = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", body)
+        if mm and not rec.get("mail"):
+            rec["mail"] = mm.group(0).rstrip(".")
         mc = re.search(r'href="([^"]+)"[^>]*>[^<]*Cenník na prevzatie', h) or re.search(r'href="([^"]*cenn?ik[^"]*)"', h, re.I)
         if mc:
             rec["cennik"] = urllib.parse.urljoin(b.H + "/", mc.group(1).replace("&amp;", "&"))
