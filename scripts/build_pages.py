@@ -398,7 +398,7 @@ def site_header(path):
     <a class="head-search" href="/#q" data-search aria-label="Hľadať liek (skratka Ctrl K alebo /)">{IC["search"]}<span class="hs-t">Hľadať liek…</span><kbd>Ctrl K</kbd></a>
     <a class="head-btn mine" href="/moje-lieky/"{_cur("/moje-lieky/", path)}>{IC["mine"]}<span class="lbl">Moje lieky</span><span data-mine-count hidden></span></a>
     <button type="button" class="head-btn disp" data-open="zobrazenie" aria-haspopup="dialog" aria-controls="zobrazenie" aria-label="Zobrazenie: farebný režim, veľkosť písma, režim pre slabozrakých" title="Zobrazenie: farebný režim, veľkosť písma, režim pre slabozrakých"><span class="aa" aria-hidden="true">Aa</span><span class="lbl">Zobrazenie</span></button>
-    <button type="button" class="head-btn menu-btn" data-open="menu" aria-haspopup="dialog" aria-controls="menu">{IC["menu"]}<span class="lbl">Menu</span></button>
+    <button type="button" class="head-btn menu-btn" data-open="menu" aria-haspopup="dialog" aria-controls="menu" aria-label="Menu – všetky stránky">{IC["menu"]}<span class="lbl">Menu</span></button>
   </div>
 </header>"""
 
@@ -3459,8 +3459,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
   <p class="hint mapa-src">Lekárne, výdajne pomôcok a optiky: © prispievatelia OpenStreetMap (ODbL), nemusia byť úplné; pomôcky vydávajú aj mnohé lekárne. Pobočky a ich hodiny: weby VšZP, Dôvery a Union, aktualizované mesačne. Ambulancie, neprítomnosti lekárov a pohotovosti: registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), aktualizované týždenne; Košický kraj register v e-VÚC nezverejňuje. Hodiny si pred cestou overte. Mapové podklady: OpenFreeMap a OpenMapTiles z údajov OpenStreetMap, načítavajú sa z ich serverov; vaša poloha sa nikam neposiela.</p>
   <style>{MAPA_CSS}</style>
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
-  <link rel="preload" href="/vendor/leaflet/leaflet.js" as="script">
-  <link rel="preload" href="/vendor/maplibre/maplibre-gl.js" as="script">"""
+  <link rel="preload" href="/vendor/leaflet/leaflet.js" as="script">"""
         write("/lekarne/", page("Lekárne, lekári a pohotovosti v okolí – mapa", "Najbližšie lekárne, ambulantné pohotovosti, lekári podľa odbornosti, výdajne zdravotníckych pomôcok, optiky a pobočky VšZP, Dôvery a Union podľa polohy alebo obce: adresa, hodiny, neprítomnosti a navigácia.",
                                 "/lekarne/", body, breadcrumb_ld(crumb_items), '<script src="/lekarne.js" defer></script>'))
         urls.append(("/lekarne/", "0.6"))
