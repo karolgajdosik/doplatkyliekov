@@ -320,6 +320,14 @@ IC = {
     "pill": _svg('<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>'),
     "map": _svg('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'),
     "hosp": _svg('<path d="M4 21V5l8-3 8 3v16"/><path d="M10 9h4M12 7v4M9 21v-5h6v5"/>'),
+    "tag": _svg('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'),
+    "flask": _svg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/>'),
+    "grid": _svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+    "box": _svg('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="m3 7 9 4 9-4M12 11v10"/><path d="m15.5 14.5 3 3m0-3-3 3"/>'),
+    "back": _svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
+    "gift": _svg('<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z"/>'),
+    "aid": _svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M12 10.5v6M9 13.5h6"/>'),
+    "bottle": _svg('<path d="M10 2h4v3h-4zM9 5h6l1 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8z"/><path d="M8 12h8"/>'),
     "cube": _svg('<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),
 }
 
@@ -365,16 +373,40 @@ LIEKY_PREFIX = ("/liek/", "/latka/", "/lieky/", "/skupina", "/choroby/", "/bez-d
 MAIN_NAV = [("/lekarne/", "Mapa", "lekárne a lekári", "map", ("/lekarne/", "/kto-je-moj-lekar/")),
             ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/")),
             ("/telo/", "3D telo", "podľa časti tela", "cube", ("/telo/",))]
+# (skupina, [(adresa, názov, popis, ikona, kľúč živého čísla)])
 LIEKY_MENU = [
-    ("Doplatky", [("/", "Porovnať doplatok", "a nájsť lacnejšiu náhradu"), ("/bez-doplatku/", "Lieky bez doplatku", "za tieto neplatíte nič"),
-                  ("/choroby/", "Lieky podľa ochorenia", "tlak, cukrovka, cholesterol…"), ("/lieky/", "Účinné látky", "všetky lieky s rovnakou látkou"),
-                  ("/skupiny/", "Lieky podľa skupín", "triedenie ATC")]),
-    ("Zmeny a ušetrenie", [("/zmeny/", "Zmeny doplatkov", "čo zlacnelo a zdraželo"), ("/vypadky/", "Výpadky liekov", "čo chýba v lekárňach"),
-                           ("/upozornenia-sukl/", "Stiahnuté lieky", "oznamy ŠÚKL"), ("/ochranny-limit/", "Vrátenie doplatkov", "ochranný limit"),
-                           ("/vyhody-poistovni/", "Príspevky poisťovní", "čo preplatí VšZP, Dôvera, Union")]),
-    ("Aj mimo liekov", [("/pomocky/", "Zdravotnícke pomôcky", "glukomery, plienky, ortézy"), ("/dieteticke-potraviny/", "Dietetické potraviny", "dojčenská a enterálna výživa"),
-                        ("/upozornenia/sprava/", "Upozornenia e-mailom", "keď sa zmení cena vášho lieku"), ("/asistent/", "Opýtať sa AI", "vlastnými slovami")]),
+    ("Doplatky", [("/", "Porovnať doplatok", "a nájsť lacnejšiu náhradu", "tag", "n"),
+                  ("/bez-doplatku/", "Lieky bez doplatku", "za tieto neplatíte nič", "zero", "zero"),
+                  ("/choroby/", "Lieky podľa ochorenia", "tlak, cukrovka, cholesterol…", "heart", "cond"),
+                  ("/lieky/", "Účinné látky", "všetky lieky s rovnakou látkou", "flask", "subst"),
+                  ("/skupiny/", "Lieky podľa skupín", "triedenie ATC", "grid", "")]),
+    ("Zmeny a ušetrenie", [("/zmeny/", "Zmeny doplatkov", "čo zlacnelo a zdraželo", "trend", "zm"),
+                           ("/vypadky/", "Výpadky liekov", "čo chýba v lekárňach", "box", "vyp"),
+                           ("/upozornenia-sukl/", "Stiahnuté lieky", "oznamy ŠÚKL", "alert", "oz"),
+                           ("/ochranny-limit/", "Vrátenie doplatkov", "ochranný limit", "back", ""),
+                           ("/vyhody-poistovni/", "Príspevky poisťovní", "čo preplatí VšZP, Dôvera, Union", "gift", "vyh")]),
+    ("Aj mimo liekov", [("/pomocky/", "Zdravotnícke pomôcky", "glukomery, plienky, ortézy", "aid", "zp"),
+                        ("/dieteticke-potraviny/", "Dietetické potraviny", "dojčenská a enterálna výživa", "bottle", "dp"),
+                        ("/upozornenia/sprava/", "Upozornenia e-mailom", "keď sa zmení cena vášho lieku", "bell", "free"),
+                        ("/asistent/", "Opýtať sa AI", "vlastnými slovami", "spark", "ai")]),
 ]
+LP_CONDS = [("vysoky-krvny-tlak", "Tlak"), ("cholesterol", "Cholesterol"), ("cukrovka", "Cukrovka"), ("riedenie-krvi", "Riedenie krvi"),
+            ("bolest-zapal", "Bolesť"), ("alergia", "Alergia"), ("astma-chochp", "Astma")]
+LP_STATS = {}
+
+
+def lp_stats():
+    """Živé čísla pre panel Lieky; vypočíta ich main(), ďalšie skripty buildu ich načítajú zo site/assets/lp_stats.json."""
+    if not LP_STATS:
+        try:
+            LP_STATS.update(json.loads((SITE / "assets" / "lp_stats.json").read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            pass
+    return LP_STATS
+
+
+def sk_num(n):
+    return f"{n:,}".replace(",", "\u00a0")
 
 
 def _in(path, prefixes):
@@ -404,13 +436,34 @@ def site_header(path):
 
 
 def lieky_panel(path):
+    st = lp_stats()
     cols = ""
-    for g, items in LIEKY_MENU:
-        lis = "".join(f'<li><a href="{h}"{_cur(h, path) if h != "/" else ""}><b>{esc(t)}</b><span>{esc(d)}</span></a></li>' for h, t, d in items)
-        cols += f'<section><h3>{esc(g)}</h3><ul>{lis}</ul></section>'
+    for gi, (g, items) in enumerate(LIEKY_MENU):
+        lis = ""
+        for h, t, d, ic, key in items:
+            badge = st.get("b", {}).get(key, "") if key else ""
+            bcls = " up" if key == "zm" else " warn" if key in ("vyp", "oz") else ""
+            bd = f'<em class="lp-b{bcls}">{esc(badge)}</em>' if badge else ""
+            lis += (f'<li><a href="{h}"{_cur(h, path) if h != "/" else ""}><span class="lp-ic">{IC[ic]}</span>'
+                    f'<span class="lp-tx"><b>{esc(t)}</b><span>{bd}{esc(d)}</span></span></a></li>')
+        cols += f'<section class="lp-g g{gi + 1}"><h3>{esc(g)}</h3><ul>{lis}</ul></section>'
+    meta = st.get("meta", "")
+    conds = "".join(f'<a href="/choroby/{c}/">{esc(n)}</a>' for c, n in LP_CONDS)
+    hero = f"""<div class="lp-hero">
+    <div class="lp-art" aria-hidden="true"><img src="/img3d/tablet-A.webp" alt="" width="200" height="150" loading="lazy" decoding="async"><img src="/img3d/capsule-C.webp" alt="" width="160" height="120" loading="lazy" decoding="async"></div>
+    <p class="lp-kick">Porovnanie doplatkov</p>
+    <h3 class="lp-h">Neplaťte za liek viac, než musíte</h3>
+    <p class="lp-p">Rovnaká látka, sila aj balenie často stoja v lekárni o niekoľko eur menej.</p>
+    <form class="lp-form" action="/" role="search"><label class="sr-only" for="lp-q">Názov lieku</label><input id="lp-q" name="q" type="search" placeholder="napr. Concor" autocomplete="off"><button type="submit">Porovnať</button></form>
+    {f'<p class="lp-meta">{esc(meta)}</p>' if meta else ""}
+  </div>"""
     return f"""<div class="sheet lieky-panel" id="lieky" role="dialog" aria-modal="true" aria-labelledby="lieky-h" hidden>
   <div class="sheet-head"><h2 id="lieky-h">Lieky</h2><button type="button" class="sheet-close" data-close aria-label="Zavrieť">×</button></div>
+  <div class="lp-wrap">
+  {hero}
   <nav class="lp-cols" aria-label="Lieky a doplatky">{cols}</nav>
+  </div>
+  <div class="lp-conds"><span>Lieky na</span>{conds}<a class="lp-all" href="/choroby/">všetky ochorenia →</a></div>
 </div>"""
 
 
@@ -1743,6 +1796,35 @@ def build():
             return {"gone": True}
         return {"gone": False, "konc": np_[0], "uzp": np_[1], "dop": np_[2],
                 "diff": None if (np_[2] is None or p["dop"] is None) else round(np_[2] - p["dop"], 2)}
+
+    # živé čísla pre panel Lieky (lieky_panel); ukladajú sa aj pre ďalšie skripty buildu
+    _zero = sum(1 for _, p in products if p["dop"] == 0)
+    _vyp = sum(1 for _, p in products if vyp.get(p["kod"], {}).get("stav") in ("R", "Z"))
+    _b = {"n": sk_num(len(products)), "zero": sk_num(_zero), "cond": str(len(CONDITIONS)), "subst": sk_num(len(by_subst)),
+          "vyp": sk_num(_vyp) if _vyp else "", "vyh": "až 450 €", "free": "zadarmo", "ai": "nové"}
+    if nxt:
+        _up = _dn = 0
+        for _, p in products:
+            c = next_change(p)
+            if c and not c["gone"] and c["diff"]:
+                _up += c["diff"] > 0
+                _dn += c["diff"] < 0
+        if _up or _dn:
+            _b["zm"] = f"{_dn}↓ {_up}↑"
+    try:
+        _cut = (dt.date.today() - dt.timedelta(days=90)).isoformat()
+        _noz = sum(1 for o in (sukl_oz.get("stiahnutia") or []) if str(o.get("date", "")) >= _cut)
+        if _noz:
+            _b["oz"] = f"{_noz} nové"
+    except AttributeError:
+        pass
+    for _k, _f in (("zp", "zp.json"), ("dp", "dp.json")):
+        _d = load(_f, {}) or {}
+        if _d.get("pocet"):
+            _b[_k] = sk_num(_d["pocet"])
+    LP_STATS.clear()
+    LP_STATS.update({"b": _b, "meta": f"{sk_num(len(products))} hradených liekov · {sk_num(_zero)} bez doplatku · zoznam od {sk_date(cur_iso) if cur_iso else PLATNOST}"})
+    (SITE / "assets" / "lp_stats.json").write_text(json.dumps(LP_STATS, ensure_ascii=False), encoding="utf-8")
 
     def vyp_text(state):
         if not state:

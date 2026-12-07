@@ -269,6 +269,7 @@ function nenajdene(t) {
 }
 function pick(x) { results.hidden = true; q.setAttribute('aria-expanded', 'false'); q.value = x.name; render(x); slip.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); }
 q.addEventListener('input', () => search(q.value));
+if (q.value.trim()) search(q.value);  // ?q= z panela Lieky (ui.js)
 if (document.activeElement === q && q.value.trim().length >= 2) search(q.value); // písal skôr, ako sa načítali údaje
 q.addEventListener('focus', () => { if (q.value.trim().length >= 2 && current && q.value !== current.name) search(q.value); });
 q.addEventListener('blur', () => setTimeout(() => { results.hidden = true; q.setAttribute('aria-expanded', 'false'); }, 120));

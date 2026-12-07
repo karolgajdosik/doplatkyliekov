@@ -179,6 +179,8 @@
       }
     });
     if (location.hash === '#q') { var q = document.getElementById('q'); if (q) setTimeout(function () { q.focus(); }, 50); }
+    var pq = (/[?&]q=([^&#]*)/.exec(location.search) || [])[1];
+    if (pq) { var qi = document.getElementById('q'); if (qi) setTimeout(function () { qi.value = decodeURIComponent(pq.replace(/\+/g, ' ')); qi.focus(); qi.dispatchEvent(new Event('input', { bubbles: true })); }, 80); }
   })();
   /* horná lišta na počítači: položky v skrytom druhom riadku vyradiť aj z poradia klávesnice */
   (function () {
