@@ -388,8 +388,29 @@
       renderList(inView.slice(0, 40), whole && !here);
     }).catch(function () { say('Zoznam sa nepodarilo načítať. Skúste obnoviť stránku.'); });
   }
+  /* celé Slovensko bez polohy: namiesto náhodného zoznamu ponuka, kde hľadať */
+  var MESTA = [['Bratislava', 48.1486, 17.1077], ['Košice', 48.7164, 21.2611], ['Prešov', 48.9984, 21.2339], ['Žilina', 49.2231, 18.7394],
+    ['Banská Bystrica', 48.7395, 19.1535], ['Nitra', 48.3069, 18.0864], ['Trnava', 48.3774, 17.5883], ['Trenčín', 48.8945, 18.0444]];
+  function startCard() {
+    var li = el('li', 'mapa-start');
+    li.append(el('p', 'ms-h', 'Kde hľadáte?'), el('p', 'ms-t', 'Napíšte obec alebo ulicu do poľa hore, alebo použite polohu – zoznam ukáže najbližšie miesta a čo je práve otvorené.'));
+    var me = el('button', 'mapa-btn pri ms-me', 'Použiť moju polohu'); me.type = 'button';
+    me.addEventListener('click', function () { $('lek-geo').click(); });
+    li.append(me, el('p', 'ms-l', 'Alebo vyberte mesto'));
+    var row = el('div', 'ms-mesta');
+    MESTA.forEach(function (m) {
+      var b = el('button', 'mapa-chip', m[0]); b.type = 'button';
+      b.addEventListener('click', function () { focusOn([m[1], m[2]], 13); });
+      row.append(b);
+    });
+    li.append(row);
+    if (typ === 'nemocnice') { var a = el('a', 'ms-more', 'Zoznam všetkých nemocníc podľa krajov →'); a.href = '/nemocnice/'; li.append(a); }
+    return li;
+  }
+  var GENERIC = /^(lekáreň|lekaren|lekáreň plus|pharmacy|optika|očná optika)$/i;
   function renderList(items, noDist) {
     listEl.replaceChildren();
+    if (noDist && !duty && !openOnly) { listEl.append(startCard()); return; }
     if (!items.length) {
       var e = el('li', 'mapa-empty');
       e.append(el('p', null, 'Oddiaľte mapu, hľadajte inú obec' + (openOnly ? ' alebo vypnite „Otvorené teraz“.' : '.')));
@@ -401,7 +422,8 @@
       var main = el('button', 'mapa-main'); main.type = 'button';
       var ic = el('span', 'mapa-ic'); ic.innerHTML = svg(x.t, 18);
       var body = el('span', 'mapa-body');
-      body.append(el('span', 'mapa-name', x[2]));
+      body.append(el('span', 'mapa-name', GENERIC.test((x[2] || '').trim()) && x[4] ? x[2] + ' · ' + x[4] : x[2]));
+      var noHours = false;
       var s = status(x[5]);
       var meta = el('span', 'mapa-meta');
       if (x.t === 'lekari') {
@@ -417,9 +439,12 @@
         meta.append(el('span', 'mapa-st na', x.cas ? 'Ordinačný čas ' + x.cas.replace(/ - /g, '–') : 'Čas neuvedený'));
       } else {
         if (LABEL[x[7]] && x.t !== 'lekarne') meta.append(el('span', 'mapa-kind', LABEL[x[7]]));
-        meta.append(el('span', 'mapa-st ' + (s ? (s.open ? 'on' : 'off') : 'na'), s ? s.text : 'Hodiny neuvedené'));
+        if (s) meta.append(el('span', 'mapa-st ' + (s.open ? 'on' : 'off'), s.text)); else noHours = true;
       }
-      body.append(meta, el('span', 'mapa-addr', [x[3], x[4]].filter(Boolean).join(', ') || 'Adresa neuvedená'));
+      if (meta.childNodes.length) body.append(meta);
+      var adr = el('span', 'mapa-addr', [x[3], x[4]].filter(Boolean).join(', ') || 'Adresa neuvedená');
+      if (noHours) adr.append(el('span', 'mapa-nh', ' · hodiny neuvedené'));
+      body.append(adr);
       main.append(ic, body);
       if (!noDist && x.d != null) main.append(el('span', 'mapa-dist', km(x.d)));
       main.addEventListener('click', function () { select(x, false); });

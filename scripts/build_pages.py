@@ -941,12 +941,24 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
   #lek-root .mapa-sheet{border:1px solid var(--p-line);border-bottom:0;height:calc(100% - 64px);border-radius:18px 18px 0 0}
   #lek-root .mapa-sheet[data-state="peek"]{transform:translateY(calc(100% - 118px))}
 }
+#lek-root .mapa-search{box-sizing:border-box;width:100%;max-width:100%}
+#lek-root .mapa-nh{color:var(--p-muted);font-size:12.5px}
+#lek-root .mapa-start{padding:16px 10px 8px;list-style:none}
+#lek-root .mapa-start .ms-h{margin:0 0 4px;font-size:18px;font-weight:700;color:var(--p-ink)}
+#lek-root .mapa-start .ms-t{margin:0 0 12px;font-size:14.5px;line-height:1.5;color:var(--p-muted)}
+#lek-root .mapa-start .ms-me{width:100%;justify-content:center;min-height:44px;--c:#087a5f;font-weight:600}
+:root[data-eff="dark"]:not([data-contrast]) #lek-root .mapa-start .ms-me{background:#3df5b0;border-color:#3df5b0;color:#04150e}
+#lek-root .mapa-start .ms-l{margin:16px 0 8px;font:500 11.5px var(--font-mono,monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--p-muted)}
+#lek-root .ms-mesta{display:flex;flex-wrap:wrap;gap:6px}
+#lek-root .ms-more{display:inline-block;margin-top:14px;font-size:14.5px}
 /* počítač: panel 380 px vľavo, mapa vpravo – nič neprekrýva mapu */
 @media (min-width:900px){
   #lek-root{display:grid;grid-template-columns:380px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:max(560px,calc(100dvh - 110px));border:1px solid var(--p-line);background:var(--p-bg)}
   #lek-root .mapa-map{position:relative;inset:auto;grid-column:2;grid-row:1/3;min-height:0;border-left:1px solid var(--p-line)}
   #lek-root .mapa-top{position:relative;inset:auto;width:auto;grid-column:1;grid-row:1;gap:12px;padding:14px 14px 12px;z-index:700}
-  #lek-root .mapa-cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0;padding:0;overflow:visible}
+  #lek-root .mapa-cats{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin:0;padding:0;overflow:visible}
+  #lek-root .mapa-cat{grid-column:span 3}
+  #lek-root .mapa-cat:nth-child(n+5){grid-column:span 4}
   #lek-root .mapa-cat{flex-direction:column;justify-content:center;gap:3px;padding:8px 2px 6px!important;min-height:0!important;font-size:12.5px;min-width:0}
   #lek-root .mapa-cl-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #lek-root .mapa-n{font-size:11px;line-height:1}
