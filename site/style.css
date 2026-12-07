@@ -1629,3 +1629,23 @@ h2 { letter-spacing: -0.025em; }
 .nm-zzsl b { font: 700 22px var(--font-display); color: #f87171; min-width: 44px; }
 .nm-zzsl span { font-size: 14px; } .nm-zzsl small { color: var(--muted); }
 @media (max-width: 760px) { .nm-proghead { flex-direction: column; align-items: flex-start; } }
+.nm-nb + .nm-nb { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.nm-nb h3 { font-size: 15px; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; }
+.nm-nb h3 small { font: 600 12px var(--font-mono); color: #38bdf8; background: rgba(56, 189, 248, .12); padding: 1px 8px; border-radius: 999px; }
+.nm-amb { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.nm-amb li { font-size: 13.5px; padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid var(--line); }
+.nm-amb li b { font: 600 11.5px var(--font-mono); color: #38bdf8; margin-left: 3px; }
+.nm-stops b small { display: block; font-weight: 400; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.nm-stops .k.l { background: rgba(52, 211, 153, .14); color: #34d399; }
+.nm-stops .k.p { background: rgba(251, 191, 36, .14); color: #fbbf24; }
+.nm-stops .k.a { background: rgba(248, 113, 113, .14); color: #f87171; }
+:root[data-eff="light"] .nm-stops .k.l { color: #047857; } :root[data-eff="light"] .nm-stops .k.p { color: #b45309; } :root[data-eff="light"] .nm-stops .k.a { color: #b91c1c; } :root[data-eff="light"] .nm-stops .k { color: #0369a1; }
+.nm-dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; margin: 0; }
+.nm-dl dt { font: 500 12px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.nm-dl dd { margin: 0; overflow-wrap: anywhere; }
+.nm-dl .nm-ok { color: var(--accent); } .nm-dl .nm-lo { color: var(--save); }
+.nm-zmeny { border-color: rgba(251, 191, 36, .45); background: color-mix(in srgb, #fbbf24 6%, var(--surface)); }
+.nm-zmeny ul { margin: 0; padding-left: 18px; } .nm-zmeny li { padding: 3px 0; }
+@media (max-width: 560px) { .nm-dl { grid-template-columns: 1fr; gap: 2px; } .nm-dl dd { margin-bottom: 8px; } }
+.nm-dl dd small { display: block; font-size: 12.5px; color: var(--muted); }
+.nm-more summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; padding: 8px 0 4px; }

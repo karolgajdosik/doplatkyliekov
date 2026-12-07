@@ -300,6 +300,126 @@ def okolie_html(ok, zzs3, esc):
   </section>"""
 
 
+OSM_D = {"Mo": "Po", "Tu": "Ut", "We": "St", "Th": "Št", "Fr": "Pi", "Sa": "So", "Su": "Ne", "PH": "sviatky"}
+
+
+def oh_txt(oh):
+    if not oh:
+        return ""
+    if "24/7" in oh:
+        return "nonstop"
+    t = oh.replace("off", "zatvorené")
+    for k, v in OSM_D.items():
+        t = re.sub(rf"\b{k}\b", v, t)
+    t = re.sub(r"\b0(\d):", r"\1:", t).replace("-", "–").replace(";", " ·")
+    return t
+
+
+def near_html(h, AMB, ODB, LEK, LPM, APS, esc):
+    pt = (h["lat"], h["lon"])
+    parts = []
+    # 1. ambulancie v areáli (do 200 m)
+    amb = [a for a in AMB if abs(a[0] - pt[0]) < 0.003 and abs(a[1] - pt[1]) < 0.004 and _dist(pt, a[:2]) <= 0.2]
+    if amb:
+        from collections import Counter
+        cnt = Counter()
+        for a in amb:
+            o = ODB[a[4]] if isinstance(a[4], int) and a[4] < len(ODB) else ""
+            cnt[(o.split(",")[0] or re.split(r",", a[2])[0]).strip()] += 1
+        mc = cnt.most_common(60)
+        chip = lambda kv: f'<li>{esc(kv[0])}{f" <b>{kv[1]}</b>" if kv[1] > 1 else ""}</li>'
+        chips = "".join(chip(kv) for kv in mc[:12])
+        if len(mc) > 12:
+            chips += f'</ul><details class="nm-more"><summary>ďalších {len(mc) - 12} odborov</summary><ul class="nm-amb">' + "".join(chip(kv) for kv in mc[12:]) + "</ul></details><ul hidden>"
+        parts.append(f"""<div class="nm-nb"><h3>Ambulancie v areáli <small>{len(amb)}</small></h3>
+      <ul class="nm-amb">{chips}</ul>
+      <p class="hint">Ambulancie do 200 m podľa registra e-VÚC. Ordinačné hodiny a neprítomnosť lekára nájdete na <a href="/lekarne/?typ=lekari">mape ambulancií</a>.</p></div>""")
+    # 2. lekárne
+    lk = sorted(((_dist(pt, r[:2]), r) for r in LEK if abs(r[0] - pt[0]) < 0.02 and abs(r[1] - pt[1]) < 0.03), key=lambda t: t[0])[:3]
+    lk = [x for x in lk if x[0] <= 1.5]
+    lp = sorted(((_dist(pt, v[:2]), v) for v in LPM), key=lambda t: t[0])[:1]
+    if lk or lp:
+        li = "".join(f'<li><span class="k l">lekáreň</span><b>{esc(r[2])}{f"<small>{esc(oh_txt(r[5]))}</small>" if r[5] else ""}</b><em>{km_txt(d)}</em></li>' for d, r in lk)
+        if lp and lp[0][0] <= 15:
+            d, v = lp[0]
+            li += f'<li><span class="k p">pohotovostná</span><b>{esc(v[2].title() if v[2].isupper() else v[2])}<small>má pohotovostnú službu podľa rozpisu kraja – <a href="/lekarne/?sluzba=1">kto slúži dnes</a></small></b><em>{km_txt(d)}</em></li>'
+        parts.append(f'<div class="nm-nb"><h3>Lekárne</h3><ul class="nm-stops">{li}</ul></div>')
+    # 3. ambulantná pohotovosť
+    groups = [("dospelí", r"dospel"), ("deti", r"deti|dorast"), ("zubná", r"zubn")]
+    li = ""
+    for lab, rx in groups:
+        c = sorted(((_dist(pt, a[:2]), a) for a in APS if re.search(rx, a[5], re.I) and "do 31." not in a[5]), key=lambda t: t[0])[:1]
+        if c and c[0][0] <= 40:
+            d, a = c[0]
+            li += f'<li><span class="k a">{lab}</span><b>{esc(a[3].split(",")[0] if a[3] else a[2])}<small>{esc(a[3].split(",", 1)[-1].strip() if "," in a[3] else "")} · {esc(a[4].replace(" - ", "–"))}</small></b><em>{km_txt(d)}</em></li>'
+    if li:
+        parts.append(f'<div class="nm-nb"><h3>Najbližšia ambulantná pohotovosť</h3><ul class="nm-stops">{li}</ul>'
+                     '<p class="hint">Na pohotovosť choďte pri náhlych ťažkostiach, ktoré nepočkajú do rána; pri ohrození života volajte 155. Ordinačný čas podľa registra e-VÚC, pred cestou ho overte.</p></div>')
+    if not parts:
+        return ""
+    return f'<section class="card nm-near"><h2>V okolí nemocnice</h2>{"".join(parts)}</section>'
+
+
+WC = {"yes": ("bezbariérový prístup", "ok"), "limited": ("čiastočne bezbariérový prístup", "mid"), "no": ("bez bezbariérového prístupu", "lo")}
+
+
+def contact_html(ev, osm, urg, esc):
+    ev, osm = ev or {}, osm or {}
+    tel = re.split(r"\s*Cenník", ev.get("tel") or osm.get("tel", ""))[0]
+    web = ev.get("web") or osm.get("web", "")
+    mail = ev.get("mail") or osm.get("mail", "")
+    rows = []
+    if tel:
+        tels = [t.strip() for t in re.split(r"[,;]", tel) if t.strip()][:3]
+        rows.append("<dt>Telefón</dt><dd>" + ", ".join(f'<a href="tel:{re.sub(r"[^0-9+]", "", t)}">{esc(t)}</a>' for t in tels) + "</dd>")
+    if web:
+        u = web if web.startswith("http") else "https://" + web
+        rows.append(f'<dt>Web</dt><dd><a href="{esc(u)}" rel="nofollow noopener" target="_blank">{esc(re.sub(r"^https?://(www\.)?", "", web).rstrip("/"))}</a></dd>')
+    if mail:
+        m0 = re.split(r"[,; ]", mail)[0]
+        rows.append(f'<dt>E-mail</dt><dd><a href="mailto:{esc(m0)}">{esc(m0)}</a></dd>')
+    ico_s = f" (IČO {esc(ev['ico'])})" if ev.get("ico") else ""
+    if ev.get("op"):
+        rows.append(f'<dt>Prevádzkovateľ</dt><dd>{esc(ev["op"])}{ico_s}</dd>')
+    if ev.get("poist"):
+        rows.append(f'<dt>Zmluvné poisťovne</dt><dd>{esc(", ".join(ev["poist"]))}</dd>')
+    if ev.get("oz"):
+        rows.append(f'<dt>Odborný zástupca</dt><dd>{esc(ev["oz"])}</dd>')
+    if ev.get("cennik"):
+        rows.append(f'<dt>Cenník</dt><dd><a href="{esc(ev["cennik"])}" rel="nofollow" target="_blank">cenník výkonov a služieb (PDF)</a><small>poplatky za to, čo neplatí poisťovňa – zverejnený samosprávnym krajom</small></dd>')
+    if osm.get("wc") in WC:
+        lab, cls = WC[osm["wc"]]
+        rows.append(f'<dt>Prístup</dt><dd class="nm-{cls}">{lab}</dd>')
+    if urg:
+        rows.append(f'<dt>Vchod na urgent</dt><dd><a href="https://www.google.com/maps/dir/?api=1&amp;destination={urg[0]},{urg[1]}" target="_blank" rel="noopener">navigovať priamo k vchodu</a></dd>')
+    if not rows:
+        return ""
+    src = []
+    if ev:
+        src.append("register zdravotníckych zariadení samosprávneho kraja (e-VÚC)")
+    if osm or urg:
+        src.append("OpenStreetMap")
+    return f"""<section class="card nm-kontakt"><h2>Kontakt</h2><dl class="nm-dl">{"".join(rows)}</dl>
+    <p class="hint">Zdroj: {" a ".join(src)}. Kontakt na konkrétne oddelenie nájdete na webe nemocnice.</p></section>"""
+
+
+def zmeny_html(zm, esc):
+    if not zm:
+        return ""
+    li = []
+    for z in zm[-5:][::-1]:
+        d = skd(z["d"])
+        if z["typ"] == "úroveň":
+            li.append(f"<li><b>{d}</b> zmena úrovne nemocnice z {ROM.get(z['z'], z['z'])} na {ROM.get(z['na'], z['na'])}</li>")
+        elif z["typ"] == "programy":
+            plus = ", ".join(x.split("|")[0] + " " + ROM.get(int(x.split("|")[1]), "") for x in z.get("plus", []))
+            minus = ", ".join(x.split("|")[0] + " " + ROM.get(int(x.split("|")[1]), "") for x in z.get("minus", []))
+            li.append(f"<li><b>{d}</b> zmena programov{(': pribudlo ' + esc(plus)) if plus else ''}{('; ubudlo ' + esc(minus)) if minus else ''}</li>")
+        else:
+            li.append(f"<li><b>{d}</b> {esc(z['typ'])}</li>")
+    return f'<section class="card nm-zmeny"><h2>Zmeny v sieti nemocníc</h2><ul>{"".join(li)}</ul><p class="hint">Zistené pri mesačnej kontrole rozhodnutí MZ SR. Dátum je deň zistenia, nie účinnosti – tú uvádza rozhodnutie.</p></section>'
+
+
 def odd_n(n):
     return f"{n} oddelenie" if n == 1 else (f"{n} oddelenia" if 2 <= n <= 4 else f"{n} oddelení")
 
@@ -336,6 +456,13 @@ def build_nemocnice_pages(c):
     PROG, GEO, OKOL = E.get("programy") or {}, E.get("geo") or {}, E.get("okolie") or {}
     ZZS = [z for z in (E.get("zzs") or []) + (E.get("vzzs") or []) if z.get("g")]
     SPOK = E.get("spokojnost") or {}
+    EVD, ZMENY = E.get("evuc") or {}, E.get("zmeny") or []
+    AMB, ODB, APS = L.get("lekari", []), L.get("odbory", []), L.get("pohotovosti", [])
+    LPM = list((L.get("lp_miesta") or {}).values())
+    try:
+        LEK = json.loads((DATA.parent / "site" / "lekarne.json").read_text(encoding="utf-8"))["lekarne"]
+    except (OSError, ValueError, KeyError):
+        LEK = []
     ZZS_ROWS[:] = [[z["g"][0], z["g"][1], z["nazov"], z.get("q", z.get("obec", "")).replace(", Slovensko", ""), z["typ"], z.get("cas", "")] for z in ZZS]
     vld = (vos.get("vld") or {}).get("okresy") or {}
     okresy = set(vld)
@@ -526,6 +653,8 @@ def build_nemocnice_pages(c):
         okol = OKOL.get(f"{h['lat']:.4f},{h['lon']:.4f}")
         zzs3 = sorted(((_dist((h["lat"], h["lon"]), z["g"]), z) for z in ZZS if z["typ"] != "VZZS"), key=lambda t: t[0])[:3]
         sp = spok_of(h)
+        ev = EVD.get(str(h.get("pid"))) if h.get("pid") else None
+        zm_h = [z for z in ZMENY if m and z["n"] == m["n"]]
         facts = (f'<div class="nm-facts"><div><span>Sieť nemocníc MZ SR</span><b>{esc(lab_short)}</b></div>'
                  + (f'<div><span>Medicínskych programov</span><b>{len(pr["prog"])}</b></div>' if pr and pr.get("prog") and not h["odd"] else f'<div><span>Oddelení v registri</span><b>{len(h["odd"]) or "–"}</b></div>')
                  + f'<div><span>Okres</span><b>{esc(h["okres"] or h["city"])}</b></div>'
@@ -553,10 +682,13 @@ def build_nemocnice_pages(c):
     <!--art-->{aerial(h['lat'], h['lon'])}<!--/art-->
   </section>
   {facts}
+  {zmeny_html(zm_h, esc)}
+  {contact_html(ev, (okol or {}).get("osm"), (okol or {}).get("urg"), esc)}
   {f'<section class="card"><h2>Ďalšie pracoviská prevádzkovateľa</h2>{oth}</section>' if oth else ''}
   {prog_html(pr, esc)}
   {odd_card}
   {okolie_html(okol, zzs3, esc)}
+  {near_html(h, AMB, ODB, LEK, LPM, APS, esc)}
   <section class="card">
     <h2>Sieť nemocníc</h2>
     {siet_html}
@@ -570,6 +702,12 @@ def build_nemocnice_pages(c):
             "address": {"@type": "PostalAddress", "streetAddress": h["addr"].rsplit(",", 1)[0], "addressLocality": h["city"], "addressCountry": "SK"},
             "geo": {"@type": "GeoCoordinates", "latitude": h["lat"], "longitude": h["lon"]},
         }]
+        _tel = (ev or {}).get("tel") or ((okol or {}).get("osm") or {}).get("tel")
+        _web = (ev or {}).get("web") or ((okol or {}).get("osm") or {}).get("web")
+        if _tel:
+            ld[1]["telephone"] = re.split(r"[,;]", _tel)[0].strip()
+        if _web:
+            ld[1]["sameAs"] = _web if _web.startswith("http") else "https://" + _web
         desc = (f"{h['title']}, {h['city']}: adresa a navigácia, oddelenia"
                 f"{', ' + KAT[m['kat']][0].lower() + ' v sieti nemocníc' if m and m['kat'] in KAT else ''}, čakanie na operáciu a dostupnosť lekárov v okrese.")
         write(h["path"], page(f"{h['title']}{'' if town_in(h) else ' – ' + h['city']}: oddelenia, adresa", desc, h["path"], body, ld))
@@ -615,6 +753,14 @@ def build_nemocnice_pages(c):
     <p>Nemocnice zo zoznamu rozhodnutí MZ SR, ku ktorým nemáme pracovisko z registra (najmä Košický kraj alebo iný názov prevádzkovateľa).</p>
     <ul class="plain nm-list">{rr}</ul></section>"""
     cnt = {k: sum(1 for m in mz if m["kat"] == k) for k in KAT}
+    zm_box = ""
+    if ZMENY:
+        pth = {h["mz"]["n"]: h["path"] for h in H if h["mz"]}
+        def zli(z):
+            nm = f'<a href="{pth[z["n"]]}">{esc(z["n"])}</a>' if z["n"] in pth else esc(z["n"])
+            return f'<li><b>{skd(z["d"])}</b> {nm}: {esc({"úroveň": "zmena úrovne", "programy": "zmena programov"}.get(z["typ"], z["typ"]))}</li>'
+        li = "".join(zli(z) for z in ZMENY[-12:][::-1])
+        zm_box = f'<section class="card nm-zmeny"><h2>Posledné zmeny v sieti nemocníc</h2><ul>{li}</ul><p class="hint">Zistené pri mesačnej kontrole rozhodnutí MZ SR (deň zistenia).</p></section>'
     zzs_box = ""
     if ZZS:
         from collections import Counter
@@ -647,6 +793,7 @@ def build_nemocnice_pages(c):
   </section>
   {"".join(sections)}
   {rest}
+  {zm_box}
   {zzs_box}
   {links_box}"""
     write("/nemocnice/", page("Nemocnice na Slovensku – oddelenia, sieť nemocníc, čakanie na operáciu",
