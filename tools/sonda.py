@@ -17,5 +17,7 @@ if u:
         for x in r[:5]: print("ROW", x)
         d = b.get(r[0]["u"])
         body = re.sub(r"\s+", " ", re.sub(r"<script.*?</script>|<style.*?</style>", "", d, flags=re.S))
-        i = body.find(r[0]["n"][:15])
-        print("DETAIL", b.txt(body[i:i + 3500]))
+        t = b.txt(body)
+        for kw in ["Prevádzkovateľ", "Odborný", "Telefón", "Email", "Ordinačné", "Otváracie", "Pondelok", "Druh", "Kód", "IČO", "Web"]:
+            j = t.find(kw)
+            print("DET", kw, t[j:j + 300] if j >= 0 else "-")
