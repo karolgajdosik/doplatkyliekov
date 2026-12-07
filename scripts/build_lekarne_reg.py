@@ -18,7 +18,7 @@ import build_ambulancie as b
 REG = b.DATA / "lekarne_reg.json"
 DNI = ["Pondelok", "Utorok", "Streda", "Štvrtok", "Piatok", "Sobota", "Nedeľa"]
 LABELS = ["Druh:", "Identifikátor:", "Miesto prevádzkovania:", "Telefón:", "Mobil:", "Fax:", "Email:", "E-mail:", "Web:", "Webová stránka:",
-          "Prevádzkovateľ:", "IČO:", "Odborný zástupca:", "Prevádzkový čas", "Mapa", "Podobné"] + [d + ":" for d in DNI]
+          "Prevádzkovateľ:", "IČO:", "Odborný zástupca:", "Prevádzkový čas", "Lekárenská pohotovosť", "Mapa", "Podobné"] + [d + ":" for d in DNI]
 REFRESH_DAYS = 45
 
 

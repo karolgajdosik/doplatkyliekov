@@ -719,7 +719,7 @@
         rbox.append(dl);
         var lk = el('a', 'mapa-btn', 'Detail v registri'); lk.href = evuc('', x[9]); lk.target = '_blank'; lk.rel = 'noopener';
         rbox.append(lk);
-        rbox.append(el('p', 'mc-note', 'Zdroj: register zdravotníckych zariadení ' + ({ bsk: 'Bratislavského', ttsk: 'Trnavského', tsk: 'Trenčianskeho', nsk: 'Nitrianskeho', zsk: 'Žilinského', bbsk: 'Banskobystrického', psk: 'Prešovského' }[r[10]] || '') + ' kraja (e-VÚC), stav ' + skd(j.datum || '') + '.'));
+        rbox.append(el('p', 'mc-note', 'Zdroj: register zdravotníckych zariadení ' + ({ bsk: 'Bratislavského', ttsk: 'Trnavského', tsk: 'Trenčianskeho', nsk: 'Nitrianskeho', zsk: 'Žilinského', bbsk: 'Banskobystrického', psk: 'Prešovského' }[r[10]] || '') + ' kraja (e-VÚC), stav ' + skd(j.datum || '') + (j.datum || '').slice(0, 4)));
       });
     }
     var dd = dutyDates(x);

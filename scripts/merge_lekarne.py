@@ -1,6 +1,6 @@
 """Spojenie lekární z OpenStreetMap (data/lekarne.json) s registrami krajov (data/lekarne_reg.json, build_lekarne_reg.py).
 
-- k lekárni z OSM sa priradí záznam registra do 70 m (pri viacerých ten s podobnejším názvom),
+- k lekárni z OSM sa priradí záznam registra do 70 m, s rovnakým slovom v názve do 250 m (pri viacerých ten s podobnejším názvom),
 - prevádzkový čas z registra má prednosť (je úradný), telefón a ulica sa doplnia, ak v OSM chýbajú,
 - lekárne z registra, ktoré v OSM nie sú, sa pridajú,
 - riadok: [lat, lon, názov, ulica, obec, hodiny (formát OSM), telefón, druh, web, id registra, zatvorené dni [[od, do]] alebo 0].
@@ -33,6 +33,7 @@ def osm_hours(hod):
     vals = []
     for v in hod:
         v = (v or "").strip().lower()
+        v = re.match(r"^(zatvoren\S*|[\d:\s,\-–]+)", v).group(1) if re.match(r"^(zatvoren\S*|[\d:\s,\-–]+)", v) else v
         if not v:
             vals.append(None)
         elif "zatvor" in v:
@@ -82,8 +83,8 @@ def merge(osm_rows, reg):
                     if i in used:
                         continue
                     d = dist_m(g, rows[i])
-                    if d <= 70:
-                        sim = len(toks(rows[i][2]) & toks(v.get("n")))
+                    sim = len(toks(rows[i][2]) & toks(v.get("n")))
+                    if d <= 70 or (d <= 250 and sim):
                         cand.append((-sim, d, i))
         street, city = split_addr(v.get("a"))
         oh = osm_hours(v.get("hod"))
