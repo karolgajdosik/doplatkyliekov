@@ -150,6 +150,19 @@
     return known ? spans : null;
   }
   function hm(m) { return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
+  /* zatvorené dni z registra kraja (napr. 24. 12.) majú prednosť pred bežným časom */
+  function closedToday(x) {
+    var a = x[10]; if (!a || !a.length) return null;
+    for (var i = 0; i < a.length; i++) if (a[i][0] <= today && today <= a[i][1]) return a[i];
+    return null;
+  }
+  function stx(x) {
+    var c = closedToday(x);
+    if (c) return { open: false, text: c[0] === c[1] ? 'Dnes zatvorené' : 'Zatvorené do ' + skd(c[1]) };
+    return status(x[5]);
+  }
+  var regData = null;
+  function getReg() { return regData || (regData = fetch('/lekarne_reg.json').then(function (r) { return r.ok ? r.json() : { r: {} }; }).catch(function () { return { r: {} }; })); }
   function status(oh) {
     var now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
     var sp = spansFor(oh, DAYS[now.getDay()]);
@@ -214,7 +227,7 @@
     return l.filter(function (x) {
       if (ins && x[7] !== ins) return false;
       if (typ === 'lekari' && odb !== '' && String(x.odb) !== odb) return false;
-      if (openOnly) { var s = status(x[5]); if (!s || !s.open) return false; }
+      if (openOnly) { var s = stx(x); if (!s || !s.open) return false; }
       return true;
     });
   }
@@ -360,7 +373,7 @@
   function pinIcon(x, sel) {
     var t = x.t, extra = t === 'poistovne' ? '<b>' + (x[7] === 'vszp' ? 'V' : x[7] === 'dovera' ? 'D' : 'U') + '</b>'
       : t === 'pohotovost' ? '<b>' + (x.kind === 'Zubná pohotovosť' ? 'Z' : x.kind === 'Pre deti a dorast' ? 'D' : 'A') + '</b>' : '';
-    var s = status(x[5]);
+    var s = stx(x);
     return L.divIcon({
       className: 'mapa-pin-wrap',
       html: '<span class="mapa-pin' + (sel ? ' sel' : '') + (s && s.open ? ' open' : '') + '" style="--c:' + TYP[t].color + '"><i>' + svg(t, 14) + '</i>' + (extra || '<em></em>') + '</span>',
@@ -412,7 +425,7 @@
         layer.addLayer(m);
       });
       ranked.forEach(function (x) {
-        var n = rank[x.id], st = status(x[5]);
+        var n = rank[x.id], st = stx(x);
         var mk = L.marker([x[0], x[1]], { title: n + '. ' + x[2], zIndexOffset: 500 - n, riseOnHover: true,
           icon: L.divIcon({ className: 'mapa-pin-wrap', html: '<span class="mapa-num' + (st && st.open ? ' open' : '') + '" style="--c:' + TYP[x.t].color + '">' + n + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) });
         mk.on('click', function () { select(x, true); });
@@ -563,7 +576,7 @@
       var body = el('span', 'mapa-body');
       body.append(el('span', 'mapa-name', listName(x)));
       var noHours = false;
-      var s = status(x[5]);
+      var s = stx(x);
       var meta = el('span', 'mapa-meta');
       if (x.t === 'lekari') {
         var kd = lekariOdb(x) || ((/^(.*?),/.exec(x[2] || '') || [])[1] || '');
@@ -657,7 +670,7 @@
     c.append(top);
     var b = el('div', 'mc-body');
     b.append(el('h3', 'mc-name', listName(x)));
-    var s = status(x[5]);
+    var s = stx(x);
     if (x.t === 'lekari') {
       var od = lekariOdb(x) || ((/^(.*?),/.exec(x[2] || '') || [])[1] || '');
       if (od) b.append(el('p', 'mc-sub', od));
@@ -686,6 +699,29 @@
     var wk = x[5] && weekHours(x[5]);
     if (wk) { b.append(el('p', 'mc-h', 'Otváracie hodiny')); b.append(wk); }
     else if (x.t === 'lekarne' || x.t === 'pomocky' || x.t === 'optiky') b.append(el('p', 'mc-note', 'Otváracie hodiny zatiaľ nie sú zverejnené.'));
+    if (x[9]) {
+      var rbox = el('div', 'mc-reg'); b.append(rbox);
+      getReg().then(function (j) {
+        var r = (j.r || {})[x[9]]; if (!r) return;
+        rbox.append(el('p', 'mc-h', 'Z registra kraja'));
+        var dl = el('dl', 'mc-dl');
+        function row(k, v, href) { if (!v) return; dl.append(el('dt', null, k)); var dd0 = el('dd'); if (href) { var a = el('a', null, v); a.href = href; dd0.append(a); } else dd0.textContent = v; dl.append(dd0); }
+        row('Názov', r[0]); row('Druh', r[1]);
+        row('Prevádzkovateľ', r[5] + (r[6] ? ' (IČO ' + r[6] + ')' : ''));
+        row('Odborný zástupca', r[7]);
+        row('Telefón', r[2], r[2] ? 'tel:' + r[2].split(/[,;]/)[0].replace(/[^\d+]/g, '') : null);
+        row('E-mail', r[3], r[3] ? 'mailto:' + r[3].split(/[,;\s]/)[0] : null);
+        row('Web', r[4], r[4] ? (/^https?:/.test(r[4]) ? r[4] : 'https://' + r[4]) : null);
+        row('Adresa', r[11]);
+        if (r[8]) row('Prevádzkový čas', 'platný od ' + r[8].replace(/(\d+)\.(\d+)\.(\d+)/, '$1. $2. $3'));
+        var ab = (x[10] || []).filter(function (a) { return a[1] >= today; });
+        if (ab.length) row('Zatvorené', ab.map(function (a) { return a[0] === a[1] ? skd(a[0]) : skd(a[0]) + '–' + skd(a[1]); }).join(', '));
+        rbox.append(dl);
+        var lk = el('a', 'mapa-btn', 'Detail v registri'); lk.href = evuc('', x[9]); lk.target = '_blank'; lk.rel = 'noopener';
+        rbox.append(lk);
+        rbox.append(el('p', 'mc-note', 'Zdroj: register zdravotníckych zariadení ' + ({ bsk: 'Bratislavského', ttsk: 'Trnavského', tsk: 'Trenčianskeho', nsk: 'Nitrianskeho', zsk: 'Žilinského', bbsk: 'Banskobystrického', psk: 'Prešovského' }[r[10]] || '') + ' kraja (e-VÚC), stav ' + skd(j.datum || '') + '.'));
+      });
+    }
     var dd = dutyDates(x);
     if (dd.length) {
       b.append(el('p', 'mc-h', 'Pohotovostná služba'));

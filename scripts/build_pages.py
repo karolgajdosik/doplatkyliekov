@@ -1001,6 +1001,9 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
 #lek-root .mc-odd{margin:0;font-size:14px;line-height:1.5;color:var(--p-ink)}
 #lek-root .mc-note{margin:12px 0 0;font-size:13.5px;color:var(--p-muted)}
 #lek-root .mc-fix{display:inline-block;margin-top:12px;font-size:13px;color:var(--p-muted)}
+#lek-root .mc-dl{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:4px 12px;margin:0 0 10px;font-size:14px}
+#lek-root .mc-dl dt{color:var(--p-muted)}
+#lek-root .mc-dl dd{margin:0;color:var(--p-ink);overflow-wrap:anywhere}
 /* prepínač Mapa / Satelit */
 .mapa-layers{display:flex;padding:3px;border-radius:12px;background:var(--p-bg,#fff);border:1px solid var(--p-line,#ddd);box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
 .mapa-layers button{min-height:36px;padding:4px 12px;border:0;border-radius:9px;background:transparent;color:var(--p-ink,#111);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
@@ -3456,7 +3459,20 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     # --- lekárne v okolí (OpenStreetMap) ---
     lek_src = DATA / "lekarne.json"
     if lek_src.exists():
-        shutil.copyfile(lek_src, SITE / "lekarne.json")
+        reg_src = DATA / "lekarne_reg.json"
+        if reg_src.exists():
+            # spojenie s registrami krajov: úradný prevádzkový čas, telefón, zatvorené dni, chýbajúce lekárne
+            from merge_lekarne import merge
+            lj = json.loads(lek_src.read_text(encoding="utf-8"))
+            rj = json.loads(reg_src.read_text(encoding="utf-8"))
+            rows_m, reg_site, n_match, n_new = merge(lj["lekarne"], rj.get("lekarne"))
+            lj["lekarne"] = rows_m
+            lj["zdroj"] = lj.get("zdroj", "") + "; registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), stav " + rj.get("datum", "")
+            (SITE / "lekarne.json").write_text(json.dumps(lj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            (SITE / "lekarne_reg.json").write_text(json.dumps({"datum": rj.get("datum", ""), "r": reg_site}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            print(f"lekárne: {n_match} spárovaných s registrom, {n_new} pridaných z registra, spolu {len(rows_m)}")
+        else:
+            shutil.copyfile(lek_src, SITE / "lekarne.json")
         # výdajne pomôcok a optiky (OSM, build_lekarne.py) + pobočky poisťovní (build_pobocky.py) → /miesta.json
         miesta, n_vyd, n_pob = [], 0, 0
         if (DATA / "vydajne.json").exists():
@@ -3661,7 +3677,8 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     # karta s odkazom na mapu (lekárne, výdajne pomôcok, optiky, pobočky poisťovní)
     def _cnt(fn, key, typs=None):
         try:
-            rows = json.loads((DATA / fn).read_text(encoding="utf-8"))[key]
+            src = SITE / fn if fn == "lekarne.json" and (SITE / fn).exists() else DATA / fn
+            rows = json.loads(src.read_text(encoding="utf-8"))[key]
             return sum(1 for x in rows if typs is None or x[7] in typs)
         except Exception:  # noqa: BLE001
             return 0
