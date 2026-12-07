@@ -7,7 +7,7 @@
   poloha = obec / časť obce (vyhláška adresu neuvádza) cez Nominatim (OpenStreetMap),
 - spokojnost: prieskum spokojnosti hospitalizovaných pacientov VšZP (najlepšia / priemerná / najhoršia v skupine nemocníc),
 - geo: polohy nemocníc, ku ktorým nemáme pracovisko z e-VÚC (najmä Košický kraj) – Nominatim podľa názvu, inak sídla z rozhodnutia,
-- okolie: zastávky MHD a parkoviská do 400 m od nemocnice (OpenStreetMap, Overpass); pri výpadku Overpassu ostávajú staré.
+- okolie: zastávky MHD a parkoviská do 400 – 450 m od nemocnice (OpenStreetMap, výrez Geofabrik); pri chybe ostávajú staré.
 Pri chybe zdroja sa ponechajú uložené údaje.
 """
 import datetime as dt
@@ -29,8 +29,6 @@ ZZS_URL = "https://static.slov-lex.sk/pdf/SK/ZZ/2025/116/ZZ_2025_116_20250522.pd
 ZZS_PAGE = "https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2025/116/"
 VSZP_PAGE = "https://www.vszp.sk/poskytovatelia/indikatory-kvality/prieskum-spokojnosti-pacientov-{y}.html"
 VSZP_JS = "https://www.vszp.sk/files/js/hodnotenie_sppac_{y}_uf8.js"
-OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
-            "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5}
 
 
@@ -61,8 +59,9 @@ def toks(s):
 def parse_programs(t):
     cut = re.search(r"O\s*d\s*ô\s*v\s*o\s*d\s*n\s*e\s*n\s*i\s*e", t)
     vyrok = t[:cut.start()] if cut else t
-    lvl = re.search(r"Úroveň nemocnice:\s*([IV]+)\.\s*úrove", vyrok)
-    sidlo = re.search(r"so sídlom\s+(.+?),\s*IČO", vyrok, re.S)
+    lvl = (re.search(r"Úroveň nemocnice\s*:?\s*([IV]+)\.?", vyrok) or re.search(r"nemocnic\w*\s+([IV]+)\.\s*úrovne", vyrok)
+           or re.search(r"\b([IV]{1,3})\.\s*úroveň\b", vyrok) or re.search(r"úroveň nemocnice\s*(?:na|:)?\s*([IV]+)\.", t, re.I))
+    sidlo = re.search(r"so\s+sídlom:?\s+(.+?),\s*(?:IČO|IČ\b)", vyrok, re.S)
     progs, sec = {}, "p"
     for line in vyrok.splitlines():
         if re.search(r"povinných programov", line):
@@ -88,7 +87,11 @@ def programy(old):
     ok = 0
     for m in siet:
         try:
-            r = parse_programs(pdftext(get(m["pdf"])))
+            txt = pdftext(get(m["pdf"]))
+            r = parse_programs(txt)
+            if not r["uroven"] and m.get("kat") in ("I", "II-V"):
+                i = txt.find("rozhodlo")
+                r["dbg"] = re.sub(r"\s+", " ", txt[max(0, i):i + 700])
             if r["prog"] or r["uroven"]:
                 out[m["n"]] = r
                 ok += 1
@@ -121,7 +124,7 @@ def parse_zzs(t):
         rows.append({"n": n, "typ": typ, "txt": rest, "cas": cas_s})
     vz = []
     c = flat.find("Príloha č. 2")
-    for m in re.finditer(r"VZZS VZZS (.+?) (Banskobystrický|Bratislavský|Košický|Nitriansky|Prešovský|Trenčiansky|Trnavský|Žilinský) (.+?) nepretržite", flat[c:] if c > 0 else ""):
+    for m in re.finditer(r"VZZS (?:VZZS )?(.+?) (Banskobystrický|Bratislavský|Košický|Nitriansky|Prešovský|Trenčiansky|Trnavský|Žilinský)(?: kraj)? (.+?) nepretržite", flat[c:] if c > 0 else flat):
         vz.append({"typ": "VZZS", "txt": m.group(1) + " " + m.group(3), "nazov": "VZZS " + m.group(1), "obec": m.group(1), "cas": "nepretržite"})
     return rows, vz
 
@@ -225,16 +228,8 @@ def geo_rest(old_geo, prog, cache):
     return out
 
 
-# --- 5. okolie: MHD a parkovanie ---
-def overpass(q):
-    for url in OVERPASS:
-        for attempt in range(2):
-            try:
-                return json.loads(get(url, urllib.parse.urlencode({"data": q}).encode(), t=240))
-            except Exception as e:  # noqa: BLE001
-                print("  Overpass:", url, e)
-                time.sleep(20 + 20 * attempt)
-    return None
+# --- 5. okolie: MHD a parkovanie (výrez OpenStreetMap z Geofabriku; Overpass býva preťažený) ---
+PBF = "https://download.geofabrik.de/europe/slovakia-latest.osm.pbf"
 
 
 def dist(a, b):
@@ -243,39 +238,68 @@ def dist(a, b):
     return math.hypot(dx, dy)
 
 
+def osm_objects():
+    import osmium
+    import tempfile
+    tmp = Path(tempfile.gettempdir()) / "sk.osm.pbf"
+    if not tmp.exists():
+        req = urllib.request.Request(PBF, headers=UA)
+        with urllib.request.urlopen(req, timeout=600) as r, open(tmp, "wb") as f:
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
+    objs = []
+
+    class H(osmium.SimpleHandler):
+        def node(self, n):
+            t = n.tags
+            hw, rw, am = t.get("highway"), t.get("railway"), t.get("amenity")
+            if hw == "bus_stop" or rw in ("tram_stop", "station", "halt") or am == "parking":
+                objs.append((n.location.lat, n.location.lon, dict(t)))
+
+        def way(self, w):
+            if w.tags.get("amenity") != "parking":
+                return
+            try:
+                ls = [(nd.location.lat, nd.location.lon) for nd in w.nodes if nd.location.valid()]
+            except Exception:  # noqa: BLE001
+                return
+            if ls:
+                objs.append((sum(x[0] for x in ls) / len(ls), sum(x[1] for x in ls) / len(ls), dict(w.tags)))
+
+    H().apply_file(str(tmp), locations=True, idx="flex_mem")
+    print(f"OSM: {len(objs)} zastávok a parkovísk")
+    return objs
+
+
 def okolie(old, pts):
-    out = dict(old)
-    todo = [p for p in pts if f"{p[0]:.4f},{p[1]:.4f}" not in out]
-    for i in range(0, len(todo), 25):
-        chunk = todo[i:i + 25]
-        parts = "".join(f'node(around:450,{a},{b})["highway"="bus_stop"];node(around:450,{a},{b})["railway"="tram_stop"];'
-                        f'node(around:450,{a},{b})["railway"~"^(station|halt)$"];nwr(around:400,{a},{b})["amenity"="parking"];' for a, b in chunk)
-        j = overpass(f"[out:json][timeout:200];({parts});out center tags;")
-        if j is None:
-            print("okolie: Overpass nedostupný, ostávajú uložené údaje")
-            break
-        els = j.get("elements", [])
-        for a, b in chunk:
-            stops, park = {}, []
-            for e in els:
-                t = e.get("tags", {})
-                ll = (e.get("lat") or e.get("center", {}).get("lat"), e.get("lon") or e.get("center", {}).get("lon"))
-                if ll[0] is None:
-                    continue
-                d = dist((a, b), ll)
-                if t.get("amenity") == "parking":
-                    if d <= 400:
-                        park.append([round(d), t.get("fee", ""), t.get("access", ""), t.get("name", "")[:60]])
-                elif d <= 450 and t.get("name"):
-                    kind = "vlak" if t.get("railway") in ("station", "halt") else ("električka" if t.get("railway") == "tram_stop" else "autobus")
-                    k = (t["name"], kind)
-                    if k not in stops or d < stops[k]:
-                        stops[k] = d
-            mhd = sorted([[n, kd, round(d)] for (n, kd), d in stops.items()], key=lambda x: x[2])[:6]
-            park = sorted([p for p in park if p[2] not in ("private", "no")], key=lambda x: x[0])[:5]
-            out[f"{a:.4f},{b:.4f}"] = {"mhd": mhd, "park": park}
-        time.sleep(5)
-    print(f"okolie: {len(out)} nemocníc")
+    try:
+        objs = osm_objects()
+    except Exception as e:  # noqa: BLE001
+        print("okolie: OSM výrez zlyhal, ostávajú uložené údaje:", e)
+        return old
+    grid = {}
+    for o in objs:
+        grid.setdefault((round(o[0], 2), round(o[1], 2)), []).append(o)
+    out = {}
+    for a, b in pts:
+        near = [o for dy in (-0.01, 0, 0.01) for dx in (-0.01, 0, 0.01) for o in grid.get((round(a + dy, 2), round(b + dx, 2)), [])]
+        stops, park = {}, []
+        for la, lo, t in near:
+            d = dist((a, b), (la, lo))
+            if t.get("amenity") == "parking":
+                if d <= 400 and t.get("access") not in ("private", "no", "customers"):
+                    park.append([round(d), t.get("fee", ""), t.get("access", ""), (t.get("name") or "")[:60]])
+            elif d <= 450 and t.get("name"):
+                kind = "vlak" if t.get("railway") in ("station", "halt") else ("električka" if t.get("railway") == "tram_stop" else "autobus")
+                k = (t["name"], kind)
+                if k not in stops or d < stops[k]:
+                    stops[k] = d
+        out[f"{a:.4f},{b:.4f}"] = {"mhd": sorted([[n, kd, round(d)] for (n, kd), d in stops.items()], key=lambda x: x[2])[:6],
+                                   "park": sorted(park, key=lambda x: x[0])[:5]}
+    print(f"okolie: {len(out)} nemocníc, so zastávkou {sum(1 for v in out.values() if v['mhd'])}")
     return out
 
 
