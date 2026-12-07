@@ -1274,3 +1274,55 @@ h2 { letter-spacing: -0.025em; }
 /* Zobrazenie → Bez animácií (WCAG 2.2.2): všetko pohyblivé zastaví */
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation: none !important; transition: none !important; }
 :root[data-motion="off"] .hd-card { transform: none; }
+
+/* ---------- hlavná lišta v3 (návrh II, 7. 12. 2026): Lieky · Mapa · Nemocnice · 3D telo + hľadanie ---------- */
+.site-head.v3 .site-head-in { max-width: min(1440px, 100%); flex-wrap: nowrap; gap: 8px; }
+.site-head.v3 .brand-link { flex: none; margin-right: 6px; }
+.main-nav { display: flex; align-items: center; gap: 2px; min-width: 0; margin-right: auto; }
+.mn-item { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 5px 12px; border-radius: 13px; border: 1px solid transparent; background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; text-align: left; white-space: nowrap; }
+.mn-item svg { width: 20px; height: 20px; flex: none; color: var(--accent); }
+.mn-item.telo svg { color: var(--violet); }
+.mn-tx { display: flex; flex-direction: column; line-height: 1.15; }
+.mn-t { font-family: var(--font-display, inherit); font-size: 16.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.mn-s { font-size: 12.5px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.mn-new { font: 600 9.5px var(--font-mono); letter-spacing: .04em; color: var(--violet-ink); background: var(--violet); border-radius: 5px; padding: 1px 4px; }
+.mn-item:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+.mn-item[aria-current="page"], .mn-item.on { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.mn-item[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); }
+.mn-item.telo[aria-current="page"] { background: color-mix(in srgb, var(--violet) 14%, transparent); border-color: color-mix(in srgb, var(--violet) 55%, transparent); }
+.mn-item:focus-visible, .head-search:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.head-search { margin-left: 12px; display: flex; align-items: center; gap: 10px; flex: 0 1 230px; min-width: 44px; height: 44px; padding: 0 10px 0 13px; border-radius: 12px; border: 1px solid var(--line-strong); background: color-mix(in srgb, var(--ink) 4%, transparent); color: var(--muted); text-decoration: none; font-size: 15px; box-sizing: border-box; }
+.head-search svg { width: 18px; height: 18px; flex: none; color: var(--accent); }
+.head-search .hs-t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.head-search kbd { font: 500 11.5px var(--font-mono); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--line-strong); color: var(--muted); background: none; }
+.head-search:hover { border-color: var(--accent); color: var(--ink); }
+.site-head.v3 .head-btn { height: 44px; flex: none; }
+@media (max-width: 1479px) { .mn-s { display: none; } .mn-item { min-height: 44px; } }
+@media (max-width: 1320px) { .head-search kbd { display: none; } .head-search { flex-basis: 170px; } .site-head.v3 .head-btn .lbl { display: none; } }
+@media (max-width: 1100px) { .site-head.v3 .brand-name { display: none; } .head-search { flex: 0 0 44px; padding: 0; justify-content: center; } .head-search .hs-t { display: none; } .mn-item { padding: 5px 10px; } }
+@media (max-width: 760px) {
+  .main-nav { display: none; }
+  .site-head.v3 .brand-name { display: inline; }
+  .site-head.v3 .head-btn.menu-btn { display: inline-flex; }
+  .site-head.v3 .head-btn { height: 42px; min-width: 42px; }
+  .head-search { flex: 0 0 42px; height: 42px; margin-left: auto; }
+}
+@media (max-width: 420px) { .site-head.v3 .head-btn.disp { display: none; } }
+/* panel Lieky: na počítači rozbaľovacie menu pod lištou, na mobile vysúvací panel zdola */
+.lp-cols h3 { font: 500 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin: 6px 10px 6px; }
+.lp-cols section:nth-child(2) h3 { color: var(--save); }
+.lp-cols section:nth-child(3) h3 { color: var(--muted); }
+.lp-cols ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 2px; }
+.lp-cols a { display: block; padding: 9px 10px; border-radius: 11px; text-decoration: none; color: var(--ink); }
+.lp-cols a b { display: block; font-weight: 600; font-size: 16px; }
+.lp-cols a span { font-size: 13.5px; color: var(--muted); }
+.lp-cols a:hover, .lp-cols a[aria-current="page"] { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); }
+@media (min-width: 761px) {
+  .sheet.lieky-panel { left: 50%; right: auto; top: 84px; transform: translateX(-50%); width: min(1000px, calc(100vw - 32px)); }
+  .lieky-panel .sheet-head { display: none; }
+  .lp-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+}
+/* spodná lišta: Lieky · Mapa · Nemocnice · 3D telo · Moje lieky */
+.bottom-nav .on { color: var(--accent); background: var(--accent-soft); }
+.bottom-nav .telo svg { color: var(--violet); }
+:root[data-eff="dark"]:not([data-contrast]) .bottom-nav .on { background: rgba(61, 245, 176, .1); }

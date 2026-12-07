@@ -162,6 +162,24 @@
   var box = document.querySelector('[data-feedback]');
   if (box) { try { if (localStorage.getItem('fb:' + box.getAttribute('data-feedback'))) box.hidden = true; } catch (err) {} }
   // dizajn Nočný pulz: trvalé animácie (žiara, obiehajúci okraj, pás úspor) až po načítaní alebo pri prvej interakcii
+  /* hľadanie v lište: na úvode zameria pole, inde prejde na úvod; skratky Ctrl/⌘ K a „/“ */
+  (function () {
+    function go(e) {
+      var q = document.getElementById('q');
+      if (q) { if (e) e.preventDefault(); q.scrollIntoView({ block: 'center' }); q.focus({ preventScroll: true }); return; }
+      if (!e) location.href = '/#q';
+    }
+    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('[data-search]'); if (a) go(e); });
+    document.addEventListener('keydown', function (e) {
+      var t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      if (((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) || (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+        if (!document.querySelector('[data-search]')) return;
+        e.preventDefault(); go(null);
+        var q = document.getElementById('q'); if (q) q.focus();
+      }
+    });
+    if (location.hash === '#q') { var q = document.getElementById('q'); if (q) setTimeout(function () { q.focus(); }, 50); }
+  })();
   /* horná lišta na počítači: položky v skrytom druhom riadku vyradiť aj z poradia klávesnice */
   (function () {
     var nav = document.querySelector('.top-nav');

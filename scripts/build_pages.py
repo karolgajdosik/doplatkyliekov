@@ -33,7 +33,7 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov"]
+             "moje-lieky", "o-nas", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
 CONTACT = "kontakt@doplatkyliekov.sk"  # presmerované cez Cloudflare Email Routing
@@ -317,6 +317,10 @@ IC = {
     "share": _svg('<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'),
     "print": _svg('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>'),
     "bell": _svg('<path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>'),
+    "pill": _svg('<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="m8.5 8.5 7 7"/>'),
+    "map": _svg('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>'),
+    "hosp": _svg('<path d="M4 21V5l8-3 8 3v16"/><path d="M10 9h4M12 7v4M9 21v-5h6v5"/>'),
+    "cube": _svg('<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),
 }
 
 # skript v <head>: použije uloženú voľbu zobrazenia ešte pred vykreslením (bez bliknutia)
@@ -334,9 +338,9 @@ NAV_TOP = [("/", "Vyhľadať", "", ""), ("/bez-doplatku/", "Bez doplatku", "Bez 
 # stránky pre odborníkov a o webe. (skupina, položky, druh: top / list / fold)
 MENU = [
     ("Najčastejšie", [("/", "Vyhľadať liek"), ("/moje-lieky/", "Moje lieky"), ("/bez-doplatku/", "Lieky bez doplatku"),
-                      ("/lekarne/", "Lekárne, lekári a pohotovosti"), ("/ochranny-limit/", "Ochranný limit"), ("/vyhody-poistovni/", "Výhody poisťovní")], "top"),
+                      ("/lekarne/", "Mapa: lekárne, lekári, pohotovosti"), ("/nemocnice/", "Nemocnice"), ("/telo/", "3D telo")], "top"),
     ("Lieky a pomôcky", [("/choroby/", "Lieky podľa ochorenia"), ("/lieky/", "Účinné látky"), ("/skupiny/", "Lieky podľa skupín"),
-                         ("/zmeny/", "Zmeny doplatkov"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
+                         ("/zmeny/", "Zmeny doplatkov"), ("/ochranny-limit/", "Ochranný limit – vrátenie doplatkov"), ("/vyhody-poistovni/", "Výhody poisťovní"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
                          ("/pomocky/", "Zdravotnícke pomôcky"), ("/dieteticke-potraviny/", "Dietetické potraviny"), ("/asistent/", "AI asistent")], "list"),
     ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"),
                                 ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/kupele/", "Kúpele"),
@@ -354,24 +358,60 @@ def _cur(href, path):
     return ' aria-current="page"' if path.startswith(href) else ""
 
 
+# hlavná navigácia (7. 12. 2026, návrh II): štyri sekcie s podnadpisom, hľadanie, Moje lieky, Zobrazenie, Menu.
+# Lieky otvárajú panel „lieky“ (na počítači rozbaľovacie menu, na mobile vysúvací panel).
+LIEKY_PREFIX = ("/liek/", "/latka/", "/lieky/", "/skupina", "/choroby/", "/bez-doplatku/", "/zmeny/", "/vypadky/", "/upozornenia-sukl/",
+                "/pomocky/", "/dieteticke-potraviny/", "/ochranny-limit/", "/vyhody-poistovni/", "/asistent/", "/clanky/")
+MAIN_NAV = [("/lekarne/", "Mapa", "lekárne a lekári", "map", ("/lekarne/", "/kto-je-moj-lekar/")),
+            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/")),
+            ("/telo/", "3D telo", "podľa časti tela", "cube", ("/telo/",))]
+LIEKY_MENU = [
+    ("Doplatky", [("/", "Porovnať doplatok", "a nájsť lacnejšiu náhradu"), ("/bez-doplatku/", "Lieky bez doplatku", "za tieto neplatíte nič"),
+                  ("/choroby/", "Lieky podľa ochorenia", "tlak, cukrovka, cholesterol…"), ("/lieky/", "Účinné látky", "všetky lieky s rovnakou látkou"),
+                  ("/skupiny/", "Lieky podľa skupín", "triedenie ATC")]),
+    ("Zmeny a ušetrenie", [("/zmeny/", "Zmeny doplatkov", "čo zlacnelo a zdraželo"), ("/vypadky/", "Výpadky liekov", "čo chýba v lekárňach"),
+                           ("/upozornenia-sukl/", "Stiahnuté lieky", "oznamy ŠÚKL"), ("/ochranny-limit/", "Vrátenie doplatkov", "ochranný limit"),
+                           ("/vyhody-poistovni/", "Príspevky poisťovní", "čo preplatí VšZP, Dôvera, Union")]),
+    ("Aj mimo liekov", [("/pomocky/", "Zdravotnícke pomôcky", "glukomery, plienky, ortézy"), ("/dieteticke-potraviny/", "Dietetické potraviny", "dojčenská a enterálna výživa"),
+                        ("/upozornenia/sprava/", "Upozornenia e-mailom", "keď sa zmení cena vášho lieku"), ("/asistent/", "Opýtať sa AI", "vlastnými slovami")]),
+]
+
+
+def _in(path, prefixes):
+    return any(path.startswith(x) for x in prefixes)
+
+
 def site_header(path):
-    def nav_link(h, t, short, cls):
-        classes = (cls + (" ai-link" if h == "/asistent/" else "")).strip()
-        label = f'<span class="l">{esc(t)}</span><span class="s">{esc(short)}</span>' if short else esc(t)
-        return f'<a href="{h}"{_cur(h, path)}{f" class=\"{classes}\"" if classes else ""}>{IC["spark"] if h == "/asistent/" else ""}{label}</a>'
-    links = "".join(nav_link(*x) for x in NAV_TOP)
+    lieky_on = path == "/" or _in(path, LIEKY_PREFIX)
+    items = [f'<button type="button" class="mn-item{" on" if lieky_on else ""}" data-open="lieky" aria-haspopup="dialog" aria-controls="lieky">'
+             f'{IC["pill"]}<span class="mn-tx"><b class="mn-t">Lieky</b><span class="mn-s">doplatky a náhrady</span></span></button>']
+    for h, t, sub, ic, pre in MAIN_NAV:
+        cur = ' aria-current="page"' if _in(path, pre) else ""
+        badge = '<span class="mn-new">BETA</span>' if h == "/telo/" else ""
+        items.append(f'<a class="mn-item{" telo" if h == "/telo/" else ""}" href="{h}"{cur}>{IC[ic]}<span class="mn-tx"><b class="mn-t">{esc(t)}{badge}</b>'
+                     f'<span class="mn-s">{esc(sub)}</span></span></a>')
     return f"""<a class="skip" href="#obsah">Preskočiť na obsah</a>
-<header class="site-head">
+<header class="site-head v3">
   <div class="site-head-in">
     <a class="brand-link" href="/" aria-label="doplatkyliekov.sk – úvod">{CAPSULE}<span class="brand-name">doplatky<b>liekov</b>.sk</span></a>
-    <nav class="top-nav" aria-label="Hlavná navigácia">{links}</nav>
+    <nav class="main-nav" aria-label="Hlavná navigácia">{"".join(items)}</nav>
+    <a class="head-search" href="/#q" data-search aria-label="Hľadať liek (skratka Ctrl K alebo /)">{IC["search"]}<span class="hs-t">Hľadať liek…</span><kbd>Ctrl K</kbd></a>
     <a class="head-btn mine" href="/moje-lieky/"{_cur("/moje-lieky/", path)}>{IC["mine"]}<span class="lbl">Moje lieky</span><span data-mine-count hidden></span></a>
-    <a class="head-btn ai-btn" href="/asistent/"{_cur("/asistent/", path)} aria-label="AI asistent" title="AI asistent – opýtajte sa na lieky a doplatky">{IC["spark"]}<span class="lbl">AI asistent</span></a>
-    <button type="button" class="head-btn theme-btn" data-theme-toggle aria-label="Prepnúť svetlý alebo tmavý režim" title="Svetlý / tmavý režim"><span class="to-light">{IC["sun"]}</span><span class="to-dark">{IC["moon"]}</span></button>
     <button type="button" class="head-btn disp" data-open="zobrazenie" aria-haspopup="dialog" aria-controls="zobrazenie" aria-label="Zobrazenie: farebný režim, veľkosť písma, režim pre slabozrakých" title="Zobrazenie: farebný režim, veľkosť písma, režim pre slabozrakých"><span class="aa" aria-hidden="true">Aa</span><span class="lbl">Zobrazenie</span></button>
     <button type="button" class="head-btn menu-btn" data-open="menu" aria-haspopup="dialog" aria-controls="menu">{IC["menu"]}<span class="lbl">Menu</span></button>
   </div>
 </header>"""
+
+
+def lieky_panel(path):
+    cols = ""
+    for g, items in LIEKY_MENU:
+        lis = "".join(f'<li><a href="{h}"{_cur(h, path) if h != "/" else ""}><b>{esc(t)}</b><span>{esc(d)}</span></a></li>' for h, t, d in items)
+        cols += f'<section><h3>{esc(g)}</h3><ul>{lis}</ul></section>'
+    return f"""<div class="sheet lieky-panel" id="lieky" role="dialog" aria-modal="true" aria-labelledby="lieky-h" hidden>
+  <div class="sheet-head"><h2 id="lieky-h">Lieky</h2><button type="button" class="sheet-close" data-close aria-label="Zavrieť">×</button></div>
+  <nav class="lp-cols" aria-label="Lieky a doplatky">{cols}</nav>
+</div>"""
 
 
 def site_panels(path):
@@ -386,7 +426,7 @@ def site_panels(path):
         else:
             groups += f'<section><h3>{esc(g)}</h3><ul>{lis(items)}</ul></section>'
 
-    return f"""<div class="sheet-backdrop" hidden data-close></div>
+    return lieky_panel(path) + f"""<div class="sheet-backdrop" hidden data-close></div>
 <div class="sheet" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-h" hidden>
   <div class="sheet-head"><h2 id="menu-h">Menu</h2><button type="button" class="sheet-close" data-close aria-label="Zavrieť menu">×</button></div>
   <button type="button" class="head-btn menu-display" data-open="zobrazenie"><span class="aa" aria-hidden="true">Aa</span>Zobrazenie: svetlý režim, písmo, pre slabozrakých</button>
@@ -426,14 +466,13 @@ def site_panels(path):
 
 
 def bottom_nav(path):
-    items = [("/", "Hľadať", "search"), ("/moje-lieky/", "Moje lieky", "mine"), ("/asistent/", "Asistent", "spark"),
-             ("/choroby/", "Ochorenia", "heart")]
-    out = []
-    for h, t, ic in items:
-        badge = '<span data-mine-count hidden></span>' if ic == "mine" else ""
-        out.append(f'<a href="{h}"{_cur(h, path)}>{IC[ic]}{badge}<span>{esc(t)}</span></a>')
-    out.append(f'<button type="button" data-open="menu" aria-haspopup="dialog" aria-controls="menu">{IC["menu"]}<span>Menu</span></button>')
-    return f'<nav class="bottom-nav" aria-label="Rýchle odkazy">{"".join(out)}</nav>'
+    lieky_on = path == "/" or _in(path, LIEKY_PREFIX)
+    out = [f'<button type="button" data-open="lieky" aria-haspopup="dialog" aria-controls="lieky"{" class=on" if lieky_on else ""}>{IC["pill"]}<span>Lieky</span></button>']
+    for h, t, sub, ic, pre in MAIN_NAV:
+        cur = ' aria-current="page"' if _in(path, pre) else ""
+        out.append(f'<a href="{h}"{cur}{" class=telo" if h == "/telo/" else ""}>{IC[ic]}<span>{esc(t)}</span></a>')
+    out.append(f'<a href="/moje-lieky/"{_cur("/moje-lieky/", path)}>{IC["mine"]}<span data-mine-count hidden></span><span>Moje lieky</span></a>')
+    return f'<nav class="bottom-nav" aria-label="Hlavná navigácia">{"".join(out)}</nav>'
 
 
 # profily na sociálnych sieťach (17. 11. 2026); po nastavení používateľského mena nahradiť trvalou adresou
@@ -1207,7 +1246,8 @@ def ai_card(p):
 
 def extract_css():
     from build_nemocnice_pages import CSS as NM_CSS
-    return EXTRA_CSS + NM_CSS
+    from build_telo import CSS as TELO_CSS
+    return EXTRA_CSS + NM_CSS + TELO_CSS
 
 
 PLATNOST = ""
@@ -3329,6 +3369,8 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     from build_nemocnice_pages import build_nemocnice_pages
     nem_paths, _ = build_nemocnice_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                                           "urls": urls, "DATA": DATA, "slugify": slugify, "BASE": BASE})
+    from build_telo import build_telo
+    build_telo({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls})
     from build_dp_pages import build_dp_pages
     build_dp_pages({"esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                     "urls": urls, "SITE": SITE, "DATA": DATA, "slugify": slugify, "odb": odb})
