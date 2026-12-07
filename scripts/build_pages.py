@@ -992,11 +992,37 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
 #lek-root .mapa-cat:focus-visible,#lek-root .mapa-chip:focus-visible,#lek-root .mapa-main:focus-visible,#lek-root .mapa-btn:focus-visible,#lek-root .mapa-grip:focus-visible,#lek-root .mapa-loc:focus-visible{outline:3px solid var(--p-ink);outline-offset:2px}
 /* mobil: celá výška obrazovky bez hornej a spodnej lišty, kategórie v jednom posuvnom riadku */
 @media (max-width:899px){
-  #lek-root{height:max(460px,calc(100svh - 215px));scroll-margin-top:120px}
-  #lek-root .mapa-search{box-shadow:0 8px 24px -12px rgba(0,0,0,.5)}
-  #lek-root .mapa-cat{box-shadow:0 4px 14px -8px rgba(0,0,0,.45)}
-  #lek-root .mapa-sheet{border:1px solid var(--p-line);border-bottom:0;height:calc(100% - 64px);border-radius:18px 18px 0 0}
-  #lek-root .mapa-sheet[data-state="peek"]{transform:translateY(calc(100% - 118px))}
+  /* mobil (7. 12. 2026): krátka hlavička, mapa cez celú šírku medzi hornou a spodnou lištou, ovládanie len hore a dole */
+  .crumbs:has(+.mapa-head){display:none}
+  .mapa-head{margin:0 0 12px}
+  .mapa-head .mapa-h1{font-size:clamp(24px,7vw,30px);line-height:1.1;margin:0 0 4px}
+  .mapa-head .mapa-sub{font-size:15.5px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #lek-root{width:auto;margin-left:calc(-1 * max(18px,env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(18px,env(safe-area-inset-right,0px)));border-radius:0;height:max(440px,calc(100svh / var(--z,1) - 168px));scroll-margin-top:80px;border-top:1px solid var(--p-line);border-bottom:1px solid var(--p-line);box-shadow:none}
+  #lek-root .mapa-top{top:10px;left:10px;right:10px;gap:8px}
+  #lek-root .mapa-search{box-shadow:0 8px 24px -12px rgba(0,0,0,.5);padding:3px 3px 3px 14px}
+  #lek-root .mapa-search input{font-size:17px;padding:8px 4px}
+  #lek-root .mapa-loc{width:42px;height:42px;min-height:42px!important}
+  #lek-root .mapa-cats{margin:0 -10px;padding:0 10px 4px;scroll-padding-inline:10px;gap:6px}
+  #lek-root .mapa-cat{box-shadow:0 4px 14px -8px rgba(0,0,0,.45);min-height:40px!important;font-size:15px;padding:3px 12px 3px 3px!important}
+  #lek-root .mapa-cap{width:38px;height:32px}
+  #lek-root .mapa-cap svg{margin-right:12px}
+  #lek-root .mapa-n{font-size:13.5px}
+  #lek-root .mapa-sheet{border:1px solid var(--p-line);border-bottom:0;border-left:0;border-right:0;height:calc(100% - 60px);border-radius:18px 18px 0 0}
+  #lek-root .mapa-sheet[data-state="peek"]{transform:translateY(calc(100% - var(--peek,118px)))}
+  #lek-root .mapa-sheet-head{padding:0 14px 10px}
+  #lek-root .mapa-grip{min-height:22px!important;padding:8px 0 8px!important}
+  #lek-root .mapa-count{font-size:16.5px;margin:0 0 8px}
+  #lek-root .mapa-filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px 2px}
+  #lek-root .mapa-filters::-webkit-scrollbar{display:none}
+  #lek-root .mapa-filters>*{flex:none}
+  #lek-root .mapa-chip{min-height:38px!important;font-size:15px;padding:5px 12px!important;white-space:nowrap}
+  #lek-root .mapa-odb select{min-height:38px;font-size:15px;max-width:70vw}
+  /* prepínač Mapa/Satelit a popis zdroja vpravo nad zbaleným panelom; priblíženie prstami */
+  #lek-root .leaflet-bottom{bottom:calc((var(--peek,118px) + 6px) * var(--z,1))}
+  #lek-root .leaflet-control-zoom{display:none}
+  #lek-root .leaflet-bottom.leaflet-right .mapa-layers{margin:0 10px 6px 0}
+  #lek-root .mapa-layers button{min-height:32px;padding:3px 10px;font-size:13px}
+  #lek-root .leaflet-control-attribution{font-size:10px;max-width:calc(100vw - 20px);text-align:right;line-height:1.35;border-radius:8px 0 0 0;margin:0!important}
 }
 #lek-root .mapa-search{box-sizing:border-box;width:100%;max-width:100%}
 #lek-root .mapa-ctx{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:15px;color:var(--p-ink)}
@@ -1061,13 +1087,16 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
 #lek-root .mc-dl{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:4px 12px;margin:0 0 10px;font-size:14px}
 #lek-root .mc-dl dt{color:var(--p-muted)}
 #lek-root .mc-dl dd{margin:0;color:var(--p-ink);overflow-wrap:anywhere}
+/* zväčšené písmo (zoom na body): mapová plocha musí mať zoom 1, inak Leaflet zle počíta stred, priblíženie a dotyky */
+:root[data-fs="0"]{--z:.9} :root[data-fs="2"]{--z:1.15} :root[data-fs="3"]{--z:1.3} :root[data-fs="4"]{--z:1.5}
+:root[data-contrast="high"]:not([data-fs="3"]):not([data-fs="4"]){--z:1.08}
+#lek-root .mapa-map{zoom:calc(1 / var(--z,1))}
 /* prepínač Mapa / Satelit */
 .mapa-layers{display:flex;padding:3px;border-radius:12px;background:var(--p-bg,#fff);border:1px solid var(--p-line,#ddd);box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
 .mapa-layers button{min-height:36px;padding:4px 12px;border:0;border-radius:9px;background:transparent;color:var(--p-ink,#111);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 .mapa-layers button[aria-pressed="true"]{background:var(--cat,#087a5f);color:#fff}
 :root[data-eff="dark"]:not([data-contrast]) .mapa-layers button[aria-pressed="true"]{color:#04150e;background:#3df5b0}
 .mapa-layers button:focus-visible{outline:3px solid var(--p-ink,#111);outline-offset:1px}
-@media (max-width:899px){#lek-root .leaflet-top.leaflet-right{top:112px}}
 #lek-root .mapa-nh{color:var(--p-muted);font-size:12.5px}
 #lek-root .mapa-start{padding:16px 10px 8px;list-style:none}
 #lek-root .mapa-start .ms-h{margin:0 0 4px;font-size:18px;font-weight:700;color:var(--p-ink)}

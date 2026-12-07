@@ -329,7 +329,7 @@
   }
   var layerCtl = null;
   function layerControl() {
-    var C = L.Control.extend({ options: { position: 'topright' }, onAdd: function () {
+    var C = L.Control.extend({ options: { position: desktop.matches ? 'topright' : 'bottomright' }, onAdd: function () {
       var d = L.DomUtil.create('div', 'mapa-layers'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Podklad mapy');
       [['0', 'Mapa'], ['1', 'Satelit']].forEach(function (o) {
         var b = L.DomUtil.create('button', '', d); b.type = 'button'; b.textContent = o[1]; b.setAttribute('data-sat', o[0]);
@@ -372,11 +372,26 @@
     var t = null;
     map.on('moveend', function () { clearTimeout(t); t = setTimeout(refresh, 80); });
     mapEl.classList.add('ready');
+    /* veľkosť mapy sa môže zmeniť po načítaní písma alebo zmene veľkosti písma; kým s mapou nikto nehýbal, znova ukáž celé Slovensko */
+    var touched = false;
+    map.on('dragstart zoomstart', function (e) { if (!fitting) touched = true; });
+    var fitting = false, lastW = mapEl.clientWidth, lastH = mapEl.clientHeight;
+    if (window.ResizeObserver) new ResizeObserver(function () {
+      var w = mapEl.clientWidth, h = mapEl.clientHeight; if (w === lastW && h === lastH) return; lastW = w; lastH = h;
+      map.invalidateSize({ pan: false });
+      if (!touched) { fitting = true; map.fitBounds(SK, pad()); setTimeout(function () { fitting = false; }, 50); }
+    }).observe(mapEl);
   }
   /* časť mapy zakrytá panelom: na mobile hore vyhľadávanie a dole panel (na počítači je panel vedľa mapy) */
   function pad() {
-    return desktop.matches ? { paddingTopLeft: [30, 30], paddingBottomRight: [70, 30] } : { paddingTopLeft: [10, 120], paddingBottomRight: [10, 140] };
+    if (desktop.matches) return { paddingTopLeft: [30, 30], paddingBottomRight: [70, 30] };
+    var top = root.querySelector('.mapa-top'), t = top ? top.offsetTop + top.offsetHeight + 8 : 120;
+    var z = parseFloat(getComputedStyle(root).getPropertyValue('--z')) || 1;  // mapa má vlastný zoom 1, ovládanie je zväčšené
+    return { paddingTopLeft: [12, t * z], paddingBottomRight: [12, (peekH() + 12) * z] };
   }
+  /* výška zbaleného panelu = výška jeho hlavičky (mení sa s veľkosťou písma a obsahom) */
+  function peekH() { var h = $('lek-sheet-head'); return h ? Math.min(h.offsetHeight + 4, root.clientHeight * 0.5) : 118; }
+  function syncPeek() { root.style.setProperty('--peek', peekH() + 'px'); }
   function focusOn(ll, z) {
     var dx = 0, dy = desktop.matches ? 0 : (sheetState === 'peek' ? 10 : mapEl.clientHeight * 0.24);
     var p = map.project(ll, z).add([-dx, dy]);
@@ -871,7 +886,7 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
     if (!dragging) return;
     dragging = false; sheet.classList.remove('drag');
     if (!moved) { sheet.style.transform = ''; if (!e.target.closest('select, input, label')) { tapped = true; cycle(); setTimeout(function () { tapped = false; }, 400); } return; }
-    var y = curT(), h = sheet.offsetHeight, peek = h - 150, half = h * 0.45;
+    var y = curT(), h = sheet.offsetHeight, peek = h - peekH(), half = h * 0.45;
     var best = [['full', 0], ['half', half], ['peek', peek]].sort(function (a, b) { return Math.abs(a[1] - y) - Math.abs(b[1] - y); })[0][0];
     setSheet(best);
     setTimeout(function () { moved = false; }, 50);
@@ -879,6 +894,8 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
 
   /* ---------- štart ---------- */
   syncCats();
+  syncPeek();
+  if (window.ResizeObserver) new ResizeObserver(syncPeek).observe($('lek-sheet-head'));
   setSheet('peek');
   refresh();
   var start = function () {
