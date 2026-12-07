@@ -949,6 +949,34 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
 #lek-root .mapa-ctx-btn:hover{border-color:var(--cat)}
 #lek-root .mapa-here{display:block;width:100%;margin:2px 0 8px;min-height:40px;border-radius:10px;border:1px dashed var(--cat);background:color-mix(in srgb,var(--cat) 10%,transparent);color:var(--p-ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
 #lek-root .mapa-here[hidden],#lek-root .mapa-ctx[hidden]{display:none}
+#lek-root .mapa-ctx.is-sel{padding:8px 10px;margin:0 0 8px;border-radius:12px;background:color-mix(in srgb,#ffb547 12%,transparent);border:1px solid color-mix(in srgb,#ffb547 45%,transparent)}
+#lek-root .mapa-ctx.is-sel svg{color:#ffb547}
+:root:not([data-eff="dark"]) #lek-root .mapa-ctx.is-sel svg{color:#a84b08}
+/* očíslované miesta: rovnaké číslo v zozname aj na mape */
+#lek-root .mapa-ic.num{background:var(--c);color:#fff;font:700 14px var(--font-mono,monospace)}
+#lek-root .mapa-ic.is-sel{background:#ffb547;color:#1a1000}
+#lek-root .mapa-tag-sel{align-self:start;font:600 11px var(--font-mono,monospace);letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:7px;background:#ffb547;color:#1a1000}
+#lek-root .mapa-item.sel{background:color-mix(in srgb,#ffb547 12%,var(--p-bg));box-shadow:inset 3px 0 0 #ffb547}
+.mapa-num{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c);color:#fff;font:700 13.5px/1 "JetBrains Mono",ui-monospace,monospace;box-shadow:0 0 0 2.5px #fff,0 4px 10px rgba(0,0,0,.45);cursor:pointer;position:relative}
+.mapa-num.open::after{content:"";position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:50%;background:#3df5b0;box-shadow:0 0 0 2px #05070a}
+.mapa-num:hover{transform:scale(1.12)}
+/* vybrané miesto: iná farba (jantárová) a pulzujúci kruh */
+.mapa-pin.sel{transform:scale(1.4);box-shadow:0 0 0 3px #fff,0 0 0 7px #ffb547,0 8px 22px rgba(0,0,0,.5)!important}
+.mapa-pin.sel i{background:#ffb547!important;color:#1a1000!important}
+.mapa-pin.sel::before{content:"";position:absolute;inset:-12px;border-radius:999px;border:2px solid #ffb547;animation:mapaPulse 1.8s ease-out infinite;pointer-events:none}
+.mapa-pin{position:relative;overflow:visible}
+.mapa-pin i{border-radius:999px 0 0 999px}
+.mapa-pin em,.mapa-pin b{border-radius:0 999px 999px 0}
+@keyframes mapaPulse{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.mapa-pin.sel::before{animation:none}}
+:root[data-motion="off"] .mapa-pin.sel::before{animation:none}
+/* prepínač Mapa / Satelit */
+.mapa-layers{display:flex;padding:3px;border-radius:12px;background:var(--p-bg,#fff);border:1px solid var(--p-line,#ddd);box-shadow:0 6px 18px -8px rgba(0,0,0,.5)}
+.mapa-layers button{min-height:36px;padding:4px 12px;border:0;border-radius:9px;background:transparent;color:var(--p-ink,#111);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+.mapa-layers button[aria-pressed="true"]{background:var(--cat,#087a5f);color:#fff}
+:root[data-eff="dark"]:not([data-contrast]) .mapa-layers button[aria-pressed="true"]{color:#04150e;background:#3df5b0}
+.mapa-layers button:focus-visible{outline:3px solid var(--p-ink,#111);outline-offset:1px}
+@media (max-width:899px){#lek-root .leaflet-top.leaflet-right{top:112px}}
 #lek-root .mapa-nh{color:var(--p-muted);font-size:12.5px}
 #lek-root .mapa-start{padding:16px 10px 8px;list-style:none}
 #lek-root .mapa-start .ms-h{margin:0 0 4px;font-size:18px;font-weight:700;color:var(--p-ink)}
@@ -2829,7 +2857,7 @@ def build():
     <h2 id="ceny">Skutočné doplatky v lekárňach</h2>
     <p>Pri čítaní bločku v prehľade ochranného limitu môžete zaškrtnúť, že chcete <strong>anonymne prispieť</strong> zaplatenými sumami. Vtedy na náš server (Cloudflare KV) odošleme len kód lieku, sumu zaplatenú za jedno balenie, obec a názov lekárne a mesiac nákupu. Neukladáme vašu IP adresu, fotku, dátum nákupu ani nič, čo by vás identifikovalo. Súhrn (najnižšia a bežná suma, obce) sa zobrazuje na stránkach liekov. Príspevok je dobrovoľný; bez zaškrtnutia sa nič neodošle. Údaje uchovávame najviac 300 posledných záznamov pre každý liek a zobrazujeme posledné 3 mesiace. Právny základ: oprávnený záujem informovať verejnosť o cenách; ide o anonymné údaje.</p>
     <h2 id="lekarne">Lekárne v okolí</h2>
-    <p>Ak na stránke Lekárne v okolí použijete tlačidlo „Lekárne pri mne“, prehliadač po vašom povolení zistí polohu a vzdialenosti vypočíta priamo vo vašom zariadení; polohu nikam neposielame ani neukladáme. Mapa sa zobrazí až po kliknutí na „Zobraziť na mape“; vtedy sa mapové podklady načítajú zo serverov služby OpenFreeMap (ak prehliadač nepodporuje WebGL, zo serverov OpenStreetMap Foundation v Spojenom kráľovstve), ktoré pritom vidia vašu IP adresu.</p>
+    <p>Ak na stránke Lekárne v okolí použijete tlačidlo „Lekárne pri mne“, prehliadač po vašom povolení zistí polohu a vzdialenosti vypočíta priamo vo vašom zariadení; polohu nikam neposielame ani neukladáme. Mapa sa zobrazí až po kliknutí na „Zobraziť na mape“; vtedy sa mapové podklady načítajú zo serverov služby OpenFreeMap (ak prehliadač nepodporuje WebGL, zo serverov OpenStreetMap Foundation v Spojenom kráľovstve) a pri zapnutej satelitnej mape zo serverov Freemap.sk (ortofotomozaika GKÚ a NLC). Tieto servery pritom vidia vašu IP adresu.</p>
     <h2 id="prepojenie">Prepojenie zariadení</h2>
     <p>Ak zapnete prepojenie zariadení v Mojich liekoch, vaše údaje uložené v prehliadači (zoznamy liekov, členovia rodiny, karta pre núdzu, pripomienky a prehľad doplatkov) sa <strong>zašifrujú priamo vo vašom zariadení</strong> (AES-256-GCM) a na náš server (Cloudflare KV) sa uloží len zašifrovaný obsah. Kľúč na rozšifrovanie je iba v QR kóde a odkaze, ktorý zobrazí vaše zariadenie; na server sa neposiela, preto údaje nevieme prečítať ani my. Kto má odkaz alebo QR kód, vidí vaše údaje, preto ho zdieľajte len so svojimi zariadeniami alebo blízkymi. Zašifrované údaje sa automaticky vymažú, ak sa 13 mesiacov nepoužijú. Prepojenie zrušíte tlačidlom Zrušiť prepojenie.</p>
     <h2>Moje lieky</h2>
@@ -3462,7 +3490,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     <div class="mapa-sheet" id="lek-sheet" data-state="peek">
       <div class="mapa-sheet-head" id="lek-sheet-head">
         <button type="button" class="mapa-grip" id="lek-grip" aria-label="Rozbaliť zoznam" aria-expanded="false" aria-controls="lek-list"><span></span></button>
-        <div class="mapa-ctx" id="lek-ctx" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span>Okolie: <b id="lek-ctx-n"></b></span><button type="button" id="lek-ctx-x" class="mapa-ctx-btn">Zmeniť miesto</button></div>
+        <div class="mapa-ctx" id="lek-ctx" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span><span id="lek-ctx-l">Okolie:</span> <b id="lek-ctx-n"></b></span><button type="button" id="lek-ctx-x" class="mapa-ctx-btn">Zmeniť miesto</button></div>
         <p id="lek-msg" class="mapa-count" aria-live="polite">Načítavam miesta…</p>
         <button type="button" class="mapa-here" id="lek-here" hidden>Hľadať v tejto časti mapy</button>
         <div class="mapa-filters">

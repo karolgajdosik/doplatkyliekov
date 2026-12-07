@@ -190,7 +190,7 @@ await check('Lekárne a pobočky v okolí – hľadanie obce', async () => {
     await page.waitForFunction(() => /poisťov/.test(document.querySelector('#lek-msg')?.textContent || ''), null, { timeout: 15000 });
     out += ', ' + (await page.locator('#lek-list .mapa-item').count()) + ' pobočiek';
   }
-  const pins = await page.locator('.mapa-pin, .mapa-cl').count();
+  const pins = await page.locator('.mapa-pin, .mapa-cl, .mapa-num').count();
   assert(pins > 0, 'na mape nie sú značky');
   return out + `, ${pins} značiek`;
 });

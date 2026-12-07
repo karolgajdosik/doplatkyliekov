@@ -248,7 +248,19 @@
       highway_motorway_inner: '#4a5563', highway_motorway_casing: '#5a6574', highway_motorway_subtle: '#3a4655',
       boundary_country_z5: '#56627a', boundary_state: '#3a4655', building: '#121820'
     } : null;
+    if (satMode) {
+      ls.forEach(function (l) {
+        try {
+          if (l.type !== 'symbol') gm.setLayoutProperty(l.id, 'visibility', 'none');
+          else {
+            if (/^(place_|label_(other|village|town|state|city|country))/.test(l.id) && l.layout && l.layout['text-field'])
+              gm.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:sk'], ['get', 'name:latin'], ['get', 'name']]);
+            gm.setPaintProperty(l.id, 'text-color', '#ffffff'); gm.setPaintProperty(l.id, 'text-halo-color', 'rgba(0,0,0,.85)'); gm.setPaintProperty(l.id, 'text-halo-width', 1.6); }
+        } catch (e) { /* vrstva bez textu */ }
+      });
+    }
     ls.forEach(function (l) {
+      if (satMode) return;
       try {
         if (l.type === 'symbol' && /^(place_|label_(other|village|town|state|city|country))/.test(l.id) && l.layout && l.layout['text-field'])
           gm.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:sk'], ['get', 'name:latin'], ['get', 'name']]);
@@ -268,11 +280,46 @@
       } catch (e) {}
     });
   }
+  /* satelitná mapa: ortofotomozaika SR (© GKÚ, NLC; dlaždice Freemap.sk); popisy obcí a ciest ostanú z vektorovej mapy */
+  var satMode = false, satLayer = null, glLayer = null, osmLayer = null;
+  try { satMode = localStorage.getItem('mapa.sat') === '1'; } catch (e) { /* bez úložiska */ }
+  function setSat(on) {
+    satMode = on;
+    try { localStorage.setItem('mapa.sat', on ? '1' : '0'); } catch (e) { /* bez úložiska */ }
+    if (!map) return;
+    if (on) {
+      if (!satLayer) satLayer = L.tileLayer('https://ofmozaika.tiles.freemap.sk/{z}/{x}/{y}.jpg', { pane: 'satPane', maxZoom: 20, maxNativeZoom: 19, minZoom: 7,
+        attribution: 'Ortofoto © <a href="https://www.geoportal.sk/">GKÚ</a>, NLC · <a href="https://www.freemap.sk/">Freemap.sk</a>' });
+      satLayer.addTo(map);
+      if (osmLayer) map.removeLayer(osmLayer);
+    } else {
+      if (satLayer) map.removeLayer(satLayer);
+      if (osmLayer && !map.hasLayer(osmLayer)) osmLayer.addTo(map);
+    }
+    mapEl.classList.toggle('sat', on);
+    var gm = glLayer && glLayer.getMaplibreMap && glLayer.getMaplibreMap();
+    if (gm) { try { if (on) tune(gm); else gm.setStyle(STYLE[eff()]); } catch (e) { /* štýl sa ešte načítava */ } }
+    if (layerCtl) layerCtl.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', (b.getAttribute('data-sat') === '1') === on ? 'true' : 'false'); });
+  }
+  var layerCtl = null;
+  function layerControl() {
+    var C = L.Control.extend({ options: { position: 'topright' }, onAdd: function () {
+      var d = L.DomUtil.create('div', 'mapa-layers'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', 'Podklad mapy');
+      [['0', 'Mapa'], ['1', 'Satelit']].forEach(function (o) {
+        var b = L.DomUtil.create('button', '', d); b.type = 'button'; b.textContent = o[1]; b.setAttribute('data-sat', o[0]);
+        b.setAttribute('aria-pressed', (o[0] === '1') === satMode ? 'true' : 'false');
+        L.DomEvent.on(b, 'click', function () { setSat(o[0] === '1'); });
+      });
+      L.DomEvent.disableClickPropagation(d);
+      layerCtl = d; return d;
+    } });
+    new C().addTo(map);
+  }
   function baseLayer() {
     var osm = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
     if (window.maplibregl && L.maplibreGL) {
       try {
-        var b = L.maplibreGL({ style: STYLE[eff()], attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> ' + osm }).addTo(map);
+        var b = glLayer = L.maplibreGL({ style: STYLE[eff()], attribution: '<a href="https://openfreemap.org">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/">OpenMapTiles</a> ' + osm }).addTo(map);
         mapEl.classList.add('vec');
         var gm = b.getMaplibreMap && b.getMaplibreMap();
         if (gm) { gm.on('style.load', function () { tune(gm); }); if (gm.isStyleLoaded && gm.isStyleLoaded()) tune(gm); }
@@ -284,13 +331,16 @@
         return;
       } catch (e) { mapEl.classList.remove('vec'); }
     }
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm }).addTo(map);
+    osmLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm }).addTo(map);
   }
   function initMap() {
     map = L.map(mapEl, { zoomControl: false, attributionControl: true, zoomSnap: 0.5, wheelPxPerZoomLevel: 120, tap: true });
     map.attributionControl.setPrefix(false);
     map.fitBounds(SK, pad());
-    baseLayer();  // až po nastavení pohľadu, inak Leaflet odloží onAdd a mapa MapLibre ešte neexistuje
+    map.createPane('satPane').style.zIndex = 150;
+    baseLayer();
+    layerControl();
+    if (satMode) setSat(true);  // až po nastavení pohľadu, inak Leaflet odloží onAdd a mapa MapLibre ešte neexistuje
     L.control.zoom({ position: 'bottomright', zoomInTitle: 'Priblížiť', zoomOutTitle: 'Oddialiť' }).addTo(map);
     layer = L.layerGroup().addTo(map);
     var t = null;
@@ -323,8 +373,10 @@
     {
       // hladné zoskupovanie: stredy skupín sú od seba aspoň R px, takže sa značky (44 × 26 px) neprekrývajú
       var R = z >= 18 ? 0 : 54, hash = {}, groups = [], selX = null;
+      var ranked = [];
       vis.forEach(function (x) {
         if (x.id === selected) { selX = x; return; }  // vybrané miesto vždy samostatne
+        if (rank[x.id]) { ranked.push(x); return; }   // očíslované miesta zo zoznamu vždy samostatne
         var p = map.project([x[0], x[1]], z), hit = null;
         var cx = R ? Math.floor(p.x / R) : 0, cy = R ? Math.floor(p.y / R) : 0;
         if (R) {
@@ -358,6 +410,13 @@
         });
         layer.addLayer(m);
       });
+      ranked.forEach(function (x) {
+        var n = rank[x.id], st = status(x[5]);
+        var mk = L.marker([x[0], x[1]], { title: n + '. ' + x[2], zIndexOffset: 500 - n, riseOnHover: true,
+          icon: L.divIcon({ className: 'mapa-pin-wrap', html: '<span class="mapa-num' + (st && st.open ? ' open' : '') + '" style="--c:' + TYP[x.t].color + '">' + n + '</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) });
+        mk.on('click', function () { select(x, true); });
+        layer.addLayer(mk);
+      });
       if (selX) {
         var ms = L.marker([selX[0], selX[1]], { icon: pinIcon(selX, true), title: selX[2], zIndexOffset: 1000 });
         ms.on('click', function () { select(selX, true); });
@@ -373,9 +432,18 @@
   /* ---------- zoznam ---------- */
   /* miesto, okolo ktorého sa zoznam radí (mesto, poloha, hľadaná obec); drží sa pri posune mapy aj zmene kategórie */
   var place = null, ctxBox = $('lek-ctx'), ctxName = $('lek-ctx-n'), hereBtn = $('lek-here'), NEAR_KM = 10;
+  var rank = {}, ctxLab = $('lek-ctx-l'), ctxBtn = $('lek-ctx-x');
+  function showCtx() {
+    if (!place) { ctxBox.hidden = true; return; }
+    ctxBox.hidden = false;
+    ctxLab.textContent = place.sel ? 'Najbližšie k:' : 'Okolie:';
+    ctxName.textContent = place.n;
+    ctxBtn.textContent = place.sel && place.prev ? 'Späť: ' + place.prev.n : 'Zmeniť miesto';
+    ctxBox.classList.toggle('is-sel', !!place.sel);
+  }
   function setPlace(n, ll, z, bb, noMove) {
     place = { n: n, ll: ll };
-    ctxName.textContent = n; ctxBox.hidden = false; hereBtn.hidden = true; selected = null;
+    showCtx(); hereBtn.hidden = true; selected = null;
     if (!desktop.matches) setSheet('half');
     if (map && !noMove) {
       if (bb) {
@@ -387,11 +455,14 @@
     refresh();
   }
   function clearPlace() {
-    place = null; here = null; selected = null; ctxBox.hidden = true; hereBtn.hidden = true; q.value = '';
+    place = null; here = null; selected = null; rank = {}; ctxBox.hidden = true; hereBtn.hidden = true; q.value = '';
     if (map) map.fitBounds(SK, pad());
     refresh();
   }
-  $('lek-ctx-x').addEventListener('click', clearPlace);
+  ctxBtn.addEventListener('click', function () {
+    if (place && place.sel && place.prev) { var p0 = place.prev; selected = null; place = p0; showCtx(); if (map) focusOn(p0.ll, 13); refresh(); }
+    else clearPlace();
+  });
   hereBtn.addEventListener('click', function () {
     var c = map.getCenter();
     setPlace('vybraná časť mapy', [c.lat, c.lng], null, null, true);
@@ -399,8 +470,9 @@
   function refresh() {
     load().then(function (all) {
       var items = filtered(all);
-      draw(items);
       if (place) return refreshNear(items);
+      rank = {};
+      draw(items);
       var inView = map ? items.filter(function (x) { return map.getBounds().contains([x[0], x[1]]); }) : items;
       var ref = here && map && map.getBounds().contains(here) ? here : map ? [map.getCenter().lat, map.getCenter().lng] : [48.7, 19.5];
       inView.forEach(function (x) { x.d = dist(ref, x); });
@@ -449,21 +521,26 @@
     return T.forms;
   }
   function refreshNear(items) {
-    var ref = place.ll;
-    items.forEach(function (x) { x.d = dist(ref, x); });
+    var ref = place.ll, R = place.sel ? 2 : NEAR_KM;
+    items.forEach(function (x) { x.d = x.id === selected ? -1 : dist(ref, x); });
     var sorted = items.slice().sort(function (a, b) { return a.d - b.d; });
-    var n = 0; while (n < sorted.length && sorted[n].d <= NEAR_KM) n++;
-    var F = typForms();
+    var n = 0; while (n < sorted.length && sorted[n].d <= R) n++;
+    if (place.sel && sorted.length && sorted[0].id === selected) n--;
+    var F = typForms(), top = sorted.slice(0, 40);
+    rank = {}; var k = 0;
+    top.forEach(function (x) { if (x.id !== selected && k < 20) rank[x.id] = ++k; });
+    draw(items);
     if (!sorted.length) say(openOnly ? 'Teraz nie je otvorené nič z tejto kategórie.' : 'V tejto kategórii nič nie je.');
-    else if (n) say(n + ' ' + plural(n, F) + (openOnly ? ' otvorených' : '') + ' do ' + NEAR_KM + ' km');
-    else say('Do ' + NEAR_KM + ' km nič – najbližšie ' + F[2] + ':');
+    else if (place.sel) say(n > 0 ? n + ' ' + plural(n, F) + ' do 2 km od vybranej' : 'Do 2 km nič ďalšie – najbližšie ' + F[2] + ':');
+    else if (n) say(n + ' ' + plural(n, F) + (openOnly ? ' otvorených' : '') + ' do ' + R + ' km');
+    else say('Do ' + R + ' km nič – najbližšie ' + F[2] + ':');
     // mapu niekto posunul ďaleko od miesta → ponúknuť hľadanie v novej časti mapy
     if (map) {
       var c = map.getCenter(), bnd = map.getBounds(), cl = [c.lat, c.lng];
       var viewR = dist(cl, [bnd.getNorth(), bnd.getEast()]);
       hereBtn.hidden = dist(cl, ref) < Math.max(3, viewR * 0.6);
     }
-    renderList(sorted.slice(0, 40), false);
+    renderList(top, false);
   }
   function renderList(items, noDist) {
     listEl.replaceChildren();
@@ -477,7 +554,10 @@
       var li = el('li', 'mapa-item' + (selected === x.id ? ' sel' : ''));
       li.id = 'pl-' + x.id; li.style.setProperty('--c', TYP[x.t].color);
       var main = el('button', 'mapa-main'); main.type = 'button';
-      var ic = el('span', 'mapa-ic'); ic.innerHTML = svg(x.t, 18);
+      var ic = el('span', 'mapa-ic');
+      if (x.id === selected && place && place.sel) { ic.classList.add('is-sel'); ic.innerHTML = svg(x.t, 18); }
+      else if (rank[x.id]) { ic.classList.add('num'); ic.textContent = rank[x.id]; }
+      else ic.innerHTML = svg(x.t, 18);
       var body = el('span', 'mapa-body');
       body.append(el('span', 'mapa-name', listName(x)));
       var noHours = false;
@@ -504,7 +584,8 @@
       if (noHours) adr.append(el('span', 'mapa-nh', ' · hodiny neuvedené'));
       body.append(adr);
       main.append(ic, body);
-      if (!noDist && x.d != null) main.append(el('span', 'mapa-dist', km(x.d)));
+      if (x.id === selected && place && place.sel) main.append(el('span', 'mapa-tag-sel', 'Vybraná'));
+      else if (!noDist && x.d != null && x.d >= 0) main.append(el('span', 'mapa-dist', km(x.d)));
       main.addEventListener('click', function () { select(x, false); });
       li.append(main);
       var acts = el('div', 'mapa-acts');
@@ -527,10 +608,13 @@
   function lekariOdb(x) { var d = lekari && lekari._d; return d && x.odb >= 0 ? d.o[x.odb] : ''; }
   function select(x, fromMap) {
     selected = x.id;
+    var prev = place ? (place.sel ? place.prev : place) : null;
+    place = { n: listName(x), ll: [x[0], x[1]], sel: true, prev: prev };
+    showCtx(); hereBtn.hidden = true;
     if (!desktop.matches && sheetState === 'peek') setSheet('half');
-    if (!fromMap && map) {
-      focusOn([x[0], x[1]], Math.max(map.getZoom(), 16));
-    } else refresh();
+    listEl.scrollTop = 0;
+    if (!fromMap && map) focusOn([x[0], x[1]], Math.max(map.getZoom(), 15));
+    refresh();
     setTimeout(function () {
       var li = $('pl-' + x.id);
       if (li) { li.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); var b = li.querySelector('.mapa-main'); if (b && fromMap) b.focus({ preventScroll: true }); }
