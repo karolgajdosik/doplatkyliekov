@@ -6,7 +6,7 @@ kraj, (amb_id, _) = "zsk", b.KRAJE["zsk"]
 ok, h = b.okresy_url(f"{b.H}/{kraj}/zdravotnictvo/ambulantne-zdravotnicke-zariadenia.html?page_id={amb_id}")
 mn = b.menu(h, kraj)
 print("MENU", list(mn))
-u = next((v for k, v in mn.items() if "lekaren" in k and "pohotov" not in k), None)
+u = next((v for k, v in mn.items() if k.startswith("lekarne-a-vydajne")), None)
 print("URL", u)
 if u:
     ok2, h2 = b.okresy_url(u)
