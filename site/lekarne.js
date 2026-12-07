@@ -37,7 +37,8 @@
   if (!TYP[typ]) typ = 'lekarne';
   var openOnly = false, ins = '', here = null, selected = null, map = null, layer = null, meMarker = null;
   var cache = {}, miesta = null, lek = null, places = null, lekari = null, odb = '', duty = /[?&]sluzba=1/.test(location.search);
-  var dutyBtn = $('lek-duty');
+  var dutyBtn = $('lek-duty'), zzsBtn = $('lek-zzs'), zzsOn = /[?&]zzs=1/.test(location.search);
+  var ZZS_T = { 'AŠP': 'Ambulancia špecializovanej prepravy', 'RLP': 'Rýchla lekárska pomoc', 'RLP/MIJ': 'Rýchla lekárska pomoc / mobilná intenzívna jednotka', 'RV': 'Rýchla lekárska pomoc (stretávací režim)', 'RLZP': 'Rýchla lekárska a zdravotná pomoc', 'RZP': 'Rýchla zdravotná pomoc', 'RZP „S“': 'Rýchla zdravotná pomoc „S“', 'VZZS': 'Letecká záchranná služba' };
   var today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -60,15 +61,19 @@
   function getSluzba() {
     return sluzba || (sluzba = fetch('/sluzba.json').then(function (r) { return r.json(); }).then(function (j) {
       sluzbaRaw = j;
-      var out = { p: [], n: [], lp: [] };
+      var out = { p: [], n: [], lp: [], z: [] };
       j.n.forEach(function (r) {
-        var a = splitAddr(r[3]), x = [r[0], r[1], r[2], a[0], a[1], '', '', 'nem', evuc(r[6], r[7])];
+        var a = splitAddr(r[3]), x = [r[0], r[1], r[2], a[0], a[1], '', '', 'nem', r[7] ? evuc(r[6], r[7]) : ''];
         x.kind = cap(r[4]); x.odd = r[5]; if (r[8]) x.page = r[8]; out.n.push(x);
       });
       (j.lr[today] || []).forEach(function (e) {
         var m = j.lm[e[0]]; if (!m) return;
         var a = splitAddr(m[3]), x = [m[0], m[1], m[2], a[0], a[1], '', '', 'lp', evuc(m[4], e[0])];
         x.cas = e[1]; out.lp.push(x);
+      });
+      (j.z || []).forEach(function (r) {
+        var x = [r[0], r[1], r[2], r[3], '', '', '', 'zzs', ''];
+        x.kind = ZZS_T[r[4]] || 'Stanica záchrannej služby'; x.cas = r[5]; x.zzs = 1; out.z.push(x);
       });
       j.p.forEach(function (r) {
         var a = splitAddr(r[3]), x = [r[0], r[1], r[2], a[0], a[1], '', '', 'aps', evuc(r[6], r[7])];
@@ -105,6 +110,9 @@
   }
   function load(t) {
     t = t || typ;
+    if (t === 'nemocnice' && zzsOn) {
+      return cache.zzs || (cache.zzs = getSluzba().then(function (d) { d.z.forEach(function (x, i) { x.id = 'zz' + i; x.t = 'nemocnice'; }); return d.z; }));
+    }
     if (t === 'lekarne' && duty) {
       return cache.duty || (cache.duty = getSluzba().then(function (d) { d.lp.forEach(function (x, i) { x.id = 'lp' + i; x.t = 'lekarne'; }); return d.lp; }));
     }
@@ -187,6 +195,7 @@
     if (odbSel) odbSel.parentNode.hidden = typ !== 'lekari';
     openBtn.hidden = !!TYP[typ].src;
     if (dutyBtn) { dutyBtn.hidden = typ !== 'lekarne'; dutyBtn.setAttribute('aria-pressed', duty && typ === 'lekarne' ? 'true' : 'false'); }
+    if (zzsBtn) { zzsBtn.hidden = typ !== 'nemocnice'; zzsBtn.setAttribute('aria-pressed', zzsOn && typ === 'nemocnice' ? 'true' : 'false'); }
     root.style.setProperty('--cat', TYP[typ].color);
     var on = root.querySelector('[data-typ="' + typ + '"]'), row = on && on.parentNode;
     if (row && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 12);
@@ -211,6 +220,9 @@
   if (dutyBtn) dutyBtn.addEventListener('click', function () {
     duty = !duty; selected = null; if (duty) { openOnly = false; openBtn.setAttribute('aria-pressed', 'false'); }
     syncCats(); refresh();
+  });
+  if (zzsBtn) zzsBtn.addEventListener('click', function () {
+    zzsOn = !zzsOn; selected = null; syncCats(); refresh();
   });
   openBtn.addEventListener('click', function () {
     openOnly = !openOnly; openBtn.setAttribute('aria-pressed', openOnly ? 'true' : 'false'); refresh();
@@ -492,6 +504,7 @@
       inView.forEach(function (x) { x.d = dist(ref, x); });
       inView.sort(function (a, b) { return a.d - b.d; });
       var n = inView.length, T = TYP[typ];
+      if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', 'stanice záchrannej služby', 'staníc záchrannej služby'], none: 'žiadna stanica záchrannej služby' };
       if (typ === 'lekarne' && duty) T = { forms: ['lekáreň s pohotovostnou službou dnes', 'lekárne s pohotovostnou službou dnes', 'lekární s pohotovostnou službou dnes'], none: 'žiadna lekáreň s pohotovostnou službou dnes (Košický kraj rozpis nezverejňuje)' };
       var whole = !map || map.getZoom() < 8.5;
       say(n ? (whole ? n + ' ' + plural(n, T.forms) + (openOnly ? ', ktoré sú teraz otvorené' : '') + ' na Slovensku'
@@ -531,6 +544,7 @@
   }
   function typForms() {
     var T = TYP[typ];
+if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', 'stanice záchrannej služby', 'staníc záchrannej služby'], none: 'žiadna stanica záchrannej služby' };
     if (typ === 'lekarne' && duty) T = { forms: ['lekáreň s pohotovostnou službou dnes', 'lekárne s pohotovostnou službou dnes', 'lekární s pohotovostnou službou dnes'] };
     return T.forms;
   }
@@ -587,6 +601,7 @@
         meta.append(el('span', 'mapa-st on', 'Dnes ' + (/^0:00 - 24:00/.test(x.cas) ? 'nonstop' : x.cas.replace(/ - /g, '–'))));
       } else if (x.t === 'nemocnice') {
         meta.append(el('span', 'mapa-kind', x.kind));
+        if (x.zzs && x.cas) meta.append(el('span', 'mapa-st na', x.cas));
       } else if (x.t === 'pohotovost') {
         meta.append(el('span', 'mapa-kind', x.kind));
         meta.append(el('span', 'mapa-st na', x.cas ? 'Ordinačný čas ' + x.cas.replace(/ - /g, '–') : 'Čas neuvedený'));
@@ -665,7 +680,7 @@
   }
   function detailCard(x) {
     var c = el('div', 'mc'), top = aerial(x[0], x[1]);
-    top.append(el('span', 'mc-kind', x[7] === 'lp' ? 'Pohotovostná lekáreň' : (LABEL[x[7]] && x.t !== 'lekarne' ? LABEL[x[7]] : KIND[x.t] || '')));
+    top.append(el('span', 'mc-kind', x.zzs ? 'Záchranná služba' : x[7] === 'lp' ? 'Pohotovostná lekáreň' : (LABEL[x[7]] && x.t !== 'lekarne' ? LABEL[x[7]] : KIND[x.t] || '')));
     if (place && place.prev && x.d >= 0) top.append(el('span', 'mc-dist', km(x.d)));
     c.append(top);
     var b = el('div', 'mc-body');
@@ -677,10 +692,15 @@
       if (x.abs && x.abs[1] >= today) b.append(el('p', 'mc-st off', x.abs[0] <= today ? 'Neprítomnosť do ' + skd(x.abs[1]) : 'Neprítomnosť ' + skd(x.abs[0]) + '–' + skd(x.abs[1])));
     } else if (x.kind) b.append(el('p', 'mc-sub', x.kind));
     if (x[7] === 'lp') b.append(el('p', 'mc-st on', 'Dnes pohotovosť ' + (/^0:00 - 24:00/.test(x.cas) ? 'nonstop' : x.cas.replace(/ - /g, '–'))));
+    else if (x.zzs) b.append(el('p', 'mc-st na', 'Prevádzka ' + x.cas));
     else if (x.cas) b.append(el('p', 'mc-st na', 'Ordinačný čas ' + x.cas.replace(/ - /g, '–')));
     else if (s) b.append(el('p', 'mc-st ' + (s.open ? 'on' : 'off'), s.text));
     var adr = [x[3], x[4]].filter(Boolean).join(', ');
     if (adr) b.append(el('p', 'mc-adr', adr));
+    if (x.zzs) {
+      b.append(el('p', 'mc-note', 'Sídlo stanice podľa vyhlášky MZ SR č. 116/2025 Z. z. – poloha obce alebo jej časti, nie presná adresa. Stanica neprijíma pacientov: pri ohrození života volajte 155 alebo 112.'));
+      c.append(b); return c;
+    }
     var acts = el('div', 'mc-acts');
     var nav = el('a', 'mapa-btn pri', 'Navigovať'); nav.href = 'https://www.google.com/maps/dir/?api=1&destination=' + x[0] + ',' + x[1]; nav.target = '_blank'; nav.rel = 'noopener';
     acts.append(nav);

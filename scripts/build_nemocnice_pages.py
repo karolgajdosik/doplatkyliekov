@@ -208,6 +208,98 @@ ODD_GROUPS = [
 ]
 
 
+# --- doplnkové údaje (data/nemocnice_extra.json, build_nemocnice_extra.py) ---
+EXTRA_ROWS = []   # nemocnice mimo e-VÚC pre mapu (sluzba.json „n“)
+ZZS_ROWS = []     # stanice ZZS pre mapu (sluzba.json „z“)
+ROM = {1: "I.", 2: "II.", 3: "III.", 4: "IV.", 5: "V."}
+KEY_PROG = [("urg", "Urgentný príjem", r"urgentnej medic"), ("por", "Pôrodnica", r"^Pôrodnícky"), ("tra", "Úrazová chirurgia", r"Traumatolog"),
+            ("srd", "Srdce a cievy", r"kardiol|kardiochir|arytmol|cievnej chir|vaskulárnych"), ("neu", "Neurológia a mozgové príhody", r"Neurolog|cievnych mozgových"),
+            ("onk", "Onkológia", r"onkolog"), ("det", "Deti", r"pediatr|neonatol|detsk")]
+ZZS_TYP = {"AŠP": "ambulancia špecializovanej prepravy", "RLP": "rýchla lekárska pomoc", "RLP/MIJ": "rýchla lekárska pomoc / mobilná intenzívna jednotka",
+           "RV": "rýchla lekárska pomoc v stretávacom režime", "RLZP": "rýchla lekárska a zdravotná pomoc", "RZP": "rýchla zdravotná pomoc",
+           "RZP „S“": "rýchla zdravotná pomoc „S“", "VZZS": "letecká záchranná služba"}
+
+
+def _dist(a, b):
+    dy = (a[0] - b[0]) * 111.32
+    dx = (a[1] - b[1]) * 111.32 * math.cos(math.radians(a[0]))
+    return math.hypot(dx, dy)
+
+
+def km_txt(d):
+    return f"{round(d * 1000 / 10) * 10} m" if d < 1 else f"{d:.1f} km".replace(".", ",")
+
+
+def tok_match(a, b, thr=0.75):
+    ta, tb = norm_tokens(a), norm_tokens(b)
+    return bool(ta and tb) and len(ta & tb) / min(len(ta), len(tb)) >= thr and len(ta & tb) >= min(2, len(ta), len(tb))
+
+
+def kraj_from_psc(addr, pt, H):
+    m = re.search(r"\b(\d{3})\s?(\d{2})\b", addr or "")
+    if m:
+        p = m.group(1)
+        if p.startswith("04") or p.startswith("07") or p in ("052", "053", "055", "056"):
+            return "KE"
+    if H:
+        return min(H, key=lambda h: _dist(pt, (h["lat"], h["lon"])))["kraj"]
+    return ""
+
+
+def prog_html(pr, esc):
+    if not pr or not pr.get("prog"):
+        return ""
+    keys = []
+    for k, lab, rx in KEY_PROG:
+        hit = [p for p in pr["prog"] if re.search(rx, p[0], re.I)]
+        if hit:
+            mx = max(p[1] for p in hit)
+            keys.append(f'<div class="nm-key {k}"><b>{esc(lab)}</b><span>program {ROM.get(mx, "")} úrovne</span></div>')
+    chips = "".join(f'<li class="l{p[1]}"><span>{esc(p[0])}</span><em>{ROM.get(p[1], "")}</em></li>' for p in pr["prog"])
+    lvl = f'<p class="nm-lvlbig"><span>Úroveň nemocnice</span><b>{ROM.get(pr.get("uroven"), "–")}</b></p>' if pr.get("uroven") else ""
+    return f"""<section class="card nm-prog">
+    <h2>Čo nemocnica smie robiť</h2>
+    <div class="nm-proghead">{lvl}<p>Ministerstvo zdravotníctva v rozhodnutí o zaradení do siete určuje <strong>medicínske programy</strong> – druhy liečby, ktoré nemocnica poskytuje, a ich úroveň (I. = základná, vyššia = zložitejšie výkony).</p></div>
+    {f'<div class="nm-keys">{"".join(keys)}</div>' if keys else ""}
+    <details class="nm-progall"><summary>Všetky programy ({len(pr["prog"])})</summary><ul class="nm-progs">{chips}</ul></details>
+    <p class="hint">Zdroj: rozhodnutie MZ SR o zaradení do siete nemocníc (programy schválené rozhodnutím; nemocnica musí poskytovať aj nižšie úrovne programu). Pri urgentnom príjme ide o program urgentnej medicíny.</p>
+  </section>"""
+
+
+def spok_html(sp, rok, src, esc):
+    if not sp:
+        return ""
+    lab = {1: ("najlepšia", "s1"), 2: ("priemerná", "s2"), 3: ("najhoršia", "s3")}[sp[2]]
+    dots = "".join(f'<i class="{"on " if i == sp[2] else ""}s{i}"></i>' for i in (1, 2, 3))
+    return f"""<section class="card nm-spok">
+    <h2>Spokojnosť pacientov</h2>
+    <div class="nm-spokrow"><div class="nm-spokdots" aria-hidden="true">{dots}</div><p>V prieskume VšZP za rok {rok} vyšla spokojnosť hospitalizovaných pacientov <strong class="{lab[1]}">{lab[0]}</strong> v skupine „{esc(sp[1])}“.</p></div>
+    <p class="hint">Zdroj: <a href="{esc(src)}" rel="nofollow">VšZP – prieskum spokojnosti pacientov {rok}</a> (dotazník medzi poistencami VšZP, hodnotí prevádzkovateľa nemocnice ako celok). Nejde o hodnotenie doplatkyliekov.sk.</p>
+  </section>"""
+
+
+def okolie_html(ok, zzs3, esc):
+    parts = []
+    if ok and ok.get("mhd"):
+        parts.append('<h3>Zastávky do 450 m</h3><ul class="nm-stops">' + "".join(
+            f'<li><span class="k">{esc(k)}</span><b>{esc(n)}</b><em>{d} m</em></li>' for n, k, d in ok["mhd"]) + "</ul>")
+    if ok and ok.get("park"):
+        paid = sum(1 for p in ok["park"] if p[1] == "yes")
+        free = sum(1 for p in ok["park"] if p[1] == "no")
+        parts.append(f'<h3>Parkoviská do 400 m</h3><p>{len(ok["park"])} {"parkovisko" if len(ok["park"]) == 1 else "parkoviská" if len(ok["park"]) < 5 else "parkovísk"}, najbližšie {ok["park"][0][0]} m'
+                     + (f" · spoplatnené: {paid}" if paid else "") + (f" · bezplatné: {free}" if free else "") + ".</p>")
+    if zzs3:
+        parts.append('<h3>Najbližšie stanice záchrannej služby</h3><ul class="nm-stops">' + "".join(
+            f'<li><span class="k z">{esc(z["typ"])}</span><b>{esc(z["nazov"][len(z["typ"]) + 1:] if z["nazov"].startswith(z["typ"] + " ") else z["nazov"])}</b><em>{km_txt(d)}</em></li>' for d, z in zzs3) + "</ul>")
+    if not parts:
+        return ""
+    return f"""<section class="card nm-okol">
+    <h2>Ako sa sem dostať</h2>
+    {"".join(parts)}
+    <p class="hint">Zastávky a parkoviská podľa OpenStreetMap (vzdušná vzdialenosť). Stanice záchrannej služby podľa vyhlášky MZ SR č. 116/2025 Z. z. – poloha obce alebo jej časti, nie presná adresa. Záchranku volajte na <strong>155</strong> alebo 112.</p>
+  </section>"""
+
+
 def odd_n(n):
     return f"{n} oddelenie" if n == 1 else (f"{n} oddelenia" if 2 <= n <= 4 else f"{n} oddelení")
 
@@ -239,6 +331,12 @@ def build_nemocnice_pages(c):
     L = json.loads(src_l.read_text(encoding="utf-8"))
     N = json.loads(src_n.read_text(encoding="utf-8"))
     siet, cak, vos = N.get("siet") or {}, N.get("cakanie") or {}, N.get("vos") or {}
+    src_e = DATA / "nemocnice_extra.json"
+    E = json.loads(src_e.read_text(encoding="utf-8")) if src_e.exists() else {}
+    PROG, GEO, OKOL = E.get("programy") or {}, E.get("geo") or {}, E.get("okolie") or {}
+    ZZS = [z for z in (E.get("zzs") or []) + (E.get("vzzs") or []) if z.get("g")]
+    SPOK = E.get("spokojnost") or {}
+    ZZS_ROWS[:] = [[z["g"][0], z["g"][1], z["nazov"], z.get("q", z.get("obec", "")).replace(", Slovensko", ""), z["typ"], z.get("cas", "")] for z in ZZS]
     vld = (vos.get("vld") or {}).get("okresy") or {}
     okresy = set(vld)
     okres_slug = {o: slugify(o) for o in okresy}
@@ -310,6 +408,51 @@ def build_nemocnice_pages(c):
         seen.add(slug)
         h["slug"], h["path"] = slug, f"/nemocnica/{slug}/"
     mz_rest = [m for m in mz if m["n"] not in used_mz]
+    # nemocnice zo siete MZ SR bez pracoviska z e-VÚC (najmä Košický kraj): poloha z build_nemocnice_extra.py
+    n_evuc = len(H)
+    for m in mz_rest:
+        gg = GEO.get(m["n"])
+        if not gg:
+            continue
+        lat, lon = gg["g"]
+        near = [x for x in H[:n_evuc] if _dist((lat, lon), (x["lat"], x["lon"])) < 0.5]
+        if near:  # to isté miesto ako pracovisko z e-VÚC (iný názov prevádzkovateľa) → priradíme rozhodnutie k nemu
+            for x in near:
+                if not x["mz"]:
+                    x["mz"] = m
+            used_mz.add(m["n"])
+            continue
+        sid = gg.get("sidlo") or (PROG.get(m["n"]) or {}).get("sidlo", "")
+        parts_ = [re.sub(r"^\d{3}\s?\d{2}\s*", "", x.strip()).strip() for x in sid.split(",")]
+        parts_ = [x for x in parts_ if x and not re.match(r"^\d", x)]
+        city = parts_[-1] if len(parts_) >= 2 else ""
+        if not city:
+            city = next((o for o in sorted(okresy | set(OBEC_OKRES), key=len, reverse=True) if o.lower() in m["n"].lower()), "")
+        base = re.sub(r",?\s*\b(a\.\s?s\.|s\.\s?r\.\s?o\.|n\.\s?o\.|štátny podnik)(?=$|[\s,])", "", m["n"], flags=re.I).strip(" ,")
+        kraj = kraj_from_psc(sid, (lat, lon), H[:n_evuc])
+        if kraj != "KE" and H[:n_evuc] and min(_dist((lat, lon), (x["lat"], x["lon"])) for x in H[:n_evuc]) > 20 and lon > 20.3:
+            kraj = "KE"
+        title = base if (not city or city.split("-")[0].lower() in base.lower()) else f"{base} – {city}"
+        slug = slugify(title, 90)
+        while slug in seen:
+            slug += "-2"
+        seen.add(slug)
+        ot = norm_tokens(m["n"])
+        H.append({"lat": lat, "lon": lon, "op": m["n"], "name": base, "site": "", "street": "", "addr": sid, "city": city,
+                  "druh": "nemocnica", "odd": [], "kraj": kraj, "evuc": "", "pid": None, "mz": m, "okres": okres_of(city, okresy),
+                  "lcd": [x for x in lcd if (lambda xt: xt and len(xt & ot) / len(xt) >= 0.8)(norm_tokens(x[1]))],
+                  "title": title, "slug": slug, "path": f"/nemocnica/{slug}/", "extra": True})
+        used_mz.add(m["n"])
+    mz_rest = [m for m in mz if m["n"] not in used_mz]
+    EXTRA_ROWS[:] = [[h["lat"], h["lon"], h["title"], h["addr"], "nemocnica v sieti MZ SR", "", "", None, h["path"]] for h in H[n_evuc:]]
+
+    def spok_of(h):
+        names = [h["mz"]["n"]] if h["mz"] else []
+        names.append(h["op"])
+        for row in SPOK.get("n") or []:
+            if any(tok_match(row[0], nm) for nm in names):
+                return row
+        return None
 
     def evuc_url(h):
         return f"https://www.e-vuc.sk/index.html?page_id={h['pid']}"
@@ -377,33 +520,48 @@ def build_nemocnice_pages(c):
         eyebrow = " · ".join(x for x in (h["druh"].capitalize(), kraj_n) if x)
         v_ok = (vld.get(h["okres"]) or {}) if h["okres"] else {}
         lab_short = {"I": "I. úroveň", "II-V": "II. – V. úroveň", "P": "Partnerská", "S": "Špecializovaná"}.get((m or {}).get("kat"), "neuvedené")
+        pr = PROG.get(m["n"]) if m else None
+        if pr and pr.get("uroven"):
+            lab_short = f"{ROM[pr['uroven']]} úroveň" + (" · partnerská" if m["kat"] == "P" else "")
+        okol = OKOL.get(f"{h['lat']:.4f},{h['lon']:.4f}")
+        zzs3 = sorted(((_dist((h["lat"], h["lon"]), z["g"]), z) for z in ZZS if z["typ"] != "VZZS"), key=lambda t: t[0])[:3]
+        sp = spok_of(h)
         facts = (f'<div class="nm-facts"><div><span>Sieť nemocníc MZ SR</span><b>{esc(lab_short)}</b></div>'
-                 f'<div><span>Oddelení v registri</span><b>{len(h["odd"]) or "–"}</b></div>'
-                 f'<div><span>Okres</span><b>{esc(h["okres"] or h["city"])}</b></div>'
+                 + (f'<div><span>Medicínskych programov</span><b>{len(pr["prog"])}</b></div>' if pr and pr.get("prog") and not h["odd"] else f'<div><span>Oddelení v registri</span><b>{len(h["odd"]) or "–"}</b></div>')
+                 + f'<div><span>Okres</span><b>{esc(h["okres"] or h["city"])}</b></div>'
                  f'<div><span>Všeobecní lekári v okrese</span><b class="nm-{lvl(v_ok.get("miera"))}">{pct(v_ok.get("miera")) if v_ok else "–"}</b>'
                  f'<small>miera naplnenia siete</small></div></div>')
         groups = odd_grouped(h["odd"])
         odd_html = "".join(f'<div class="nm-og {cls}"><h3>{esc(name)} <small>{len(items)}</small></h3><ul>{"".join(f"<li>{esc(o)}</li>" for o in items)}</ul></div>'
                            for name, cls, items in groups) or "<p>Register oddelenia neuvádza.</p>"
+        if h.get("extra"):
+            odd_card = f"""<section class="card"><h2>Oddelenia</h2><p>{"Košický samosprávny kraj register zdravotníckych zariadení v systéme e-VÚC nezverejňuje, preto zoznam oddelení nemáme." if h["kraj"] == "KE" else "K tejto nemocnici nemáme pracovisko z registra samosprávneho kraja (e-VÚC), preto zoznam oddelení nemáme."} Rozsah starostlivosti určujú programy vyššie.</p>
+    <p class="hint">Adresa je sídlo prevádzkovateľa z rozhodnutia MZ SR; poloha na mape podľa OpenStreetMap.</p></section>"""
+        else:
+            odd_card = f"""<section class="card">
+    <h2>Oddelenia</h2>
+    <div class="nm-ogs">{odd_html}</div>
+    <p class="hint">Podľa registra zdravotníckych zariadení samosprávneho kraja (e-VÚC), stav k {esc(datum_reg)}. Rozdelenie do skupín je len pre prehľadnosť.</p>
+  </section>"""
+        reg_btn = f' <a class="btn-ghost nm-btn" href="{esc(evuc_url(h))}" rel="nofollow">Detail v registri</a>' if h.get("pid") else ""
         body = f"""{crumbs(crumb_items)}
   <section class="intro">
     <p class="eyebrow">{esc(eyebrow)}</p>
     <h1 class="page-h1">{esc(h['title'])}</h1>
-    <p class="page-sub">{esc(h['addr'])}</p>
-    <p class="nm-acts"><a class="cta nm-btn" href="{nav}" target="_blank" rel="noopener">Navigovať</a> <a class="btn-ghost nm-btn" href="/lekarne/?typ=nemocnice">Na mape</a> <a class="btn-ghost nm-btn" href="{esc(evuc_url(h))}" rel="nofollow">Detail v registri</a></p>
+    <p class="page-sub">{esc(h['addr'] or h['city'])}</p>
+    <p class="nm-acts"><a class="cta nm-btn" href="{nav}" target="_blank" rel="noopener">Navigovať</a> <a class="btn-ghost nm-btn" href="/lekarne/?typ=nemocnice">Na mape</a>{reg_btn}</p>
     <!--art-->{aerial(h['lat'], h['lon'])}<!--/art-->
   </section>
   {facts}
   {f'<section class="card"><h2>Ďalšie pracoviská prevádzkovateľa</h2>{oth}</section>' if oth else ''}
-  <section class="card">
-    <h2>Oddelenia</h2>
-    <div class="nm-ogs">{odd_html}</div>
-    <p class="hint">Podľa registra zdravotníckych zariadení samosprávneho kraja (e-VÚC), stav k {esc(datum_reg)}. Rozdelenie do skupín je len pre prehľadnosť.</p>
-  </section>
+  {prog_html(pr, esc)}
+  {odd_card}
+  {okolie_html(okol, zzs3, esc)}
   <section class="card">
     <h2>Sieť nemocníc</h2>
     {siet_html}
   </section>
+  {spok_html(sp, SPOK.get("rok"), SPOK.get("zdroj", ""), esc)}
   {cak_html}
   {ok_html}
   {links_box}"""
@@ -433,12 +591,20 @@ def build_nemocnice_pages(c):
         def li(h):
             kat = (h["mz"] or {}).get("kat")
             cls = {"I": "k1", "II-V": "k2", "P": "kp", "S": "ks"}.get(kat, "k0")
-            tag = f'<em class="nm-lv {cls}">{esc(KAT[kat][0])}</em>' if kat in KAT else ""
+            pr0 = PROG.get(h["mz"]["n"]) if h["mz"] else None
+            lab0 = (f"{ROM[pr0['uroven']]} úroveň" + (" · partnerská" if kat == "P" else "")) if pr0 and pr0.get("uroven") else (KAT[kat][0] if kat in KAT else "")
+            tag = f'<em class="nm-lv {cls}">{esc(lab0)}</em>' if lab0 else ""
             jis = any(re.search(r"JIS|OAIM|ARO|anestéz", o, re.I) for o in h["odd"])
-            q = esc(" ".join([h["title"], h["city"], " ".join(h["odd"])]).lower())
+            pr_ = PROG.get(h["mz"]["n"]) if h["mz"] else None
+            pn = [p[0] for p in (pr_ or {}).get("prog", [])]
+            urg = next((p for p in (pr_ or {}).get("prog", []) if re.search(r"urgentnej medic", p[0], re.I)), None)
+            por = any(re.match(r"Pôrodnícky", x) for x in pn)
+            odd_tag = f"<em>{odd_n(len(h['odd']))}</em>" if h["odd"] else ""
+            extra_tags = (f'<em class="nm-urg">urgentný príjem {ROM.get(urg[1], "")}</em>' if urg else "") + ('<em class="nm-por">pôrodnica</em>' if por else "")
+            q = esc(" ".join([h["title"], h["city"], " ".join(h["odd"]), " ".join(pn), "urgent urgentny prijem" if urg else "", "porodnica" if por else ""]).lower())
             return (f'<li data-q="{q}"><a class="nm-card" href="{h["path"]}"><span class="nm-ci">{IC_HOSP}</span>'
                     f'<span class="nm-ct"><b>{esc(h["title"])}</b><small>{esc(h["city"])}</small>'
-                    f'<span class="nm-tags">{tag}<em>{odd_n(len(h["odd"]))}</em>{"<em>intenzívna starostlivosť</em>" if jis else ""}</span></span></a></li>')
+                    f'<span class="nm-tags">{tag}{extra_tags}{odd_tag}{"<em>intenzívna starostlivosť</em>" if jis else ""}</span></span></a></li>')
         rows = "".join(li(h) for h in hs)
         sections.append(f'<section class="nm-kraj" id="kraj-{k.lower()}"><h2>{kn} <small class="nm-cnt">{len(hs)}</small></h2><ul class="nm-cards">{rows}</ul></section>')
     rest = ""
@@ -449,6 +615,18 @@ def build_nemocnice_pages(c):
     <p>Nemocnice zo zoznamu rozhodnutí MZ SR, ku ktorým nemáme pracovisko z registra (najmä Košický kraj alebo iný názov prevádzkovateľa).</p>
     <ul class="plain nm-list">{rr}</ul></section>"""
     cnt = {k: sum(1 for m in mz if m["kat"] == k) for k in KAT}
+    zzs_box = ""
+    if ZZS:
+        from collections import Counter
+        zc = Counter(z["typ"] for z in ZZS)
+        chips = "".join(f'<li><b>{zc[t]}</b><span>{esc(ZZS_TYP.get(t, t))} <small>({esc(t)})</small></span></li>' for t in sorted(zc, key=lambda t: -zc[t]))
+        zzs_box = f"""<section class="card nm-zzs" id="zachranky">
+    <h2>Záchranná zdravotná služba</h2>
+    <p>Na Slovensku je {sum(v for k, v in zc.items() if k != "VZZS")} staníc záchrannej zdravotnej služby a {zc.get("VZZS", 0)} staníc leteckej záchrannej služby. Pri ohrození života volajte <strong>155</strong> alebo 112 – záchranku vysiela operačné stredisko, stanica pacientov neprijíma.</p>
+    <ul class="nm-zzsl">{chips}</ul>
+    <p class="nm-acts"><a class="cta nm-btn" href="/lekarne/?typ=nemocnice&amp;zzs=1">Stanice na mape</a></p>
+    <p class="hint">Zdroj: <a href="{esc(E.get("zzs_zdroj", ""))}" rel="nofollow">vyhláška MZ SR č. 116/2025 Z. z.</a> (sídla staníc, typy ambulancií a prevádzkový čas). Poloha je obec alebo jej časť podľa OpenStreetMap.</p>
+  </section>"""
     jump = " ".join(f'<a class="chip" href="#kraj-{k.lower()}">{kn.replace(" kraj", "")}</a>' for k, _, kn in KRAJE)
     cak_line = ""
     if cak_k:
@@ -469,6 +647,7 @@ def build_nemocnice_pages(c):
   </section>
   {"".join(sections)}
   {rest}
+  {zzs_box}
   {links_box}"""
     write("/nemocnice/", page("Nemocnice na Slovensku – oddelenia, sieť nemocníc, čakanie na operáciu",
                               f"Zoznam {len(H)} nemocníc podľa krajov: oddelenia, adresa, úroveň v sieti nemocníc MZ SR a čakanie na plánované operácie podľa ÚDZS.",

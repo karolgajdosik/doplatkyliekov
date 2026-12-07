@@ -3615,7 +3615,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     from build_info_pages import build_info_pages
     build_info_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                       "urls": urls, "DATA": DATA})
-    from build_nemocnice_pages import build_nemocnice_pages
+    from build_nemocnice_pages import build_nemocnice_pages, EXTRA_ROWS as NM_EXTRA_ROWS, ZZS_ROWS as NM_ZZS_ROWS
     nem_paths, _ = build_nemocnice_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                                           "urls": urls, "DATA": DATA, "slugify": slugify, "BASE": BASE})
     from build_telo import build_telo
@@ -3663,7 +3663,8 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
             # malý súbor pre pohotovosti, nemocnice a pohotovostné lekárne (rozpis na 45 dní dopredu)
             lim = (dt.date.today() + dt.timedelta(days=45)).isoformat()
             (SITE / "sluzba.json").write_text(json.dumps({
-                "d": lk["datum"], "p": lk["pohotovosti"], "n": [r[:8] + [nem_paths.get(r[7], "")] for r in lk.get("nemocnice", [])], "lm": lk.get("lp_miesta", {}),
+                "d": lk["datum"], "p": lk["pohotovosti"], "n": [r[:8] + [nem_paths.get(r[7], "")] for r in lk.get("nemocnice", [])] + NM_EXTRA_ROWS,
+                "z": NM_ZZS_ROWS, "lm": lk.get("lp_miesta", {}),
                 "lr": {d: v for d, v in (lk.get("lp_rozpis") or {}).items() if d <= lim}}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         ICONS_MAP = {
             "lekarne": '<path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z"/>',
@@ -3711,6 +3712,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
         <div class="mapa-filters">
           <button type="button" class="mapa-chip" id="lek-open" aria-pressed="false"><span class="mapa-dot"></span>Otvorené teraz</button>
           {'<button type="button" class="mapa-chip" id="lek-duty" aria-pressed="false">Pohotovostná služba dnes</button>' if n_lp else ''}
+          {'<button type="button" class="mapa-chip" id="lek-zzs" aria-pressed="false" hidden>Stanice záchrannej služby</button>' if NM_ZZS_ROWS else ''}
           <label class="mapa-odb" hidden><span class="sr-only">Odbornosť lekára</span><select id="lek-odb"><option value="">Všetky odbornosti</option></select></label>
           <div class="mapa-ins" id="lek-ins" hidden>
             <button type="button" class="mapa-chip" data-ins="" aria-pressed="true">Všetky</button><button type="button" class="mapa-chip" data-ins="vszp" aria-pressed="false">VšZP</button><button type="button" class="mapa-chip" data-ins="dovera" aria-pressed="false">Dôvera</button><button type="button" class="mapa-chip" data-ins="union" aria-pressed="false">Union</button>

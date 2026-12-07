@@ -56,11 +56,32 @@ def toks(s):
 
 
 # --- 1. programy z rozhodnutí ---
+class _L:  # malý objekt s .group(1), aby sa dal použiť ako výsledok re.search
+    def __init__(self, v):
+        self.v = v
+
+    def group(self, _):
+        return self.v
+
+
+def level_from_reason(t):
+    """Úroveň z odôvodnenia: „v nemocnici III. úrovne sa vykonávajú…“, pri V. a IV. úrovni odkaz na § 7 ods. 2 / 3 zákona 540/2021."""
+    i = t.find("rozhodlo ministerstvo")
+    part = t[i:i + 1500] if i >= 0 else t
+    m = re.search(r"v\s+nemocnici\s+([IV]+)\.\s*úrovne\s+sa\s+vykonávajú", part)
+    if m:
+        return m
+    m = re.search(r"§\s*7\s+ods\.\s*([2-6])\b", part)
+    if m:
+        return _L({"2": "V", "3": "IV", "4": "III", "5": "II", "6": "I"}[m.group(1)])
+    return None
+
+
 def parse_programs(t):
     cut = re.search(r"O\s*d\s*ô\s*v\s*o\s*d\s*n\s*e\s*n\s*i\s*e", t)
     vyrok = t[:cut.start()] if cut else t
     lvl = (re.search(r"Úroveň nemocnice\s*:?\s*([IV]+)\.?", vyrok) or re.search(r"nemocnic\w*\s+([IV]+)\.\s*úrovne", vyrok)
-           or re.search(r"\b([IV]{1,3})\.\s*úroveň\b", vyrok) or re.search(r"úroveň nemocnice\s*(?:na|:)?\s*([IV]+)\.", t, re.I))
+           or re.search(r"\b([IV]{1,3})\.\s*úroveň\b", vyrok) or level_from_reason(t))
     sidlo = re.search(r"so\s+sídlom:?\s+(.+?),\s*(?:IČO|IČ\b)", vyrok, re.S)
     progs, sec = {}, "p"
     for line in vyrok.splitlines():
