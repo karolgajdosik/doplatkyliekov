@@ -8,6 +8,8 @@ import * as chromeLauncher from 'chrome-launcher';
 const BASE = (process.env.BASE || 'https://doplatkyliekov.sk').replace(/\/$/, '');
 const PAGES = (process.env.PAGES || '/,/liek/concor-10-mg-94163/,/moje-lieky/,/lekarne/,/asistent/').split(',');
 const MIN = { performance: 70, accessibility: 95 };
+// mapa načítava vektorový podklad MapLibre (~1 MB skriptu, WebGL) – na simulovanom pomalom mobile má nižšiu rýchlosť (od 7. 12. 2026)
+const MIN_PAGE = { '/lekarne/': { performance: 60 } };
 const RUNS = 3;
 const chrome = await chromeLauncher.launch({ chromeFlags: ['--headless=new', '--no-sandbox'] });
 const rows = [], problems = [];
@@ -24,7 +26,7 @@ for (const p of PAGES) {
   }
   const m = Object.fromEntries(Object.entries(sc).map(([k, v]) => [k, median(v)]));
   rows.push(`| ${p} | ${m.performance} | ${m.accessibility} | ${m['best-practices']} | ${m.seo} | ${(median(lcp) / 1000).toFixed(1)} s | ${Math.round(median(bytes) / 1024)} kB |`);
-  for (const [k, min] of Object.entries(MIN)) if (m[k] < min) problems.push(`${p}: ${k} ${m[k]} < ${min}`);
+  for (const [k, min0] of Object.entries(MIN)) { const min = (MIN_PAGE[p] || {})[k] ?? min0; if (m[k] < min) problems.push(`${p}: ${k} ${m[k]} < ${min}`); }
   const failed = Object.values(last.audits).filter((a) => a.score !== null && a.score < 0.9 && ['binary', 'numeric'].includes(a.scoreDisplayMode) &&
     last.categories.accessibility.auditRefs.some((r) => r.id === a.id && r.weight > 0));
   for (const a of failed) problems.push(`${p}: prístupnosť – ${a.title}` +
