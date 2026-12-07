@@ -1,0 +1,40 @@
+name: Lekárne z registrov VÚC
+
+on:
+  schedule:
+    # každý utorok: zoznam lekární a výdajní, zatvorené dni; detaily (hodiny, telefón, prevádzkovateľ) postupne
+    - cron: "17 3 * * 2"
+  workflow_dispatch:
+    inputs:
+      kraj:
+        description: "Len vybrané kraje (napr. bsk,zsk), prázdne = všetky"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lekari
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Lekárne a výdajne pomôcok
+        run: |
+          set +e
+          python -u scripts/build_lekarne_reg.py --budget 110 ${{ inputs.kraj && format('--kraj {0}', inputs.kraj) || '' }} 2>&1 | tee reg.log; code=${PIPESTATUS[0]}
+          echo "::notice title=lekarne::$(grep -E '^[a-z]+:|lekarne_reg.json|zariadení' reg.log | tr '\n' ' ' | head -c 1500)"
+          exit $code
+      - name: Uložiť zmeny
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+          git add data/lekarne_reg.json
+          if git diff --cached --quiet; then echo "Bez zmien."; else git commit -m "Lekárne z registrov VÚC" && git pull --rebase -q && git push; fi
