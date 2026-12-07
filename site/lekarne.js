@@ -371,10 +371,36 @@
   }
 
   /* ---------- zoznam ---------- */
+  /* miesto, okolo ktorého sa zoznam radí (mesto, poloha, hľadaná obec); drží sa pri posune mapy aj zmene kategórie */
+  var place = null, ctxBox = $('lek-ctx'), ctxName = $('lek-ctx-n'), hereBtn = $('lek-here'), NEAR_KM = 10;
+  function setPlace(n, ll, z, bb, noMove) {
+    place = { n: n, ll: ll };
+    ctxName.textContent = n; ctxBox.hidden = false; hereBtn.hidden = true; selected = null;
+    if (!desktop.matches) setSheet('half');
+    if (map && !noMove) {
+      if (bb) {
+        var o = pad(); o.maxZoom = 14; o.animate = !reduce;
+        if (!desktop.matches) o.paddingBottomRight = [10, mapEl.clientHeight * 0.5];
+        map.fitBounds(bb, o);
+      } else focusOn(ll, z || 13);
+    }
+    refresh();
+  }
+  function clearPlace() {
+    place = null; here = null; selected = null; ctxBox.hidden = true; hereBtn.hidden = true; q.value = '';
+    if (map) map.fitBounds(SK, pad());
+    refresh();
+  }
+  $('lek-ctx-x').addEventListener('click', clearPlace);
+  hereBtn.addEventListener('click', function () {
+    var c = map.getCenter();
+    setPlace('vybraná časť mapy', [c.lat, c.lng], null, null, true);
+  });
   function refresh() {
     load().then(function (all) {
       var items = filtered(all);
       draw(items);
+      if (place) return refreshNear(items);
       var inView = map ? items.filter(function (x) { return map.getBounds().contains([x[0], x[1]]); }) : items;
       var ref = here && map && map.getBounds().contains(here) ? here : map ? [map.getCenter().lat, map.getCenter().lng] : [48.7, 19.5];
       inView.forEach(function (x) { x.d = dist(ref, x); });
@@ -400,7 +426,7 @@
     var row = el('div', 'ms-mesta');
     MESTA.forEach(function (m) {
       var b = el('button', 'mapa-chip', m[0]); b.type = 'button';
-      b.addEventListener('click', function () { focusOn([m[1], m[2]], 13); });
+      b.addEventListener('click', function () { q.value = m[0]; setPlace(m[0], [m[1], m[2]], 13); });
       row.append(b);
     });
     li.append(row);
@@ -408,6 +434,37 @@
     return li;
   }
   var GENERIC = /^(lekáreň|lekaren|lekáreň plus|pharmacy|optika|očná optika)$/i;
+  /* názvy z registra krajov sú dlhé („Druh, ulica, obec, (prevádzkovateľ)“): v zozname prevádzkovateľ, druh je v riadku pod ním */
+  function listName(x) {
+    var n = (x[2] || '').trim();
+    if (GENERIC.test(n) && x[4]) return n + ' · ' + x[4];
+    var m = /^(.*?),.*\(([^()]+)\)\s*$/.exec(n);
+    if (m && (x.t === 'nemocnice' || x.t === 'lekari')) return m[2].trim();
+    if (m && n.length > 60) return m[1].trim();
+    return n;
+  }
+  function typForms() {
+    var T = TYP[typ];
+    if (typ === 'lekarne' && duty) T = { forms: ['lekáreň s pohotovostnou službou dnes', 'lekárne s pohotovostnou službou dnes', 'lekární s pohotovostnou službou dnes'] };
+    return T.forms;
+  }
+  function refreshNear(items) {
+    var ref = place.ll;
+    items.forEach(function (x) { x.d = dist(ref, x); });
+    var sorted = items.slice().sort(function (a, b) { return a.d - b.d; });
+    var n = 0; while (n < sorted.length && sorted[n].d <= NEAR_KM) n++;
+    var F = typForms();
+    if (!sorted.length) say(openOnly ? 'Teraz nie je otvorené nič z tejto kategórie.' : 'V tejto kategórii nič nie je.');
+    else if (n) say(n + ' ' + plural(n, F) + (openOnly ? ' otvorených' : '') + ' do ' + NEAR_KM + ' km');
+    else say('Do ' + NEAR_KM + ' km nič – najbližšie ' + F[2] + ':');
+    // mapu niekto posunul ďaleko od miesta → ponúknuť hľadanie v novej časti mapy
+    if (map) {
+      var c = map.getCenter(), bnd = map.getBounds(), cl = [c.lat, c.lng];
+      var viewR = dist(cl, [bnd.getNorth(), bnd.getEast()]);
+      hereBtn.hidden = dist(cl, ref) < Math.max(3, viewR * 0.6);
+    }
+    renderList(sorted.slice(0, 40), false);
+  }
   function renderList(items, noDist) {
     listEl.replaceChildren();
     if (noDist && !duty && !openOnly) { listEl.append(startCard()); return; }
@@ -422,12 +479,13 @@
       var main = el('button', 'mapa-main'); main.type = 'button';
       var ic = el('span', 'mapa-ic'); ic.innerHTML = svg(x.t, 18);
       var body = el('span', 'mapa-body');
-      body.append(el('span', 'mapa-name', GENERIC.test((x[2] || '').trim()) && x[4] ? x[2] + ' · ' + x[4] : x[2]));
+      body.append(el('span', 'mapa-name', listName(x)));
       var noHours = false;
       var s = status(x[5]);
       var meta = el('span', 'mapa-meta');
       if (x.t === 'lekari') {
-        if (lekariOdb(x)) meta.append(el('span', 'mapa-kind', lekariOdb(x)));
+        var kd = lekariOdb(x) || ((/^(.*?),/.exec(x[2] || '') || [])[1] || '');
+        if (kd) meta.append(el('span', 'mapa-kind', kd));
         if (x.abs && x.abs[1] >= today) meta.append(el('span', 'mapa-st off', x.abs[0] <= today ? 'Neprítomnosť do ' + skd(x.abs[1]) : 'Neprítomnosť ' + skd(x.abs[0]) + '–' + skd(x.abs[1])));
       } else if (x[7] === 'lp') {
         meta.append(el('span', 'mapa-kind', 'Pohotovostná služba'));
@@ -485,8 +543,8 @@
     say('Zisťujem vašu polohu…');
     navigator.geolocation.getCurrentPosition(function (p) {
       here = [p.coords.latitude, p.coords.longitude];
-      if (!desktop.matches) setSheet('half');
-      if (map) focusOn(here, 14); else refresh();
+      q.value = '';
+      setPlace('vaša poloha', here, 14);
     }, function () { say('Polohu sa nepodarilo zistiť. Napíšte názov obce alebo ulice.'); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   });
 
@@ -508,12 +566,9 @@
     var s = sugItems[i]; if (!s) return;
     closeSug(); q.value = s.label;
     if (s.city) {
-      var c = s.city, bb = L.latLngBounds(c.la.map(function (la, j) { return [la, c.lo[j]]; }));
+      var c = s.city, bb = L.latLngBounds(c.la.map(function (la, j) { return [la, c.lo[j]]; })), cc = bb.getCenter();
       here = null;
-      if (!desktop.matches) setSheet('half');
-      var o = pad(); o.maxZoom = 14; o.animate = !reduce;
-      if (!desktop.matches) o.paddingBottomRight = [10, mapEl.clientHeight * 0.5];
-      map.fitBounds(bb, o);
+      setPlace(c.n, [cc.lat, cc.lng], null, bb);
     } else if (s.place) select(s.place, false);
   }
   q.addEventListener('input', function () {

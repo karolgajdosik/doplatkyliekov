@@ -942,6 +942,13 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
   #lek-root .mapa-sheet[data-state="peek"]{transform:translateY(calc(100% - 118px))}
 }
 #lek-root .mapa-search{box-sizing:border-box;width:100%;max-width:100%}
+#lek-root .mapa-ctx{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:15px;color:var(--p-ink)}
+#lek-root .mapa-ctx svg{color:var(--cat);flex:none}
+#lek-root .mapa-ctx span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lek-root .mapa-ctx-btn{flex:none;min-height:34px;padding:4px 10px;border-radius:10px;border:1px solid var(--p-line);background:transparent;color:var(--p-ink);font:inherit;font-size:13.5px;cursor:pointer}
+#lek-root .mapa-ctx-btn:hover{border-color:var(--cat)}
+#lek-root .mapa-here{display:block;width:100%;margin:2px 0 8px;min-height:40px;border-radius:10px;border:1px dashed var(--cat);background:color-mix(in srgb,var(--cat) 10%,transparent);color:var(--p-ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer}
+#lek-root .mapa-here[hidden],#lek-root .mapa-ctx[hidden]{display:none}
 #lek-root .mapa-nh{color:var(--p-muted);font-size:12.5px}
 #lek-root .mapa-start{padding:16px 10px 8px;list-style:none}
 #lek-root .mapa-start .ms-h{margin:0 0 4px;font-size:18px;font-weight:700;color:var(--p-ink)}
@@ -3455,7 +3462,9 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     <div class="mapa-sheet" id="lek-sheet" data-state="peek">
       <div class="mapa-sheet-head" id="lek-sheet-head">
         <button type="button" class="mapa-grip" id="lek-grip" aria-label="Rozbaliť zoznam" aria-expanded="false" aria-controls="lek-list"><span></span></button>
+        <div class="mapa-ctx" id="lek-ctx" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg><span>Okolie: <b id="lek-ctx-n"></b></span><button type="button" id="lek-ctx-x" class="mapa-ctx-btn">Zmeniť miesto</button></div>
         <p id="lek-msg" class="mapa-count" aria-live="polite">Načítavam miesta…</p>
+        <button type="button" class="mapa-here" id="lek-here" hidden>Hľadať v tejto časti mapy</button>
         <div class="mapa-filters">
           <button type="button" class="mapa-chip" id="lek-open" aria-pressed="false"><span class="mapa-dot"></span>Otvorené teraz</button>
           {'<button type="button" class="mapa-chip" id="lek-duty" aria-pressed="false">Pohotovostná služba dnes</button>' if n_lp else ''}

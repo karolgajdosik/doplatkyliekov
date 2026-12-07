@@ -183,7 +183,7 @@ await check('Lekárne a pobočky v okolí – hľadanie obce', async () => {
   await page.fill('#lek-q', 'Žilina');
   await page.waitForSelector('#lek-sug li.is-city', { timeout: 15000 });
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => /v tejto oblasti/.test(document.querySelector('#lek-msg')?.textContent || '') && document.querySelectorAll('#lek-list .mapa-item').length > 3, null, { timeout: 20000 });
+  await page.waitForFunction(() => /do 10 km|v tejto oblasti/.test(document.querySelector('#lek-msg')?.textContent || '') && document.querySelectorAll('#lek-list .mapa-item').length > 3, null, { timeout: 20000 });
   let out = (await page.locator('#lek-list .mapa-item').count()) + ' lekární v Žiline';
   if (await page.locator('[data-typ="poistovne"]').count()) {
     await page.click('[data-typ="poistovne"]');
