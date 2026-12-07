@@ -393,7 +393,7 @@
   function peekH() { var h = $('lek-sheet-head'); return h ? Math.min(h.offsetHeight + 4, root.clientHeight * 0.5) : 118; }
   function syncPeek() { root.style.setProperty('--peek', peekH() + 'px'); }
   function focusOn(ll, z) {
-    var dx = 0, dy = desktop.matches ? 0 : (sheetState === 'peek' ? 10 : mapEl.clientHeight * 0.24);
+    var dx = 0, dy = desktop.matches ? 0 : (sheetState === 'peek' ? 10 : mapEl.clientHeight * (sheetState === 'card' ? 0.17 : 0.24));
     var p = map.project(ll, z).add([-dx, dy]);
     map.setView(map.unproject(p, z), z, { animate: !reduce });
   }
@@ -587,6 +587,7 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
   }
   function renderList(items, noDist) {
     listEl.replaceChildren();
+    sheet.classList.toggle('is-sel', !!selected);  // na mobile pri vybranom mieste skryť počet a filtre, nech je vidno kartu
     if (noDist && !duty && !openOnly) { listEl.append(startCard()); return; }
     if (!items.length) {
       var e = el('li', 'mapa-empty');
@@ -779,14 +780,18 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
     var prev = place ? (place.sel ? place.prev : place) : null;
     place = { n: listName(x), ll: [x[0], x[1]], sel: true, prev: prev };
     showCtx(); hereBtn.hidden = true;
-    if (!desktop.matches && sheetState === 'peek') setSheet('half');
+    if (!desktop.matches) {
+      if (sheetState !== 'full') setSheet('card');
+      // celá mapa medzi hornou a spodnou lištou (scrollIntoView na položke zoznamu by posunul aj stránku)
+      var rr = root.getBoundingClientRect(); if (rr.top < 0 || rr.bottom > innerHeight) root.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
+    }
     listEl.scrollTop = 0;
     if (!fromMap && map) focusOn([x[0], x[1]], Math.max(map.getZoom(), 15));
     refresh();
     if (x.t === 'lekarne' && !sluzbaRaw) getSluzba().then(refresh).catch(function () {});
     setTimeout(function () {
       var li = $('pl-' + x.id);
-      if (li) { li.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); var b = li.querySelector('.mapa-main'); if (b && fromMap) b.focus({ preventScroll: true }); }
+      if (li) { listEl.scrollTo({ top: Math.max(0, li.offsetTop - listEl.offsetTop - 6), behavior: reduce ? 'auto' : 'smooth' }); var b = li.querySelector('.mapa-main'); if (b && fromMap) b.focus({ preventScroll: true }); }
     }, 250);
   }
 
@@ -866,7 +871,7 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
     grip.setAttribute('aria-expanded', s === 'peek' ? 'false' : 'true');
     grip.setAttribute('aria-label', s === 'full' ? 'Zbaliť zoznam' : 'Rozbaliť zoznam');
   }
-  function cycle() { setSheet(sheetState === 'peek' ? 'half' : sheetState === 'half' ? 'full' : 'peek'); }
+  function cycle() { setSheet(sheetState === 'peek' ? 'half' : sheetState === 'half' || sheetState === 'card' ? 'full' : 'peek'); }
   var tapped = false;
   // klávesnica (Enter/medzerník); ťuknutie rieši pointerup, lebo pri zachytení ukazovateľa click na úchyt nepríde
   grip.addEventListener('click', function () { if (tapped) { tapped = false; return; } if (!moved) cycle(); });
@@ -887,7 +892,7 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
     dragging = false; sheet.classList.remove('drag');
     if (!moved) { sheet.style.transform = ''; if (!e.target.closest('select, input, label')) { tapped = true; cycle(); setTimeout(function () { tapped = false; }, 400); } return; }
     var y = curT(), h = sheet.offsetHeight, peek = h - peekH(), half = h * 0.45;
-    var best = [['full', 0], ['half', half], ['peek', peek]].sort(function (a, b) { return Math.abs(a[1] - y) - Math.abs(b[1] - y); })[0][0];
+    var best = [['full', 0], [selected ? 'card' : 'half', selected ? h * 0.3 : half], ['peek', peek]].sort(function (a, b) { return Math.abs(a[1] - y) - Math.abs(b[1] - y); })[0][0];
     setSheet(best);
     setTimeout(function () { moved = false; }, 50);
   });

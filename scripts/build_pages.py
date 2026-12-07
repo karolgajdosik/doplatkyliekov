@@ -1009,6 +1009,11 @@ MAPA_CSS = """.mapa-head{margin:4px 0 14px}
   #lek-root .mapa-n{font-size:13.5px}
   #lek-root .mapa-sheet{border:1px solid var(--p-line);border-bottom:0;border-left:0;border-right:0;height:calc(100% - 60px);border-radius:18px 18px 0 0}
   #lek-root .mapa-sheet[data-state="peek"]{transform:translateY(calc(100% - var(--peek,118px)))}
+  /* vybrané miesto: panel vyššie, bez počtu a filtrov, menšia fotka, aby bolo vidno kartu aj kúsok mapy */
+  #lek-root .mapa-sheet[data-state="card"]{transform:translateY(32%)}
+  #lek-root .mapa-sheet.is-sel .mapa-count,#lek-root .mapa-sheet.is-sel .mapa-filters{display:none}
+  #lek-root .mapa-sheet.is-sel .mapa-ctx.is-sel{margin-bottom:2px}
+  #lek-root .mapa-sheet .mc-air{height:84px}
   #lek-root .mapa-sheet-head{padding:0 14px 10px}
   #lek-root .mapa-grip{min-height:22px!important;padding:8px 0 8px!important}
   #lek-root .mapa-count{font-size:16.5px;margin:0 0 8px}
