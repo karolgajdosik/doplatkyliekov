@@ -1474,10 +1474,69 @@ def drug_title(p, pk, cheapest, saving):
     return f"{head}: doplatok {eur(p['dop'])}, cena {eur(p['konc'])}" if p.get("konc") else f"{head}: doplatok {eur(p['dop'])}"
 
 
+# Podstránky sekcie Lieky (7. 12. 2026): farebná úvodná karta s 3D liekmi a hlavným číslom + navigácia v rámci skupiny.
+# adresa → (dva 3D obrázky, kľúč čísla z LP_STATS, popis čísla)
+SEC_ART = {
+    "/bez-doplatku/": (("tablet-A", "capsule-C"), "zero", "liekov bez doplatku"),
+    "/choroby/": (("pen-C", "inhaler-R"), "cond", "ochorení a oblastí"),
+    "/lieky/": (("vial-J", "drops-B"), "subst", "účinných látok"),
+    "/skupiny/": (("other-G", "capsule-A"), "n", "hradených liekov"),
+    "/zmeny/": (("other-A", "tablet-R"), "zm", "zlacnie ↓ · zdražie ↑"),
+    "/vypadky/": (("other-D", "bottle-R"), "vyp", "liekov s výpadkom"),
+    "/upozornenia-sukl/": (("vial-S", "eye-S"), "oz", "za posledné 3 mesiace"),
+    "/ochranny-limit/": (("other-A", "tablet-A"), "", ""),
+    "/vyhody-poistovni/": (("capsule-A", "pen-A"), "vyh", "príspevok na doplatky"),
+    "/pomocky/": (("other-M", "patch-G"), "zp", "pomôcok v zozname"),
+    "/dieteticke-potraviny/": (("bottle-N", "sachet-N"), "dp", "potravín v zozname"),
+    "/upozornenia/sprava/": (("other-V", "patch-G"), "", ""),
+}
+SEC_ALIAS = {"/skupina/": "/skupiny/"}
+CUR_ATTR = ' aria-current="page"'
+COND_ART = {"cukrovka": "/img3d/pen-A.webp", "astma-chochp": "/img3d/inhaler-R.webp", "alergia": "/img3d/nasal-R.webp", "glaukom": "/img3d/eye-S.webp",
+            "riedenie-krvi": "/img3d/vial-B.webp", "bolest-zapal": "/img3d/tube-D.webp", "osteoporoza": "/img3d/tablet-M.webp", "migrena": "/img3d/capsule-N.webp",
+            "zaludok-reflux": "/img3d/sachet-A.webp", "stitna-zlaza": "/img3d/tablet-H.webp", "spanok": "/img3d/drops-N.webp", "dna": "/img3d/capsule-M.webp"}
+
+
+def art3d(letter, kinds=("tablet", "capsule", "vial", "bottle", "pen", "sachet")):
+    for k in kinds:
+        if (SITE / "img3d" / f"{k}-{letter}.webp").exists() or (ROOT / "site" / "img3d" / f"{k}-{letter}.webp").exists():
+            return f"/img3d/{k}-{letter}.webp"
+    return "/img3d/tablet-A.webp"
+
+
+def sec_hero(path, body):
+    key = next((k for k in sorted(SEC_ART, key=len, reverse=True) if path.startswith(k)), None)
+    if not key:
+        key = next((v for a, v in SEC_ALIAS.items() if path.startswith(a)), None)
+    if not key or '<section class="intro">' not in body:
+        return body
+    gi, item = next(((gi, it) for gi, (_, its) in enumerate(LIEKY_MENU) for it in its if it[0] == key), (0, None))
+    if not item:
+        return body
+    imgs, skey, slabel = SEC_ART[key]
+    top = path == key
+    val = lp_stats().get("b", {}).get(skey, "") if (skey and top) else ""
+    stat = f'<div class="sh-stat"><b>{esc(val)}</b><span>{esc(slabel)}</span></div>' if val else ""
+    art = (f'<div class="sh-art" aria-hidden="true"><span class="sh-ic">{IC[item[3]]}</span>'
+           f'<img src="/img3d/{imgs[0]}.webp" alt="" width="240" height="180" decoding="async">'
+           f'<img src="/img3d/{imgs[1]}.webp" alt="" width="180" height="135" decoding="async" loading="lazy">{stat}</div>')
+    g, items = LIEKY_MENU[gi]
+    chips = "".join(f'<a href="{h}"{CUR_ATTR if h == key else ""}>{IC[ic]}<span>{esc(t)}</span></a>'
+                    for h, t, d, ic, k in items if h != "/")
+    nav = (f'<nav class="sec-nav g{gi + 1}" aria-label="{esc(g)}">{chips}'
+           f'<button type="button" class="sec-more" data-open="lieky" aria-haspopup="dialog" aria-controls="lieky">Všetko o liekoch</button></nav>')
+    i = body.index('<section class="intro">')
+    j = body.index("</section>", i)
+    inner = body[i + len('<section class="intro">'):j]
+    hero = f'<section class="intro sec-hero g{gi + 1}{" sub" if not top else ""}"><div class="sh-tx">{inner}</div>{art}</section>{nav}'
+    return body[:i] + hero + body[j + len("</section>"):]
+
+
 def page(title, description, path, body, jsonld=None, script="", og=None, alts=None):
     og_url = BASE + (og or "/og/default.jpg")
     url = BASE + path
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
+    body = sec_hero(path, body)
     return f"""<!doctype html>
 <html lang="sk">
 <head>
@@ -2200,7 +2259,8 @@ def build():
     for code in lvl1:
         subs = sorted(k for k in atc_names if len(k) == 3 and k.startswith(code) and subst_by_atc.get(k))
         lis = "".join(f'<li><a href="/skupina/{k.lower()}/">{esc(atc_names[k])}</a> <small>{len(subst_by_atc[k])}</small></li>' for k in subs)
-        blocks.append(f'<section class="letter"><h2><a href="/skupina/{code.lower()}/">{esc(atc_names[code])}</a></h2><ul class="cols">{lis}</ul></section>')
+        blocks.append(f'<section class="letter atc-card"><h2><img class="ac-art" src="{art3d(code)}" alt="" width="80" height="60" loading="lazy" decoding="async">'
+                      f'<a href="/skupina/{code.lower()}/">{esc(atc_names[code])}</a><span class="ac-code">{code}</span></h2><ul class="cols">{lis}</ul></section>')
     crumb_items = [("Domov", "/"), ("Skupiny liekov", None)]
     body = f"""{crumbs(crumb_items)}
   <section class="intro">
@@ -2208,7 +2268,7 @@ def build():
     <h1 class="page-h1">Lieky podľa skupín</h1>
     <p class="page-sub">Lieky hradené poisťovňou rozdelené podľa toho, na čo sa používajú. Číslo udáva počet účinných látok.</p>
   </section>
-  {''.join(blocks)}"""
+  <div class="atc-grid">{''.join(blocks)}</div>"""
     write("/skupiny/", page("Lieky podľa skupín – doplatky", "Prehľad skupín liekov hradených zdravotnými poisťovňami podľa ATC klasifikácie s doplatkami.", "/skupiny/", body, breadcrumb_ld(crumb_items)))
 
     # --- abecedný zoznam látok ---
@@ -2591,8 +2651,12 @@ def build():
 {NOTES}"""
         write(path, page(f"{title} – doplatky a lacnejšie alternatívy", desc, path, body, breadcrumb_ld(crumb_items), og=f"/og/choroby/{slug}.jpg"))
         urls.append((path, "0.8"))
-        cond_cards.append(f'<li><a href="{path}"><strong>{esc(title)}</strong>'
-                          f'<span>{len(substs_all)} látok · {plural_lieky(len(items_all))} · {zero_n} bez doplatku</span></a></li>')
+        _img = COND_ART.get(slug) or art3d(prefixes[0][0])
+        _pct = round(100 * zero_n / len(items_all)) if items_all else 0
+        cond_cards.append(f'<li><a href="{path}"><img class="cc-art" src="{_img}" alt="" width="96" height="72" loading="lazy" decoding="async">'
+                          f'<span class="cc-tx"><strong>{esc(short[:1].upper() + short[1:])}</strong>'
+                          f'<span>{len(substs_all)} látok · {plural_lieky(len(items_all))}</span>'
+                          f'<span class="cc-bar" style="--p:{_pct}%"><i></i></span><small>{zero_n} bez doplatku · {_pct} %</small></span></a></li>')
     crumb_items = [("Domov", "/"), ("Lieky podľa ochorenia", None)]
     body = f"""{crumbs(crumb_items)}
   <section class="intro">
@@ -2600,7 +2664,7 @@ def build():
     <h1 class="page-h1">Lieky podľa ochorenia</h1>
     <p class="page-sub">Vyberte oblasť a porovnajte doplatky za lieky hradené poisťovňou. Pri každej látke vidíte najnižší doplatok a rozdiel medzi najdrahšou a najlacnejšou verziou.</p>
   </section>
-  <ul class="article-list cond-list">{''.join(cond_cards)}</ul>"""
+  <ul class="cond-grid">{''.join(cond_cards)}</ul>"""
     write("/choroby/", page("Lieky podľa ochorenia – doplatky", "Lieky na tlak, cholesterol, cukrovku, štítnu žľazu a ďalšie ochorenia: porovnanie doplatkov a lacnejšie alternatívy.", "/choroby/", body, breadcrumb_ld(crumb_items)))
     urls.append(("/choroby/", "0.8"))
 
@@ -2618,7 +2682,7 @@ def build():
                 f'<div class="gline"><a href="/liek/{esc(p["slug"])}/">{esc(p["name"])}</a><span class="mono">0,00 €</span>'
                 f'<small>{esc(short_pack(p["pack"]))}</small></div>' for g, p in sorted(substs[s], key=lambda t: norm(t[1]["name"])))
             + "</li>" for s in sorted(substs, key=norm))
-        blocks.append(f'<details class="zero-group"><summary><span>{esc(atc_names.get(code, code))}</span>'
+        blocks.append(f'<details class="zero-group"><summary><img class="zg-art" src="{art3d(code[:1])}" alt="" width="64" height="48" loading="lazy" decoding="async"><span>{esc(atc_names.get(code, code))}</span>'
                       f'<small>{plural_lieky(n)}</small></summary><ul class="glist">{inner}</ul></details>')
     zero_total = sum(1 for _, p in products if p["dop"] == 0)
     crumb_items = [("Domov", "/"), ("Lieky bez doplatku", None)]

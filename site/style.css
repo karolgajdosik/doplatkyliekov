@@ -1385,3 +1385,110 @@ h2 { letter-spacing: -0.025em; }
 .bottom-nav .on { color: var(--accent); background: var(--accent-soft); }
 .bottom-nav .telo svg { color: var(--violet); }
 :root[data-eff="dark"]:not([data-contrast]) .bottom-nav .on { background: rgba(61, 245, 176, .1); }
+
+/* podstránky sekcie Lieky (7. 12. 2026): úvodná karta, navigácia skupiny, karty ochorení a skupín */
+.sec-hero { --g: var(--accent); position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: center; gap: 12px;
+  margin-top: 6px; padding: 30px 30px 30px 32px; border-radius: 26px; border: 1px solid color-mix(in srgb, var(--g) 30%, var(--line));
+  background: radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, var(--g) 26%, transparent), transparent 62%),
+              linear-gradient(150deg, color-mix(in srgb, var(--g) 12%, var(--surface-solid)) 0%, var(--surface-solid) 70%); }
+.sec-hero.g2 { --g: var(--save); }
+.sec-hero.g3 { --g: var(--violet); }
+.sec-hero::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .5; pointer-events: none;
+  background-image: radial-gradient(color-mix(in srgb, var(--g) 35%, transparent) 1px, transparent 1.4px); background-size: 22px 22px;
+  mask-image: linear-gradient(100deg, transparent 35%, #000 90%); -webkit-mask-image: linear-gradient(100deg, transparent 35%, #000 90%); }
+.sec-hero .eyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--g); }
+.sec-hero .eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--g); box-shadow: 0 0 12px var(--g); }
+.sec-hero .page-h1 { margin-top: 10px; }
+.sec-hero .page-sub { max-width: 62ch; }
+.sec-hero .sh-tx > :last-child { margin-bottom: 0; }
+.sh-art { position: relative; height: 230px; }
+.sh-art img { position: absolute; height: auto; filter: drop-shadow(0 18px 22px rgba(0, 0, 0, .35)); }
+.sh-art img:nth-of-type(1) { width: 230px; right: -6px; top: 0; transform: rotate(-6deg); }
+.sh-art img:nth-of-type(2) { width: 160px; right: 150px; top: 92px; transform: rotate(10deg); }
+.sh-ic { position: absolute; left: 6px; top: 6px; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: var(--g);
+  background: color-mix(in srgb, var(--g) 14%, var(--surface-solid)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--g) 35%, transparent), 0 10px 30px -10px var(--g); }
+.sh-ic svg { width: 26px; height: 26px; }
+.sh-stat { position: absolute; right: 8px; bottom: 0; padding: 10px 14px; border-radius: 16px; min-width: 150px;
+  background: color-mix(in srgb, var(--surface-solid) 72%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border: 1px solid color-mix(in srgb, var(--g) 35%, var(--line)); box-shadow: 0 16px 40px -18px rgba(0, 0, 0, .5); }
+.sh-stat b { display: block; font: 700 28px/1.1 var(--font-display); letter-spacing: -.02em; color: var(--g); }
+.sh-stat span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="off"]) .sh-art img { animation: lpfloat 6s ease-in-out infinite alternate; } :root:not([data-motion="off"]) .sh-art img:nth-of-type(2) { animation-delay: -3s; } }
+.sec-hero.sub { grid-template-columns: minmax(0, 1fr) 200px; padding: 24px 26px; }
+.sec-hero.sub .sh-art { height: 150px; }
+.sec-hero.sub .sh-art img:nth-of-type(1) { width: 170px; }
+.sec-hero.sub .sh-art img:nth-of-type(2) { width: 110px; right: 100px; top: 70px; }
+.sec-hero.sub .sh-ic { display: none; }
+.sec-nav { --g: var(--accent); display: flex; gap: 8px; margin: 14px 0 26px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.sec-nav::-webkit-scrollbar { display: none; }
+.sec-nav.g2 { --g: var(--save); }
+.sec-nav.g3 { --g: var(--violet); }
+.sec-nav a, .sec-more { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px 0 10px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600;
+  color: var(--ink); text-decoration: none; background: color-mix(in srgb, var(--ink) 4%, transparent); border: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
+.sec-nav a svg { width: 18px; height: 18px; color: var(--g); }
+.sec-nav a:hover, .sec-more:hover { border-color: color-mix(in srgb, var(--g) 50%, var(--line)); }
+.sec-nav a[aria-current="page"] { background: var(--g); color: var(--surface-solid); border-color: var(--g); }
+.sec-nav a[aria-current="page"] svg { color: currentColor; }
+.sec-more { padding: 0 14px; color: var(--muted); background: transparent; border-style: dashed; }
+@media (max-width: 760px) {
+  .sec-hero, .sec-hero.sub { grid-template-columns: 1fr; padding: 22px 18px 18px; border-radius: 22px; }
+  .sh-art { position: absolute; right: -30px; top: -14px; width: 170px; height: 130px; opacity: .9; z-index: -1; }
+  .sh-art img:nth-of-type(1) { width: 140px; right: 0; }
+  .sh-art img:nth-of-type(2) { width: 96px; right: 92px; top: 64px; }
+  .sec-hero.sub .sh-art img:nth-of-type(1) { width: 120px; }
+  .sec-hero.sub .sh-art img:nth-of-type(2) { width: 80px; right: 80px; top: 56px; }
+  .sh-ic { display: none; }
+  .sec-hero .sh-tx { padding-right: 60px; }
+  .sec-hero .page-sub { padding-right: 0; margin-right: -60px; }
+  .sh-stat { position: static; display: inline-flex; align-items: baseline; gap: 8px; margin-top: 4px; }
+  .sec-hero { padding-bottom: 18px; }
+  .sh-art .sh-stat { position: absolute; }
+}
+/* ochorenia: karty s 3D liekom a podielom liekov bez doplatku */
+.cond-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.cond-grid a { position: relative; display: flex; gap: 12px; align-items: center; height: 100%; padding: 14px; border-radius: 18px; text-decoration: none; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); transition: border-color .15s, transform .15s, box-shadow .15s; overflow: hidden; }
+.cond-grid a:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); transform: translateY(-2px); box-shadow: 0 18px 40px -24px var(--glow); }
+.cc-art { flex: none; width: 76px; height: auto; filter: drop-shadow(0 10px 12px rgba(0, 0, 0, .3)); transition: transform .25s; }
+.cond-grid a:hover .cc-art { transform: rotate(-6deg) scale(1.06); }
+.cc-tx { min-width: 0; display: grid; gap: 3px; flex: 1; }
+.cc-tx strong { font: 600 17px/1.2 var(--font-display); letter-spacing: -.01em; }
+.cc-tx > span:not(.cc-bar) { font-size: 13.5px; color: var(--muted); }
+.cc-bar { display: block; height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 9%, transparent); overflow: hidden; margin-top: 4px; }
+.cc-bar i { display: block; height: 100%; width: var(--p); border-radius: inherit; background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #fff)); }
+.cc-tx small { font: 500 12px var(--font-mono); color: var(--accent); }
+/* skupiny ATC ako karty */
+.atc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 14px; align-items: start; }
+.atc-card { margin: 0 !important; padding: 16px 18px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.atc-card h2 { display: flex; align-items: center; gap: 12px; font-size: 19px; margin: 0 0 10px; }
+.atc-card h2 a { flex: 1; color: var(--ink); text-decoration: none; }
+.atc-card h2 a:hover { color: var(--accent); }
+.ac-art { flex: none; width: 64px; height: auto; filter: drop-shadow(0 8px 10px rgba(0, 0, 0, .3)); }
+.ac-code { flex: none; font: 600 13px var(--font-mono); color: var(--accent); background: var(--accent-soft); padding: 3px 9px; border-radius: 999px; }
+.atc-card .cols { columns: 1 !important; display: grid; gap: 2px; }
+.atc-card .cols li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px dashed var(--line); }
+.atc-card .cols small { font-family: var(--font-mono); color: var(--muted); }
+/* bez doplatku: 3D liek pri skupine */
+.zero-group summary { gap: 12px; }
+.zg-art { flex: none; width: 52px; height: auto; margin: -6px 0; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .3)); transition: transform .25s; }
+.zero-group summary:hover .zg-art, .zero-group[open] .zg-art { transform: rotate(-8deg) scale(1.08); }
+.zero-group summary span { flex: 1; }
+/* stránky s úvodnou kartou sekcie sú širšie */
+.wrap:has(.sec-hero) { max-width: 1100px; }
+.sec-hero .page-h1 { max-width: 18ch; }
+.sec-nav { margin-top: -18px; margin-bottom: -6px; }
+.wrap:has(.sec-hero) > *, .wrap:has(.sec-hero) main > * { min-width: 0; }
+.sec-nav, .sec-hero { min-width: 0; max-width: 100%; }
+@media (max-width: 760px) {
+  .sec-hero .sh-stat { display: none; }
+  .sh-art { opacity: .55; }
+  .sec-hero .sh-tx { padding-right: 0; }
+  .sec-hero .page-sub { margin-right: 0; }
+  .sec-hero .eyebrow { padding-right: 90px; }
+}
+@media (max-width: 760px) {
+  .zero-group summary { gap: 8px; }
+  .zg-art { width: 36px; }
+  .zero-group summary small { font-size: 11.5px; padding: 2px 7px; white-space: nowrap; }
+  .zero-group summary span { min-width: 0; }
+}
