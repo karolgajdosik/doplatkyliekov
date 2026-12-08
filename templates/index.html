@@ -222,14 +222,17 @@ function search(term) {
   if (!hits.length) results.append(el('div', 'empty', 'Nenašli sme liek s týmto názvom v zozname liekov, ktoré hradí poisťovňa.'));
   if (hits.length < 3 && t.length >= 3) nehradene(t, term);
   else if (!hits.length) nenajdene(t);
-  hits.forEach((x, i) => {
+  addHits(hits);
+  results.hidden = false; q.setAttribute('aria-expanded', 'true');
+}
+function addHits(list) {
+  list.forEach(x => {
     const b = el('button'); b.type = 'button'; b.setAttribute('role', 'option');
     b.append(el('span', 'rn', x.name), el('span', 'rd mono', eur(x.dop)), el('span', 'rp', x.pack));
     if (window.img3d) { b.classList.add('has-img'); b.prepend(window.img3d(x.pack, DATA[x.gi].a, 'r3d')); }
     b.onmousedown = e => { e.preventDefault(); pick(x); };
     results.append(b);
   });
-  results.hidden = false; q.setAttribute('aria-expanded', 'true');
 }
 // registrované lieky mimo zoznamu hradených (register ŠÚKL, /neh.json) – načíta sa len keď hradený liek chýba
 let NEH = null, nehLoad = null;
@@ -239,7 +242,7 @@ function nehradene(t, term) {
     if (!d || norm(q.value.trim()) !== t) return;
     const words = t.split(/\s+/);
     const any = d.i.some(x => words.every(w => x.k.includes(w)));
-    if (!any && !results.querySelector('button')) nenajdene(t);
+    if (!any && !results.querySelector('button')) napoveda(t, term);
     const m = d.i.filter(x => words.every(w => x.k.includes(w)))
       .sort((a, b) => (norm(a[0]).startsWith(words[0]) ? 0 : 1) - (norm(b[0]).startsWith(words[0]) ? 0 : 1) || a[0].localeCompare(b[0], 'sk')).slice(0, 6);
     if (!m.length) return;
@@ -254,6 +257,59 @@ function nehradene(t, term) {
     });
     const empty = results.querySelector('.empty'); if (empty) empty.remove();
     results.append(box);
+    results.hidden = false; q.setAttribute('aria-expanded', 'true');
+  });
+}
+// pomoc, keď liek nenájde (/hladanie.json zo scripts/build_hladanie.py, rovnaké pravidlá ako v nenajdene.py):
+// náhrady slov („pásiky“ → prúžky, „paralen“ → paracetamol), odkazy na témy webu a počet zhôd v pomôckach a potravinách.
+// Do počítadla hľadaní bez výsledku ide výraz, len keď neponúkneme nič.
+const jsonCache = {};
+const getJson = u => jsonCache[u] || (jsonCache[u] = fetch(u).then(r => r.json()).catch(() => null));
+function hlPrepis(t, s) {
+  let p = ' ' + t + ' ';
+  Object.keys(s).filter(k => k.includes(' ')).sort((a, b) => b.length - a.length).forEach(k => { p = p.split(' ' + k + ' ').join(' ' + s[k] + ' '); });
+  const one = Object.keys(s).filter(k => !k.includes(' '));
+  return p.trim().split(/\s+/).map(w => { const k = one.filter(k => w.startsWith(k)).sort((a, b) => b.length - a.length)[0]; return k ? s[k] : w; }).join(' ');
+}
+function hlTemy(t, temy) {
+  const words = t.split(/\s+/), pad = ' ' + t + ' ';
+  const exact = k => pad.includes(' ' + k) || (!k.trim().includes(' ') && words.some(w => w.length >= 4 && k.trim().startsWith(w)));
+  const fuzzy = k => { const kk = k.trim(); return kk.length >= 5 && !k.includes(' ') && window.Hladaj && words.some(w => w.length >= 5 && window.Hladaj.dist(w.slice(0, kk.length), kk, 1) <= 1); };
+  for (const f of [exact, fuzzy]) { const m = temy.filter(x => x[2].some(f)); if (m.length) return m.slice(0, 3); }
+  return [];
+}
+// počet zhôd v pomôckach alebo potravinách; slová, ktoré sa nevyskytujú nikde (preklep, „sech pásiky“), vynechá
+function hlPocet(d, t) {
+  if (!d) return 0;
+  d.i.forEach(x => { if (!x._k) x._k = norm(x[0] + ' ' + d.g[x[1]][1]); });
+  const words = t.split(/\s+/).filter(w => w.length >= 3 && d.i.some(x => x._k.includes(w)));
+  return words.length ? d.i.filter(x => words.every(w => x._k.includes(w))).length : 0;
+}
+function napoveda(t, term) {
+  Promise.all([getJson('/hladanie.json'), getJson('/pomocky.json'), getJson('/dp.json')]).then(([d, zp, dp]) => {
+    if (norm(q.value.trim()) !== t || results.querySelector('button, .neh')) return;
+    const t2 = d ? hlPrepis(t, d.s) : t;
+    const box = el('div', 'neh');
+    if (t2 !== t && window.Hladaj) {
+      const h2 = window.Hladaj.find(ITEMS, t2, { limit: 12 });
+      if (h2.length) { box.append(el('p', 'neh-h', 'Možno ste mysleli')); results.append(box); addHits(h2); hits = h2; }
+    }
+    const links = (d ? hlTemy(t, d.t) : []).map(x => [x[0], x[1], 'na tomto webe']);
+    const nzp = hlPocet(zp, t2), ndp = hlPocet(dp, t2);
+    if (nzp) links.unshift(['Zdravotnícke pomôcky: ' + nzp + (nzp === 1 ? ' výsledok' : nzp < 5 ? ' výsledky' : ' výsledkov'), '/pomocky/?q=' + encodeURIComponent(term.trim()), 'doplatky za pomôcky']);
+    if (ndp) links.unshift(['Dietetické potraviny: ' + ndp + (ndp === 1 ? ' výsledok' : ndp < 5 ? ' výsledky' : ' výsledkov'), '/dieteticke-potraviny/?q=' + encodeURIComponent(term.trim()), 'doplatky za výživu']);
+    if (links.length) {
+      const lb = el('div', 'neh');
+      lb.append(el('p', 'neh-h', 'Možno hľadáte'));
+      links.slice(0, 4).forEach(([title, href, sub]) => {
+        const a = el('a', 'neh-row'); a.href = href; a.onmousedown = e => e.preventDefault();
+        a.append(el('span', 'rn', title), el('span', 'rp', sub));
+        lb.append(a);
+      });
+      results.append(lb);
+    }
+    if (!results.querySelector('button, a.neh-row')) { nenajdene(t); return; }
+    const empty = results.querySelector('.empty'); if (empty) empty.remove();
     results.hidden = false; q.setAttribute('aria-expanded', 'true');
   });
 }

@@ -1,0 +1,455 @@
+{
+ "_popis": "Pomoc pri vyhľadávaní, keď úvodné hľadanie liekov alebo hľadanie pomôcok nič nenájde. slova: náhrada slova v hľadaní (bez diakritiky, malými; ľavá strana je začiatok slova, ktorý sa nahradí, pravá je kmeň, ktorý sa hľadá). temy: odkazy na stránky webu podľa kľúčových slov (začiatky slov). Doplňuje sa podľa mesačného e-mailu „čo ľudia hľadali a nenašli“; samotné hľadané výrazy sem nepatria. Ochorenia z CONDITIONS v build_pages.py pridá build_hladanie.py automaticky.",
+ "slova": {
+  "pasik": "pruz",
+  "prouz": "pruz",
+  "pruh": "pruz",
+  "glukometr": "glukomer",
+  "glukometer": "glukomer",
+  "glukomet": "glukomer",
+  "jehl": "ihl",
+  "jehel": "ihl",
+  "ihiel": "ihl",
+  "plenk": "plien",
+  "plen": "plien",
+  "pleny": "plien",
+  "pampers": "plien",
+  "berl": "barl",
+  "berel": "barl",
+  "kapk": "kvapk",
+  "kapek": "kvapk",
+  "kvapiek": "kvapk",
+  "puncoch": "pancuch",
+  "puncocha": "pancuch",
+  "inhalat": "inhal",
+  "aspirin": "acetylsalicyl",
+  "acylpyrin": "acetylsalicyl",
+  "anopyrin": "acetylsalicyl",
+  "paralen": "paracetamol",
+  "panadol": "paracetamol",
+  "ibalgin": "ibuprofen",
+  "brufen": "ibuprofen",
+  "nurofen": "ibuprofen",
+  "vitamin d": "cholekalciferol",
+  "vitamin b12": "kyanokobalamin",
+  "kyselina listova": "folov"
+ },
+ "temy": [
+  {
+   "t": "Testovacie prúžky, glukomery a senzory (pomôcky pre diabetikov)",
+   "u": "/pomocky/?q=prúžky",
+   "k": [
+    "pasik",
+    "pruz",
+    "prouz",
+    "glukom",
+    "lancet",
+    "senzor",
+    "libre",
+    "dexcom",
+    "cgm",
+    "testovac"
+   ]
+  },
+  {
+   "t": "Plienky a pomôcky pri inkontinencii",
+   "u": "/pomocky/?q=plienky",
+   "k": [
+    "plien",
+    "plenk",
+    "inkontin",
+    "vlozk",
+    "podlozk",
+    "katetr",
+    "cievk"
+   ]
+  },
+  {
+   "t": "Ortézy, barle, vozíky a ďalšie pomôcky",
+   "u": "/pomocky/",
+   "k": [
+    "ortez",
+    "barl",
+    "berl",
+    "vozik",
+    "chodit",
+    "palic",
+    "bandaz",
+    "korzet",
+    "naclon",
+    "sluch",
+    "nacuv",
+    "parochn",
+    "epitez",
+    "stomi",
+    "vreck",
+    "ihl",
+    "jehl",
+    "pomock",
+    "pomuck"
+   ]
+  },
+  {
+   "t": "Kompresné pančuchy",
+   "u": "/pomocky/?q=pančuchy",
+   "k": [
+    "pancuch",
+    "puncoch",
+    "kompres"
+   ]
+  },
+  {
+   "t": "Obväzy a náplasti",
+   "u": "/pomocky/?q=obväz",
+   "k": [
+    "obvaz",
+    "naplast",
+    "gaz",
+    "kryt"
+   ]
+  },
+  {
+   "t": "Dietetické potraviny: dojčenská a enterálna výživa",
+   "u": "/dieteticke-potraviny/",
+   "k": [
+    "mliek",
+    "mlek",
+    "dojcensk",
+    "kojenec",
+    "vyziv",
+    "nutri",
+    "fresubin",
+    "ensure",
+    "sond",
+    "lepok",
+    "bezlepk",
+    "fenylket",
+    "pku",
+    "dietet"
+   ]
+  },
+  {
+   "t": "Ochranný limit – vrátenie doplatkov",
+   "u": "/ochranny-limit/",
+   "k": [
+    "limit",
+    "vraten",
+    "vrati",
+    "preplat",
+    "spoluucast",
+    "ochrann"
+   ]
+  },
+  {
+   "t": "Výhody a príspevky poisťovní",
+   "u": "/vyhody-poistovni/",
+   "k": [
+    "poistov",
+    "vszp",
+    "dover",
+    "union",
+    "prispev",
+    "benefit",
+    "vyhod",
+    "bonus"
+   ]
+  },
+  {
+   "t": "Lieky bez doplatku",
+   "u": "/bez-doplatku/",
+   "k": [
+    "zadarmo",
+    "bezplat",
+    "zdarma"
+   ]
+  },
+  {
+   "t": "Lekárne na mape",
+   "u": "/lekarne/",
+   "k": [
+    "lekaren",
+    "lekarn",
+    "lekarni",
+    "apotek",
+    "apatyk"
+   ]
+  },
+  {
+   "t": "Pohotovostné lekárne dnes",
+   "u": "/lekarne/?sluzba=1",
+   "k": [
+    "pohotovostn",
+    "nonstop",
+    "sluzb"
+   ]
+  },
+  {
+   "t": "Lekárska pohotovosť na mape",
+   "u": "/lekarne/?typ=pohotovost",
+   "k": [
+    "pohotov",
+    "lsps",
+    "ambulantna pohot"
+   ]
+  },
+  {
+   "t": "Lekári na mape",
+   "u": "/lekarne/?typ=lekari",
+   "k": [
+    "lekar ",
+    "lekara",
+    "lekari",
+    "lekark",
+    "lekarov",
+    "doktor",
+    "ambulanc",
+    "ordinac",
+    "zubar",
+    "stomatol",
+    "gynekol",
+    "pediatr",
+    "detsky lekar",
+    "ocny",
+    "ocna",
+    "kardiol",
+    "neurol",
+    "psychiatr",
+    "kozny",
+    "dermatol",
+    "ortoped",
+    "urolog"
+   ]
+  },
+  {
+   "t": "Kto je môj obvodný lekár",
+   "u": "/kto-je-moj-lekar/",
+   "k": [
+    "obvod",
+    "vseobecn",
+    "praktick",
+    "spadam",
+    "rajon"
+   ]
+  },
+  {
+   "t": "Nemocnice a oddelenia",
+   "u": "/nemocnice/",
+   "k": [
+    "nemocnic",
+    "spital",
+    "oddelen",
+    "fakultn"
+   ]
+  },
+  {
+   "t": "Čakanie na operáciu",
+   "u": "/cakacie-lehoty/",
+   "k": [
+    "operac",
+    "cakac",
+    "cakan",
+    "lehot",
+    "koleno",
+    "bedro",
+    "katarakt",
+    "sosovk"
+   ]
+  },
+  {
+   "t": "Kúpele a indikácie",
+   "u": "/kupele/",
+   "k": [
+    "kupel",
+    "lazn",
+    "rehabil",
+    "liecebn pobyt"
+   ]
+  },
+  {
+   "t": "Výpadky liekov",
+   "u": "/vypadky/",
+   "k": [
+    "vypad",
+    "nedostup",
+    "nedostat",
+    "chyba",
+    "nie je",
+    "nieje"
+   ]
+  },
+  {
+   "t": "Stiahnuté lieky a oznamy ŠÚKL",
+   "u": "/upozornenia-sukl/",
+   "k": [
+    "stiahnut",
+    "stiahol",
+    "staz",
+    "sukl",
+    "dhpc",
+    "falsif"
+   ]
+  },
+  {
+   "t": "Zmeny doplatkov",
+   "u": "/zmeny/",
+   "k": [
+    "zmen",
+    "zdraz",
+    "zlacn",
+    "novy zoznam",
+    "januar",
+    "2027"
+   ]
+  },
+  {
+   "t": "Optiky na mape",
+   "u": "/lekarne/?typ=optiky",
+   "k": [
+    "optik",
+    "okuliar",
+    "sosovk"
+   ]
+  },
+  {
+   "t": "Pobočky poisťovní na mape",
+   "u": "/lekarne/?typ=poistovne",
+   "k": [
+    "pobock"
+   ]
+  },
+  {
+   "t": "Opýtať sa AI asistenta",
+   "u": "/asistent/",
+   "k": [
+    "ako ",
+    "preco ",
+    "kde ",
+    "kolko ",
+    "co je",
+    "otazk"
+   ]
+  }
+ ],
+ "ochorenia": {
+  "vysoky-krvny-tlak": [
+   "tlak",
+   "hypertenz",
+   "betablok",
+   "sartan"
+  ],
+  "cholesterol": [
+   "cholest",
+   "statin",
+   "tuky v krvi"
+  ],
+  "cukrovka": [
+   "cukrovk",
+   "diabet",
+   "cukor",
+   "inzulin"
+  ],
+  "stitna-zlaza": [
+   "stitn",
+   "tyreo",
+   "tyroid"
+  ],
+  "riedenie-krvi": [
+   "ried",
+   "zrazan",
+   "antikoag",
+   "trombo"
+  ],
+  "srdce": [
+   "srdc",
+   "arytm",
+   "angin"
+  ],
+  "astma-chochp": [
+   "astm",
+   "chochp",
+   "inhalat",
+   "dychan"
+  ],
+  "alergia": [
+   "alerg",
+   "antihist",
+   "senna"
+  ],
+  "zaludok-reflux": [
+   "zaludo",
+   "palenie",
+   "reflux",
+   "vred"
+  ],
+  "bolest-zapal": [
+   "bolest",
+   "zapal",
+   "analget",
+   "proti bolesti"
+  ],
+  "migrena": [
+   "migren",
+   "hlavy"
+  ],
+  "depresia-uzkost": [
+   "depres",
+   "uzkost",
+   "antidepres",
+   "panik"
+  ],
+  "spanok": [
+   "spank",
+   "spani",
+   "nespav",
+   "insomn"
+  ],
+  "psychiatria": [
+   "psychoz",
+   "schizo",
+   "bipol",
+   "antipsych"
+  ],
+  "epilepsia": [
+   "epilep",
+   "zachvat"
+  ],
+  "parkinson": [
+   "parkins"
+  ],
+  "demencia": [
+   "demenc",
+   "alzheim",
+   "pamat"
+  ],
+  "dna": [
+   "dna ",
+   "kyselina mocov"
+  ],
+  "prostata-mocovy-mechur": [
+   "prostat",
+   "mechur",
+   "mocen"
+  ],
+  "glaukom": [
+   "glauk",
+   "zeleny zakal",
+   "vnutroocn"
+  ],
+  "antibiotika": [
+   "antibio",
+   "infekc"
+  ],
+  "pohlavne-hormony": [
+   "antikoncep",
+   "hormon",
+   "estrogen",
+   "menopauz",
+   "klimakter"
+  ],
+  "osteoporoza": [
+   "osteopor",
+   "rednuti kost",
+   "kost"
+  ]
+ }
+}
