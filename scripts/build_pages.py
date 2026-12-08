@@ -33,9 +33,11 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo"]
+             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
+# odborný garant obsahu (farmaceut): ("Meno Priezvisko", "PharmDr., farmaceut v lekárni …") – zatiaľ nie je
+REVIEWER = None
 CONTACT = "kontakt@doplatkyliekov.sk"  # presmerované cez Cloudflare Email Routing
 SUKL_DB = "https://www.sukl.sk/rozsirene-vyhladavanie?search_type=drugs"
 _SUKL_NAMES = None
@@ -359,7 +361,7 @@ MENU = [
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
     ("Pre lekárov a médiá", [("/pre-lekarov/", "Ťahák pre ambulancie"), ("/data/", "Dáta pre novinárov"), ("/index-doplatkov/", "Index doplatkov"),
                              ("/statistiky/", "Doplatky v číslach"), ("/vlozit/", "Kalkulačka na váš web"), ("/na-vytlacenie/", "Plagát a letáky na vytlačenie")], "fold"),
-    ("O webe", [("/o-nas/", "O nás"), ("/kontakt/", "Kontakt"), ("/ochrana-sukromia/", "Ochrana súkromia"),
+    ("O webe", [("/o-nas/", "O nás"), ("/ako-pocitame/", "Ako počítame"), ("/kontakt/", "Kontakt"), ("/ochrana-sukromia/", "Ochrana súkromia"),
                 ("/pristupnost/", "Vyhlásenie o prístupnosti")], "fold"),
 ]
 
@@ -660,7 +662,7 @@ def site_footer_l(L, platnost_html, alts):
   </footer>"""
 
 
-def page_l(L, title, description, path, body, alts, jsonld=None, script="", og=None):
+def page_l(L, title, description, path, body, alts, jsonld=None, script="", og=None, noindex=False):
     og_url = BASE + (og or "/og/default.jpg")
     url = BASE + path
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
@@ -672,7 +674,7 @@ def page_l(L, title, description, path, body, alts, jsonld=None, script="", og=N
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{esc(url)}">
-{hreflang_links(alts)}
+{'<meta name="robots" content="noindex,follow">' if noindex else hreflang_links(alts)}
 <meta property="og:url" content="{esc(url)}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
@@ -829,7 +831,9 @@ def drug_page_l(L, c):
     {notes}
   </section>"""
     path = D + p["slug"] + "/"
-    write(path, page_l(L, L["drug_title"].format(name=p["name"], pk=pk), desc, path, body, alt_paths("drug", p["slug"]), og=c["og"]))
+    # noindex (8. 12. 2026): ~9 tisíc preložených šablónových stránok liekov po novembrovom core update ťahalo dole kvalitu webu;
+    # stránky ostávajú pre ľudí (prepínač jazyka), Google indexuje len slovenské
+    write(path, page_l(L, L["drug_title"].format(name=p["name"], pk=pk), desc, path, body, alt_paths("drug", p["slug"]), og=c["og"], noindex=True))
     return path
 
 
@@ -1423,6 +1427,7 @@ def extract_css():
 
 
 PLATNOST = ""
+BUILD_ISO = dt.date.today().isoformat()  # dátum zostavenia = posledná aktualizácia stránok
 
 
 LIMIT_ROK = 2026  # rok, pre ktorý platia sumy na stránke /ochranny-limit/ (po zverejnení nových súm ich aktualizovať)
@@ -1604,7 +1609,7 @@ def sec_hero(path, body):
     return body[:i] + hero + body[j + len("</section>"):]
 
 
-def page(title, description, path, body, jsonld=None, script="", og=None, alts=None):
+def page(title, description, path, body, jsonld=None, script="", og=None, alts=None, hreflang=True):
     og_url = BASE + (og or "/og/default.jpg")
     url = BASE + path
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
@@ -1617,7 +1622,7 @@ def page(title, description, path, body, jsonld=None, script="", og=None, alts=N
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(description)}">
 <link rel="canonical" href="{esc(url)}">
-{hreflang_links(alts) if alts else ""}
+{hreflang_links(alts) if alts and hreflang else ""}
 <meta property="og:url" content="{esc(url)}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(description)}">
@@ -2222,6 +2227,7 @@ def build():
     </div>
     <ul class="rows">{''.join(rows)}</ul>
     <p class="slip-foot">Porovnanie liekov s rovnakou účinnou látkou, silou a veľkosťou balenia ({plural_lieky(len(items))}). Doplatok je maximálna suma v lekárni.</p>
+    <p class="slip-foot src-line">Zdroj: Zoznam kategorizovaných liekov MZ SR platný od {esc(PLATNOST)} · Aktualizované {sk_date(BUILD_ISO)} · <a href="/ako-pocitame/">Ako počítame</a></p>
   </section>
 {alert_form(p["kod"], heading="Upozorníme vás, keď sa doplatok zmení", compact=True)}
 {print_doc(p, g, items, PLATNOST) if saving > 0.005 else ""}
@@ -2244,12 +2250,14 @@ def build():
         # MedicalWebPage, nie Drug: Drug je pre Google druh produktu (Product) a vyžaduje offers/review/aggregateRating
         # (Search Console 4. 11. 2026); web lieky nepredáva, preto stránka opisuje liek ako zdravotnícku tému
         drug_ld = {"@context": "https://schema.org", "@type": "MedicalWebPage", "name": title, "url": BASE + path,
-                   "description": desc, "inLanguage": "sk",
+                   "description": desc, "inLanguage": "sk", "dateModified": BUILD_ISO,
+                   "isBasedOn": "https://www.health.gov.sk/odbornik/kategorizacia-a-cenotvorba/kategorizacia-liekov/zoznam-kategorizovanych-liekov/",
+                   "publisher": {"@type": "Organization", "name": OPERATOR, "url": BASE + "/"},
                    "about": {"@type": "MedicalEntity", "name": p["name"], "alternateName": g["s"],
                              "code": {"@type": "MedicalCode", "codeValue": g["a"], "codingSystem": "ATC"}}}
         if chain:
             drug_ld["keywords"] = ", ".join([g["s"], chain[-1][1]])
-        write(path, page(title, desc, path, body, [breadcrumb_ld(crumb_items), drug_ld, faq_ld], script='<script src="/ceny.js" defer></script>', og=f"/og/latka/{subst_slug[g['s']]}.jpg", alts=alt_paths("drug", p["slug"])))
+        write(path, page(title, desc, path, body, [breadcrumb_ld(crumb_items), drug_ld, faq_ld], script='<script src="/ceny.js" defer></script>', og=f"/og/latka/{subst_slug[g['s']]}.jpg", alts=alt_paths("drug", p["slug"]), hreflang=False))
         # --- cudzojazyčné verzie stránky lieku ---
         ctx = {"p": p, "g": g, "items": items, "cheapest": cheapest, "saving": saving, "pk": pk, "vyp": vyp, "max_dop": max_dop,
                "vstate": vstate, "nxt": nxt, "change": change, "available": available, "chart": chart, "points": points,
@@ -3093,7 +3101,56 @@ def build():
     <p>Údaje majú informačný charakter. Doplatok v zozname je maximálny a lekáreň môže dať zľavu. O zmene lieku sa vždy poraďte s lekárom alebo lekárnikom. Ak nájdete chybu, napíšte nám na <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
     <p>Prevádzkovateľ: {esc(OPERATOR + OPERATOR_INFO)}.</p>
   </section>"""
+    body = body.replace("    <h2>Nezávislosť</h2>", '    <p>Podrobne: <a href="/ako-pocitame/">Ako počítame doplatky a náhrady</a>.</p>\n    <h2>Nezávislosť</h2>', 1)
     write("/o-nas/", page("O nás – doplatkyliekov.sk", "Kto prevádzkuje doplatkyliekov.sk, odkiaľ sú údaje o doplatkoch za lieky a ako často ich aktualizujeme.", "/o-nas/", body, breadcrumb_ld(crumb_items)))
+
+    # --- Ako počítame (metodika a zdroje; 8. 12. 2026 po novembrovom core update – dôveryhodnosť pre zdravotnícky obsah) ---
+    crumb_items = [("Domov", "/"), ("O nás", "/o-nas/"), ("Ako počítame", None)]
+    if REVIEWER:
+        review_html = (f"<p>Metodiku a texty na webe odborne skontroloval(a) <strong>{esc(REVIEWER[0])}</strong>, {esc(REVIEWER[1])}. "
+                       f"Posledná kontrola: {sk_date(BUILD_ISO)}.</p>")
+    else:
+        review_html = ("<p>Web zatiaľ nemá odborného garanta. Údaje preberáme z úradných zoznamov bez úprav a texty o zámene liekov "
+                       "vychádzajú z platných pravidiel výdaja. Ak ste farmaceut alebo lekár a chcete obsah skontrolovať, "
+                       f'napíšte nám na <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>')
+    body = f"""{crumbs(crumb_items)}
+  <section class="intro">
+    <p class="eyebrow">Metodika</p>
+    <h1 class="page-h1">Ako počítame doplatky a náhrady</h1>
+    <p class="page-sub">Odkiaľ sú čísla na webe, ako vyberáme lacnejšiu náhradu a ako často údaje aktualizujeme.</p>
+  </section>
+  <section class="article">
+    <h2>Zdroje údajov</h2>
+    <ul>
+      <li><strong>Zoznam kategorizovaných liekov</strong> Ministerstva zdravotníctva SR (<a href="https://www.health.gov.sk/odbornik/kategorizacia-a-cenotvorba/kategorizacia-liekov/zoznam-kategorizovanych-liekov/" rel="noopener">health.gov.sk</a>): konečná cena, úhrada poisťovne, doplatok pacienta, skupiny zameniteľných liekov, preskripčné a indikačné obmedzenia. Aktuálny zoznam platí od {esc(PLATNOST)}.</li>
+      <li><strong>Register liekov ŠÚKL</strong>: spôsob výdaja (na predpis, bez predpisu) a odkazy na písomnú informáciu pre používateľa a súhrn charakteristických vlastností lieku (SPC).</li>
+      <li><strong>Hlásenia ŠÚKL o dodávkach</strong>: prerušenia a ukončenia dodávok liekov, a <strong>bezpečnostné oznamy ŠÚKL</strong>: stiahnutia z trhu a oznamy pre zdravotníkov (DHPC).</li>
+      <li><strong>Zoznamy MZ SR</strong> zdravotníckych pomôcok a dietetických potravín a sumy ochranného limitu podľa zákona č. 577/2004 Z. z.</li>
+    </ul>
+    <h2>Ako počítame doplatok</h2>
+    <p>Doplatok je rozdiel medzi konečnou cenou lieku a sumou, ktorú hradí zdravotná poisťovňa. Preberáme ho zo zoznamu ministerstva bez úprav. Je to <strong>maximálna</strong> suma: lekáreň môže dať zľavu, takže zaplatíte rovnako alebo menej. Ak patríte medzi poistencov s <a href="/ochranny-limit/">ochranným limitom</a>, po jeho prekročení vám poisťovňa doplatky vráti.</p>
+    <h2>Ako vyberáme lacnejšiu náhradu</h2>
+    <p>Porovnávame len lieky z tej istej skupiny v zozname ministerstva: s rovnakou účinnou látkou, cestou podania, silou a porovnateľnou veľkosťou balenia. Takéto lieky poisťovňa hradí rovnakou sumou a líšia sa len doplatkom. Ako náhradu ukážeme liek s najnižším doplatkom v skupine. Lieky s inou silou alebo inou látkou nikdy neoznačujeme ako náhradu, o takej zmene rozhoduje lekár.</p>
+    <p>Lekárnik môže vydať liek s rovnakou látkou od iného výrobcu, ak lekár na recepte nevyznačil, že liek sa nesmie zamieňať. Lieky sa môžu líšiť pomocnými látkami, vzhľadom a balením. Pri pochybnostiach sa poraďte s lekárom alebo lekárnikom.</p>
+    <h2>Ročná úspora</h2>
+    <p>Pri liekoch na dlhodobé užívanie ukazujeme, koľko ušetríte za rok, ak užívate jedno balenie mesačne (rozdiel v doplatku × 12). Pri antibiotikách, liekoch proti bolesti a ďalších liekoch na krátkodobé užívanie ročnú úsporu neuvádzame.</p>
+    <h2>Ako často aktualizujeme</h2>
+    <p>Zoznam ministerstva kontrolujeme automaticky každý deň ráno. Nový mesačný zoznam sa na webe prejaví v deň, keď začne platiť; ak je zverejnený vopred, ukážeme aj budúce zmeny doplatkov. Hlásenia ŠÚKL o dodávkach kontrolujeme denne, register liekov mesačne. Pri každom lieku uvádzame, podľa ktorého zoznamu je jeho doplatok a kedy bola stránka naposledy aktualizovaná.</p>
+    <h2>Odborná kontrola</h2>
+    {review_html}
+    <h2>Chyby a opravy</h2>
+    <p>Ak nájdete nesprávny údaj, napíšte nám na <a href="mailto:{CONTACT}">{CONTACT}</a>. Chybu opravíme spravidla do jedného pracovného dňa. Údaje majú informačný charakter a nenahrádzajú radu lekára ani lekárnika.</p>
+    <p>Prevádzkovateľ: {esc(OPERATOR + OPERATOR_INFO)}. Pozrite aj <a href="/o-nas/">O nás</a>.</p>
+  </section>"""
+    about_ld = {"@context": "https://schema.org", "@type": "WebPage", "name": "Ako počítame doplatky a náhrady", "url": BASE + "/ako-pocitame/",
+                "inLanguage": "sk", "dateModified": BUILD_ISO,
+                "publisher": {"@type": "Organization", "name": OPERATOR, "url": BASE + "/", "email": CONTACT}}
+    if REVIEWER:
+        about_ld["reviewedBy"] = {"@type": "Person", "name": REVIEWER[0], "jobTitle": REVIEWER[1]}
+    write("/ako-pocitame/", page("Ako počítame doplatky a lacnejšie náhrady – metodika a zdroje",
+                                 "Odkiaľ sú údaje o doplatkoch za lieky (MZ SR, ŠÚKL), ako vyberáme lacnejšiu náhradu s rovnakou látkou a ako často údaje aktualizujeme.",
+                                 "/ako-pocitame/", body, [breadcrumb_ld(crumb_items), about_ld]))
+    urls.append(("/ako-pocitame/", "0.4"))
 
     # --- Kontakt ---
     crumb_items = [("Domov", "/"), ("Kontakt", None)]
