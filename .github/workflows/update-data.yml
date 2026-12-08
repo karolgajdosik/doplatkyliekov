@@ -50,6 +50,10 @@ jobs:
       - name: Overiť generovanie podstránok
         run: python scripts/build_pages.py
 
+      - name: Kontrola prechodu na nové zoznamy a sumy ochranného limitu
+        continue-on-error: true
+        run: python scripts/kontrola_zoznamov.py
+
       - name: Uložiť zmeny
         run: |
           git add -A data site/data.json site/sitemap.xml
@@ -68,6 +72,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh issue create --title "Poisťovňa zmenila podmienky benefitov ($(date +%-d.%-m.%Y))" --body-file vyhody_zmena.md
+
+      - name: Upozorniť na problém so zoznamami (issue, najviac jedno otvorené)
+        if: ${{ !cancelled() && hashFiles('kontrola_zoznamov.md') != '' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list --state open --search "Kontrola zoznamov in:title" --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body-file kontrola_zoznamov.md
+          else gh issue create --title "Kontrola zoznamov: treba skontrolovať ($(date +%-d.%-m.%Y))" --body-file kontrola_zoznamov.md; fi
 
       - name: Rozoslať e-mailové upozornenia
         # beží aj keď sťahovanie zlyhá – použijú sa posledné uložené dáta
