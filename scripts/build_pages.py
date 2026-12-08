@@ -1533,6 +1533,22 @@ def feedback_box(kod):
             '<p class="fb-thanks" hidden>Ďakujeme. Ak vám niečo chýbalo, napíšte nám na <a href="mailto:kontakt@doplatkyliekov.sk">kontakt@doplatkyliekov.sk</a>.</p></section>')
 
 
+def brand_of(name):
+    """Obchodný názov lieku bez sily a liekovej formy: „Eliquis 5 mg filmom obalené tablety“ → „Eliquis“."""
+    m = re.match(r"^(.*?)(?=\s\d|\s*\d+\s*x|$)", name or "")
+    b = (m.group(1) if m else "").strip(" ,-")
+    return b or (name or "").split(" ")[0]
+
+
+def faq_block(qa, heading="Časté otázky"):
+    """Viditeľné otázky a odpovede (.faq) + FAQPage JSON-LD s rovnakým textom. qa: [(otázka, odpoveď ako HTML)]."""
+    html_ = (f'  <section class="faq-wrap"><h2>{esc(heading)}</h2><div class="faq">'
+             + "".join(f"<details><summary>{esc(q)}</summary><p>{a}</p></details>" for q, a in qa) + "</div></section>")
+    ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": html.unescape(re.sub(r"<[^>]+>", "", a))}} for q, a in qa]}
+    return html_, ld
+
+
 def drug_title(p, pk, cheapest, saving):
     """Krátky titulok do výsledkov Googlu (do ~60 znakov): názov so silou, počet kusov, doplatok, cena alebo náhrada.
     Ľudia hľadajú „<liek> cena“, „<liek> doplatok“ a „<liek> náhrada“ (Search Console, 11/2026)."""
@@ -2027,6 +2043,28 @@ def build():
         if chain:
             desc += f" Skupina: {chain[-1][1]}."
 
+        # časté otázky: odpovedajú presne na dopyty „<liek> cena“, „<liek> doplatok“, „<liek> náhrada“
+        qa = [(f"Koľko stojí {p['name']} v lekárni?",
+               f"Cena v lekárni je {eur(p['konc'])} ({esc(pk)}). Zdravotná poisťovňa hradí {eur(p['uzp'])}, "
+               f"vy doplatíte najviac {eur(p['dop'])}. Údaje sú zo zoznamu kategorizovaných liekov platného od {esc(PLATNOST)}.")]
+        if saving > 0.005:
+            qa.append((f"Existuje lacnejšia náhrada za {brand_of(p['name'])}?",
+                       f"Áno. Najlacnejší liek s rovnakou látkou ({esc(g['s'])}), silou a balením je "
+                       f'<a href="/liek/{esc(cheapest["slug"])}/">{esc(cheapest["name"])}</a> s doplatkom {eur(cheapest["dop"])}. '
+                       f"Ušetríte {eur(saving)} na jednom balení."))
+            qa.append(("Môže mi lekárnik vydať lacnejší liek namiesto predpísaného?",
+                       "Áno, ak lekár na recepte nevyznačil, že liek sa nesmie zamieňať. Opýtajte sa lekárnika na verziu "
+                       "s rovnakou látkou a nižším doplatkom. Pri pochybnostiach sa poraďte s lekárom."))
+        elif len(items) > 1:
+            qa.append((f"Existuje lacnejšia náhrada za {brand_of(p['name'])}?",
+                       f"Nie. {esc(p['name'])} už patrí medzi lieky s najnižším doplatkom ({eur(p['dop'])}) "
+                       f"spomedzi {plural_lieky(len(items))} s látkou {esc(g['s'])} v tejto sile a balení."))
+        else:
+            qa.append((f"Existuje náhrada za {brand_of(p['name'])}?",
+                       f"V zozname hradených liekov nie je iný liek s látkou {esc(g['s'])} v rovnakej sile a balení. "
+                       f'Pozrite <a href="{s_url}">iné sily a balenia</a> alebo sa poraďte s lekárom.'))
+        faq_html, faq_ld = faq_block(qa)
+
         rows = []
         for x in items:
             cls = "row" + (" sel" if x is p else "") + (" best" if cheapest and x["dop"] == cheapest["dop"] else "")
@@ -2236,6 +2274,7 @@ def build():
     <h2>Koľko ľudia naozaj zaplatili</h2>
     <div class="ceny-out"><p class="hint">Načítavam…</p></div>
   </section>
+{faq_html}
 {ai_card(p)}
 {feedback_box(p["kod"])}
   <p><a class="cta" href="{s_url}">Všetky sily a balenia: {esc(g['s'])} →</a></p>
@@ -2249,7 +2288,7 @@ def build():
                              "code": {"@type": "MedicalCode", "codeValue": g["a"], "codingSystem": "ATC"}}}
         if chain:
             drug_ld["keywords"] = ", ".join([g["s"], chain[-1][1]])
-        write(path, page(title, desc, path, body, [breadcrumb_ld(crumb_items), drug_ld], script='<script src="/ceny.js" defer></script>', og=f"/og/latka/{subst_slug[g['s']]}.jpg", alts=alt_paths("drug", p["slug"])))
+        write(path, page(title, desc, path, body, [breadcrumb_ld(crumb_items), drug_ld, faq_ld], script='<script src="/ceny.js" defer></script>', og=f"/og/latka/{subst_slug[g['s']]}.jpg", alts=alt_paths("drug", p["slug"])))
         # --- cudzojazyčné verzie stránky lieku ---
         ctx = {"p": p, "g": g, "items": items, "cheapest": cheapest, "saving": saving, "pk": pk, "vyp": vyp, "max_dop": max_dop,
                "vstate": vstate, "nxt": nxt, "change": change, "available": available, "chart": chart, "points": points,
@@ -2278,6 +2317,23 @@ def build():
             lis.append(f'<li><h3>{esc(g["f"])}</h3>{save}{lines}</li>')
         n_items = sum(len(g["i"]) for g in gs)
         chain = atc_chain(gs[0]["a"])
+        allit = [x for g in gs for x in g["i"] if x["dop"] is not None]
+        qa = []
+        if allit:
+            lo = min(allit, key=lambda x: (x["dop"], norm(x["name"])))
+            hi = max(x["dop"] for x in allit)
+            n0 = sum(1 for x in allit if x["dop"] < 0.005)
+            qa.append((f"Koľko sa dopláca za lieky s látkou {s}?",
+                       f"Doplatok za {plural_lieky(len(allit))} s látkou {esc(s)} je od {eur(lo['dop'])} do {eur(hi)} za balenie"
+                       + (f", {plural_lieky(n0)} je bez doplatku" if n0 else "") + ". Presná suma závisí od sily, veľkosti balenia a výrobcu."))
+            qa.append((f"Ktorý liek s látkou {s} je najlacnejší?",
+                       f'Najnižší doplatok má <a href="/liek/{esc(lo["slug"])}/">{esc(lo["name"])}</a> ({eur(lo["dop"])}). '
+                       "Porovnávajte však len lieky s rovnakou silou a balením; o zmene sily rozhoduje lekár."))
+        if best_saving > 0.005:
+            qa.append(("Môžem dostať lacnejší liek s rovnakou látkou?",
+                       f"Áno. V rámci rovnakej sily a balenia je rozdiel v doplatku až {eur(best_saving)}. Lekárnik vám môže vydať "
+                       "lacnejšiu verziu, ak lekár na recepte nevyznačil, že liek sa nesmie zamieňať."))
+        faq_html, faq_ld = faq_block(qa) if qa else ("", None)
         desc = (f"Doplatky za lieky s účinnou látkou {s}: {plural_lieky(n_items)} v {len(gs)} "
                 f"{'sile a balení' if len(gs) == 1 else 'silách a baleniach'}."
                 + (f" Pri výbere lacnejšej verzie ušetríte až {eur(best_saving)} na balení." if best_saving > 0.005 else "")
@@ -2300,8 +2356,14 @@ def build():
     {purpose}
   </section>
   <ul class="glist">{''.join(lis)}</ul>
+{faq_html}
 {NOTES}"""
-        write(path, page(f"{s} – doplatky za lieky a lacnejšie alternatívy", desc, path, body, breadcrumb_ld(crumb_items), og=f"/og/latka/{subst_slug[s]}.jpg"))
+        # titulok s číslom (najnižší doplatok) – vo výsledkoch Googlu vyčnieva viac ako všeobecný text
+        _od = "0 €" if allit and lo["dop"] < 0.005 else (eur(lo["dop"]) if allit else "")
+        s_title = f"{s}: doplatok od {_od}, lacnejšie náhrady" if allit else f"{s} – doplatky za lieky"
+        if len(s_title) > 65:
+            s_title = f"{s}: doplatok od {_od}" if allit else s
+        write(path, page(s_title, desc, path, body, [breadcrumb_ld(crumb_items)] + ([faq_ld] if faq_ld else []), og=f"/og/latka/{subst_slug[s]}.jpg"))
         urls.append((path, "0.7"))
 
     # --- ATC skupiny ---
