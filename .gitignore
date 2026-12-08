@@ -56,6 +56,7 @@ site/miesta.json
 site/dieteticke-potraviny/
 site/dp.json
 site/neh.json
+site/hladanie.json
 vyhody_zmena.md
 site/lekari.json
 lh/
@@ -71,3 +72,4 @@ site/nemocnica/
 site/dostupnost-lekarov/
 site/telo/
 site/lekarne_reg.json
+kontrola_zoznamov.md

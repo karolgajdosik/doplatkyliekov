@@ -232,6 +232,20 @@ await check('Dietetické potraviny a nehradené lieky', async () => {
   return `${n} výsledkov pre „nutridrink“, ${rows} potravín v skupine, ${neh} nehradených liekov pre „ibalgin“`;
 });
 
+await check('Hľadanie bez výsledku: Možno hľadáte', async () => {
+  await page.goto(BASE + '/');
+  await page.waitForFunction(() => document.querySelectorAll('#chips .chip').length > 0, null, { timeout: 15000 });
+  await page.fill('#q', 'pásiky do glukomeru');
+  await page.waitForSelector('#results a.neh-row[href^="/pomocky/"]', { timeout: 15000 });
+  await page.fill('#q', 'pohotovosť');
+  await page.waitForSelector('#results a.neh-row[href^="/lekarne/"]', { timeout: 15000 });
+  await page.goto(BASE + '/pomocky/?q=pásiky');
+  await page.waitForSelector('#zp-out li a', { timeout: 15000 });
+  const n = await page.$$eval('#zp-out li', (l) => l.length);
+  assert(n >= 2, `pomôcky pre „pásiky“ vrátili ${n} výsledkov`);
+  return `odkazy na pomôcky a pohotovosť, ${n} pomôcok pre „pásiky“`;
+});
+
 await check('Kto je môj obvodný lekár', async () => {
   await page.goto(BASE + '/kto-je-moj-lekar/');
   assert(await page.$('#ob-q'), 'chýba vyhľadávanie obce');

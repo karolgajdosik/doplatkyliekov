@@ -164,6 +164,20 @@ async function runTool(env, request, name, input, refs) {
   } catch (e) { return 'Údaje sa nepodarilo načítať.'; }
 }
 
+// Hranice nulového ochranného limitu: 60 % a 180 % priemernej mzdy (ŠÚ SR) spred dvoch rokov. Rovnaká tabuľka je PMMZ
+// v scripts/build_pages.py; scripts/kontrola_zoznamov.py overuje, že sa zhodujú. Na nový rok doplniť jeden riadok.
+const PMMZ = { 2026: 1524.00, 2027: 1620.00 };
+const eurSk = (n) => n.toLocaleString('sk-SK', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u00a0/g, ' ');
+function limitText(now = new Date()) {
+  const y = now.getUTCFullYear(), m = now.getUTCMonth() + 1;
+  const known = Object.keys(PMMZ).map(Number).filter((r) => r <= y);
+  const r = PMMZ[y] ? y : (known.length ? Math.max(...known) : Math.min(...Object.keys(PMMZ).map(Number)));
+  const h = (rok) => `${eurSk(PMMZ[rok] * 0.6)} € mesačne a ${eurSk(PMMZ[rok] * 1.8)} € za štvrťrok`;
+  let t = `Hranice pre nulový limit v roku ${r} sú ${h(r)}; limity 0 €, 12 € (ŤZP, invalidní dôchodcovia) a 30 € (starobní dôchodcovia) sa nemenia.`;
+  if (m === 12 && PMMZ[y + 1]) t += ` Od 1. 1. ${y + 1} (už pre 1. štvrťrok) platia hranice ${h(y + 1)}.`;
+  return t;
+}
+
 function systemPrompt(platnost, next, kod, lang) {
   return `Si AI asistent webu doplatkyliekov.sk. Pomáhaš ľuďom na Slovensku zorientovať sa v doplatkoch za lieky hradené zdravotnou poisťovňou.
 
@@ -173,7 +187,7 @@ Pravidlá:
 - Pred odpoveďou o konkrétnom lieku vždy použi nástroj. Ak je dotaz nejednoznačný (viac síl alebo balení), stručne vymenuj možnosti alebo sa dopýtaj.
 - Ceny píš v eurách s desatinnou čiarkou. Pri liekoch pridaj odkaz v tvare [Názov](/liek/...). Odkazy na iné stránky webu tiež ako [text](/cesta/).
 - Pri konkrétnom lieku uveď jeho doplatok, najlacnejšiu alternatívu a rozdiel. Ak má liek viac balení alebo síl, uveď každé zvlášť.
-- Ochranný limit: štvrťročný príjem = mesačný dôchodok × 3 (plus iné príjmy). Hranice sú 914,40 € mesačne a 2 743,20 € za štvrťrok. Počítaj presne, postup ukáž krátko.
+- Ochranný limit: štvrťročný príjem = mesačný dôchodok × 3 (plus iné príjmy). ${limitText()} Počítaj presne, postup ukáž krátko.
 - Lacnejšia alternatíva znamená liek s rovnakou účinnou látkou, silou a veľkosťou balenia. Doplatok je maximálny, lekáreň môže dať zľavu.
 - Nie si lekár ani lekárnik. Nestanovuj diagnózu, neodporúčaj dávkovanie ani začatie, ukončenie či zmenu liečby. Pri lacnejšej alternatíve vždy dodaj, nech zmenu preberú s lekárom alebo lekárnikom; pri liekoch na epilepsiu, štítnu žľazu a riedenie krvi to zdôrazni.
 - Nepoužívaj propagačné výrazy o liekoch (najlepší, odporúčaný a pod.). Hovor o doplatkoch a faktoch zo zoznamu.

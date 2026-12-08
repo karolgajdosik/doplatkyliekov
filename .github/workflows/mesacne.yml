@@ -9,6 +9,14 @@ on:
         description: "Preskočiť príbalové letáky (len lekárne)"
         type: boolean
         default: false
+      len_nenajdene:
+        description: "Len e-mail s hľadaniami bez výsledku (bez sťahovania dát)"
+        type: boolean
+        default: false
+      mesiac:
+        description: "Mesiac pre e-mail s hľadaniami bez výsledku (RRRR-MM, prázdne = predošlý mesiac)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -28,12 +36,15 @@ jobs:
           python-version: "3.12"
       - run: pip install openpyxl==3.1.5 striprtf==0.0.29 "pypdf>=5,<8"
       - name: Nemocnice, čakanie na operácie, sieť ambulancií (MZ SR, ÚDZS)
+        if: ${{ !inputs.len_nenajdene }}
         continue-on-error: true
         run: python scripts/build_nemocnice.py
       - name: Kúpele a indikácie (MZ SR)
+        if: ${{ !inputs.len_nenajdene }}
         continue-on-error: true
         run: python scripts/build_kupele.py
       - name: Register liekov ŠÚKL (výdaj, nehradené lieky)
+        if: ${{ !inputs.len_nenajdene }}
         continue-on-error: true
         run: |
           set +e
@@ -41,6 +52,7 @@ jobs:
           echo "::notice title=register::$(tail -n 3 reg.log | tr '\n' ' ' | head -c 900)"
           exit $code
       - name: Lekárne z OpenStreetMap
+        if: ${{ !inputs.len_nenajdene }}
         continue-on-error: true
         run: |
           set +e
@@ -48,6 +60,7 @@ jobs:
           echo "::notice title=lekarne::$(tail -n 4 lek.log | tr '\n' ' ' | head -c 900)"
           exit $code
       - name: Pobočky zdravotných poisťovní
+        if: ${{ !inputs.len_nenajdene }}
         continue-on-error: true
         run: |
           set +e
@@ -55,7 +68,7 @@ jobs:
           echo "::notice title=pobocky::$(tail -n 4 pob.log | tr '\n' ' ' | head -c 900)"
           exit $code
       - name: Príbalové letáky zo ŠÚKL
-        if: ${{ !inputs.bez_letakov }}
+        if: ${{ !inputs.bez_letakov && !inputs.len_nenajdene }}
         continue-on-error: true
         run: |
           sudo apt-get update -qq >/dev/null && sudo apt-get install -y -qq catdoc poppler-utils >/dev/null
@@ -73,8 +86,10 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
           BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
-        run: python scripts/nenajdene.py
+          MESIAC: ${{ inputs.mesiac }}
+        run: python scripts/nenajdene.py ${MESIAC:+--mesiac "$MESIAC"}
       - name: Uložiť zmeny
+        if: ${{ !inputs.len_nenajdene }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
