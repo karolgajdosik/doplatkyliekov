@@ -3649,6 +3649,8 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     from build_info_pages import build_info_pages
     build_info_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                       "urls": urls, "DATA": DATA})
+    from build_hladanie import build_hladanie
+    build_hladanie({"SITE": SITE, "CONDITIONS": CONDITIONS})
     from build_nemocnice_pages import build_nemocnice_pages, EXTRA_ROWS as NM_EXTRA_ROWS, ZZS_ROWS as NM_ZZS_ROWS
     nem_paths, _ = build_nemocnice_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                                           "urls": urls, "DATA": DATA, "slugify": slugify, "BASE": BASE})
