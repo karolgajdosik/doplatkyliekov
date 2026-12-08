@@ -107,6 +107,11 @@
     }
     grp('Najčastejšie', top);
     grp('Všetky odbornosti', idx.sort(function (a, b) { return d.o[a].localeCompare(d.o[b], 'sk'); }));
+    /* ?odb=Kardiológia – predvolená odbornosť (odkazy z 3D tela) */
+    var q = (/[?&]odb=([^&]+)/.exec(location.search) || [])[1];
+    if (q) { try { q = decodeURIComponent(q.replace(/\+/g, ' ')); } catch (e) { q = ''; } }
+    var hit = q && idx.filter(function (k) { return d.o[k] === q; })[0];
+    if (hit != null && hit !== undefined && hit !== '') { odbSel.value = hit; odb = String(hit); }
   }
   function load(t) {
     t = t || typ;

@@ -69,6 +69,12 @@
 /lekarne.js
   Cache-Control: public, max-age=31536000, immutable
 
+/telo.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/telo3d.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /vlozit/embed.js
   Cache-Control: public, max-age=3600
   Access-Control-Allow-Origin: *
