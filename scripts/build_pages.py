@@ -1425,16 +1425,55 @@ def extract_css():
 PLATNOST = ""
 
 
-LIMIT_ROK = 2026  # rok, pre ktorý platia sumy na stránke /ochranny-limit/ (po zverejnení nových súm ich aktualizovať)
+# Ochranný limit (§ 87a zákona č. 577/2004 Z. z.): limity 0 €, 12 € a 30 € za štvrťrok sú pevné, menia sa len hranice nulového limitu:
+# dôchodok do 60 % a štvrťročný príjem do 180 % priemernej mesačnej mzdy v hospodárstve SR (ŠÚ SR) za rok, ktorý dva roky predchádza.
+# Na nový rok stačí doplniť jeden riadok (priemerná mzda vychádza začiatkom marca). scripts/kontrola_zoznamov.py upozorní, keď chýba,
+# a skontroluje, že tabuľka PMMZ vo functions/api/asistent.js má rovnaké čísla.
+PMMZ = {
+    2026: 1524.00,  # priemerná mzda za rok 2024
+    2027: 1620.00,  # priemerná mzda za rok 2025 (ŠÚ SR 3. 3. 2026); hranice 972,00 € a 2 916,00 €
+}
+
+
+def limit_rok(d=None):
+    """Rok, ktorého sumy limitu platia v daný deň (posledný známy, ak nový rok ešte nie je v PMMZ)."""
+    y = (d or dt.date.today()).year
+    return y if y in PMMZ else max(r for r in PMMZ if r <= y) if any(r <= y for r in PMMZ) else min(PMMZ)
+
+
+def limit_hranice(rok):
+    """(hranica mesačného dôchodku, hranica štvrťročného príjmu) ako text, napr. ("914,40", "2 743,20")."""
+    m = PMMZ[rok]
+    return eur(round(m * 0.6, 2))[:-2], eur(round(m * 1.8, 2))[:-2]
+
+
+LIMIT_ROK = limit_rok()  # rok, pre ktorý platia sumy na stránke /ochranny-limit/ (od 1. 1. sa prepne sám)
+LIM_MES, LIM_STV = limit_hranice(LIMIT_ROK)
 
 
 def limit_year_note():
-    """Od decembra do aktualizácie súm upozorní, že na nový rok sa limity menia (závisia od priemernej mzdy)."""
+    """V decembri upozorní na sumy na nový rok: ak sú známe, ukáže ich; inak napíše, že ich doplníme."""
     t = dt.date.today()
-    if (t.year == LIMIT_ROK and t.month == 12) or t.year > LIMIT_ROK:
-        return (f'<div class="alert warn" role="status"><strong>Sumy limitu na rok {LIMIT_ROK + 1}</strong><p>Od 1. 1. {LIMIT_ROK + 1} sa limity menia, '
-                f'pretože závisia od priemernej mzdy. Nižšie sú sumy na rok {LIMIT_ROK}; nové doplníme hneď, ako ich zverejní ministerstvo zdravotníctva.</p></div>')
+    if t.month != 12 and t.year <= LIMIT_ROK:
+        return ""
+    ny = t.year + 1 if t.month == 12 else t.year
+    if ny in PMMZ and ny != LIMIT_ROK:
+        m, q = limit_hranice(ny)
+        return (f'<div class="alert warn" role="status"><strong>Od 1. 1. {ny} platia nové hranice</strong><p>Nulový limit budú mať dôchodcovia '
+                f'a ľudia s preukazom ŤZP s dôchodkom do <strong>{m} €</strong> mesačne a celkovým príjmom do <strong>{q} €</strong> za štvrťrok '
+                f'(teraz {LIM_MES} € a {LIM_STV} €). Limity 0 €, 12 € a 30 € sa nemenia. Rozhoduje váš príjem k 1. dňu štvrťroka, '
+                f'takže nové hranice platia už pre doplatky za 1. štvrťrok {ny}.</p></div>')
+    if ny not in PMMZ:
+        return (f'<div class="alert warn" role="status"><strong>Sumy limitu na rok {ny}</strong><p>Od 1. 1. {ny} sa hranice limitu menia, '
+                f'pretože závisia od priemernej mzdy. Nižšie sú sumy na rok {LIMIT_ROK}; nové doplníme hneď, ako budú známe.</p></div>')
     return ""
+
+
+def lim_l(txt):
+    """Preložené stránky limitu (scripts/langs.py) majú sumy na rok 2026: nahradí ich sumami na LIMIT_ROK."""
+    hu_suf = "as es es as es ös os es as es".split()[LIMIT_ROK % 10]  # maďarská prípona roka (2026-os, 2027-es)
+    return (txt.replace("2026-os", f"{LIMIT_ROK}-{hu_suf}").replace("2026", str(LIMIT_ROK))
+            .replace("914,40", LIM_MES).replace("2 743,20", LIM_STV))
 
 
 def year_save(saving):
@@ -2435,6 +2474,13 @@ def build():
               "zp_ok": zp_ok, "vytvorene": dt.date.today().isoformat()}
         ny_file.write_text(json.dumps(ny, ensure_ascii=False, indent=1), encoding="utf-8")
     if ny and dt.date.today().isoformat() <= f"{ny['rok']}-01-31":
+        # po 1. 1. sa súhrn už neprepočítava; pomôcky a potraviny však môžu prísť neskôr, preto stav zoznamov dopočítame
+        for _k, _f in (("zp_ok", "zp.json"), ("dp_ok", "dp.json")):
+            try:
+                if not ny.get(_k) and json.loads((DATA / _f).read_text(encoding="utf-8")).get("od", "") >= ny["platnost"]:
+                    ny[_k] = "aktualny"
+            except (OSError, ValueError):
+                pass
         Y = ny["rok"]
         ny_path = f"/co-sa-meni-od-1-januara-{Y}/"
         plati = dt.date.today().isoformat() >= ny["platnost"]
@@ -2448,12 +2494,16 @@ def build():
         stats = (f'<div class="stats3 ny-stats"><div><span>Zlacnie</span><b class="down">{ny["down"]}</b></div>'
                  f'<div><span>Zdražie</span><b class="up">{ny["up"]}</b></div><div><span>Vypadne zo zoznamu</span><b>{ny["gone"]}</b></div>'
                  f'<div><span>Nové v zozname</span><b>{ny["new"]}</b></div></div>')
-        dp_txt = (f'Doplatok klesne pri {ny["dp_down"]}, stúpne pri {ny["dp_up"]} a {ny["dp_gone"]} potravín vypadne zo zoznamu.'
+        dp_txt = ('Nový zoznam dietetických potravín už platí, nájdete ho v <a href="/dieteticke-potraviny/">Dietetických potravinách</a>.'
+                  if ny["dp_ok"] == "aktualny" else
+                  f'Doplatok klesne pri {ny["dp_down"]}, stúpne pri {ny["dp_up"]} a {ny["dp_gone"]} potravín vypadne zo zoznamu.'
                   if ny["dp_ok"] else "Nový zoznam dietetických potravín ministerstvo zatiaľ nezverejnilo.")
         zp_txt = ("Nový zoznam pomôcok na 1. štvrťrok je zverejnený, ceny a doplatky nájdete v <a href=\"/pomocky/\">Zdravotníckych pomôckach</a>."
                   if ny["zp_ok"] else "Nový zoznam pomôcok na 1. štvrťrok ministerstvo zatiaľ nezverejnilo. Doplníme ho hneď, ako vyjde; dovtedy platí "
                   "<a href=\"/pomocky/\">aktuálny zoznam</a>.")
-        lim_txt = (f'Sumy ochranného limitu na rok {Y} sú v <a href="/ochranny-limit/">kalkulačke ochranného limitu</a>.' if LIMIT_ROK >= Y else
+        lim_txt = ((f'Ochranný limit 0 €, 12 € a 30 € za štvrťrok sa nemení, ale od 1. 1. {Y} sa zvyšujú hranice pre nulový limit: dôchodok do <strong>{limit_hranice(Y)[0]} €</strong> mesačne '
+                    f'a celkový príjem do <strong>{limit_hranice(Y)[1]} €</strong> za štvrťrok. Platí to už pre doplatky za 1. štvrťrok {Y}. Prepočítajte si to v '
+                    f'<a href="/ochranny-limit/">kalkulačke ochranného limitu</a>.') if Y in PMMZ else
                    f'Ochranný limit sa na rok {Y} prepočíta z priemernej mzdy. Nové sumy doplníme do <a href="/ochranny-limit/">kalkulačky ochranného limitu</a> '
                    f'hneď po ich zverejnení; doplatky za 1. štvrťrok {Y} sa už budú počítať do nového limitu.')
         tip = ("" if plati else
@@ -2542,7 +2592,7 @@ def build():
       </label>
       <label for="prijem" id="prijem-wrap">Váš dôchodok a príjem
         <select id="prijem">
-          <option value="nizky">Dôchodok do 914,40 € mesačne a celkový príjem do 2 743,20 € za štvrťrok</option>
+          <option value="nizky">Dôchodok do {LIM_MES} € mesačne a celkový príjem do {LIM_STV} € za štvrťrok</option>
           <option value="vyssi" selected>Vyšší</option>
         </select>
       </label>
@@ -2551,7 +2601,7 @@ def build():
       </label>
       <p class="result" id="vysledok" aria-live="polite"></p>
     </form>
-    <p class="hint">Orientačný výpočet podľa pravidiel na rok 2026. Presnú sumu vám potvrdí vaša zdravotná poisťovňa.</p>
+    <p class="hint">Orientačný výpočet podľa pravidiel na rok {LIMIT_ROK}. Presnú sumu vám potvrdí vaša zdravotná poisťovňa.</p>
   </section>
   <section class="card tracker" id="tracker">
     <h2>Môj prehľad doplatkov</h2>
@@ -2580,13 +2630,13 @@ def build():
     <p class="hint">Pri každom lieku počítame so sumou, ktorá sa podľa zoznamu ministerstva započíta do limitu (doplatok za najlacnejší náhradný liek), platnou v deň, keď ste ho pridali. Poisťovňa počíta podľa skutočných výdajov v lekárni.</p>
   </section>
   <section class="card">
-    <h2>Limity na štvrťrok (2026)</h2>
+    <h2>Limity na štvrťrok ({LIMIT_ROK})</h2>
     <div class="scroll"><table class="ltable">
       <thead><tr><th>Kto</th><th>Limit</th><th>Podmienka</th></tr></thead>
       <tbody>
         <tr><td>Dieťa do 6 rokov</td><td class="num">0 €</td><td>Bez ohľadu na príjem. Doplatok za najlacnejší náhradný liek sa neplatí už v lekárni.</td></tr>
-        <tr><td>Držiteľ preukazu ŤZP, invalidný dôchodca</td><td class="num">0 €</td><td>Dôchodok do 914,40 € mesačne a celkový príjem do 2 743,20 € za štvrťrok</td></tr>
-        <tr><td>Starobný alebo predčasný starobný dôchodca</td><td class="num">0 €</td><td>Dôchodok do 914,40 € mesačne a celkový príjem do 2 743,20 € za štvrťrok</td></tr>
+        <tr><td>Držiteľ preukazu ŤZP, invalidný dôchodca</td><td class="num">0 €</td><td>Dôchodok do {LIM_MES} € mesačne a celkový príjem do {LIM_STV} € za štvrťrok</td></tr>
+        <tr><td>Starobný alebo predčasný starobný dôchodca</td><td class="num">0 €</td><td>Dôchodok do {LIM_MES} € mesačne a celkový príjem do {LIM_STV} € za štvrťrok</td></tr>
         <tr><td>Držiteľ preukazu ŤZP, invalidný dôchodca</td><td class="num">12 €</td><td>Pri vyššom príjme</td></tr>
         <tr><td>Starobný alebo predčasný starobný dôchodca</td><td class="num">30 €</td><td>Pri vyššom príjme</td></tr>
       </tbody>
@@ -2629,8 +2679,8 @@ def build():
   calc();
 })();
 </script>"""
-    write("/ochranny-limit/", page("Ochranný limit doplatkov za lieky 2026 – kalkulačka",
-                                   "Koľko vám poisťovňa vráti za doplatky za lieky: limity pre dôchodcov, ŤZP a deti na rok 2026, čo sa započítava, kalkulačka a prehľad vašich doplatkov.",
+    write("/ochranny-limit/", page(f"Ochranný limit doplatkov za lieky {LIMIT_ROK} – kalkulačka",
+                                   f"Koľko vám poisťovňa vráti za doplatky za lieky: limity pre dôchodcov, ŤZP a deti na rok {LIMIT_ROK}, čo sa započítava, kalkulačka a prehľad vašich doplatkov.",
                                    "/ochranny-limit/", body, breadcrumb_ld(crumb_items), script + '<script src="/limit.js" defer></script>', alts=alt_paths("limit")))
 
     # --- lieky podľa ochorenia ---
@@ -3436,7 +3486,7 @@ def build():
         write(L["ai"], page_l(L, L["ai_title"], L["ai_desc"], L["ai"], body, alt_paths("ai"), script='<script src="/asistent.js" defer></script>'))
         urls.append((L["ai"], "0.6"))
 
-        body = crumbs_l(L, [(L["home_lbl"], L["root"]), (L["lim_crumb"], None)]) + L["lim_body"]
+        body = crumbs_l(L, [(L["home_lbl"], L["root"]), (L["lim_crumb"], None)]) + lim_l(L["lim_body"])
         script_l = """<script>
 (function () {
   var M = %s, f = document.getElementById('calc'); if (!f) return;
@@ -3460,7 +3510,7 @@ def build():
   calc();
 })();
 </script>""" % (json.dumps(L["lim_js"], ensure_ascii=False), L["num"])
-        write(L["limit"], page_l(L, L["lim_title"], L["lim_desc"], L["limit"], body, alt_paths("limit"), script=script_l))
+        write(L["limit"], page_l(L, lim_l(L["lim_title"]), lim_l(L["lim_desc"]), L["limit"], body, alt_paths("limit"), script=script_l))
         urls.append((L["limit"], "0.6"))
 
     # --- správa upozornení (zrušenie, odobratie liekov) ---
@@ -3871,6 +3921,20 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
             parts.append(f"{n_gone} {'vypadne' if n_gone == 1 else 'vypadnú' if 2 <= n_gone <= 4 else 'vypadne'} zo zoznamu")
         banner_html = (f'<a class="change-banner" href="{ny_path or "/zmeny/"}"><strong>Od {nd_txt} sa menia doplatky</strong>'
                        f'<span>{", ".join(parts) or "zmeny v zozname liekov"}. Skontrolujte, či sa týkajú vašich liekov →</span></a>')
+    # prelom roka (od zverejnenia januárového zoznamu do 31. 1.): banner „Doplatky od januára RRRR“ so súhrnom aj po 1. 1.
+    if ny_path:
+        Yb, plati_b = ny["rok"], dt.date.today().isoformat() >= ny["platnost"]
+        def _v(n, kmen):  # 1 liek zlacnie/zlacnel, 2–4 lieky zlacnejú/zlacneli, 5 liekov zlacnie/zlacnelo
+            fut = {"zlacn": ("zlacnie", "zlacnejú"), "zdraž": ("zdražie", "zdražejú"), "vypad": ("vypadne", "vypadnú")}[kmen]
+            past = {"zlacn": "zlacnel", "zdraž": "zdražel", "vypad": "vypadol" if n == 1 else "vypadl"}[kmen]
+            if plati_b:
+                return past if n == 1 else past + ("i" if 2 <= n <= 4 else "o")
+            return fut[1] if 2 <= n <= 4 else fut[0]
+        parts = [f"{plural_lieky(ny['down'])} {_v(ny['down'], 'zlacn')}", f"{ny['up']} {_v(ny['up'], 'zdraž')}",
+                 f"{ny['gone']} {_v(ny['gone'], 'vypad')} zo zoznamu"]
+        lim_b = ", vyššie hranice ochranného limitu" if Yb in PMMZ else ""
+        banner_html = (f'<a class="change-banner" href="{ny_path}"><strong>Doplatky od januára {Yb}</strong>'
+                       f'<span>{", ".join(parts)}{lim_b}. {"Pozrite si, čo sa zmenilo" if plati_b else "Skontrolujte, či sa týkajú vašich liekov"} →</span></a>')
     tiles = [
         ("/moje-lieky/", "mine", "Moje lieky", "Uložte si lieky, upozorníme vás na zmenu", ""),
         ("/bez-doplatku/", "zero", "Lieky bez doplatku", f"{plural_lieky(zero_total)} plne hradených", ""),
@@ -4074,17 +4138,19 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
             if txt:
                 docs.append({"t": t, "u": f"/clanky/{sl}/", "x": txt[:1800]})
     docs += [
-        {"t": "Ochranný limit 2026", "u": "/ochranny-limit/", "k": "ochranný limit spoluúčasť dôchodca dôchodok vráti vrátenie preplatok ŤZP invalidný dieťa štvrťrok príjem védelmi limit nyugdíjas nyugdíj visszatérítés visszafizet gyerek negyedév захисний ліміт пенсіонер пенсія повернення повертає інвалідність дитина квартал дохід", "x": (
-            "Ochranný limit (limit spoluúčasti) na štvrťrok v roku 2026: dieťa do 6 rokov 0 € bez ohľadu na príjem; "
-            "držiteľ preukazu ŤZP alebo invalidný dôchodca a starobný alebo predčasný starobný dôchodca 0 € ak má dôchodok do 914,40 € mesačne "
-            "a celkový príjem do 2 743,20 € za štvrťrok; pri vyššom príjme ŤZP a invalidní dôchodcovia 12 €, starobní dôchodcovia 30 €. "
+        {"t": f"Ochranný limit {LIMIT_ROK}", "u": "/ochranny-limit/", "k": "ochranný limit spoluúčasť dôchodca dôchodok vráti vrátenie preplatok ŤZP invalidný dieťa štvrťrok príjem védelmi limit nyugdíjas nyugdíj visszatérítés visszafizet gyerek negyedév захисний ліміт пенсіонер пенсія повернення повертає інвалідність дитина квартал дохід", "x": (
+            f"Ochranný limit (limit spoluúčasti) na štvrťrok v roku {LIMIT_ROK}: dieťa do 6 rokov 0 € bez ohľadu na príjem; "
+            f"držiteľ preukazu ŤZP alebo invalidný dôchodca a starobný alebo predčasný starobný dôchodca 0 € ak má dôchodok do {LIM_MES} € mesačne "
+            f"a celkový príjem do {LIM_STV} € za štvrťrok; pri vyššom príjme ŤZP a invalidní dôchodcovia 12 €, starobní dôchodcovia 30 €. "
+            "Hranice dôchodku a príjmu sú 60 % a 180 % priemernej mzdy spred dvoch rokov a menia sa každý rok od 1. januára; limity 0, 12 a 30 € sú stále rovnaké. "
+            + "".join(f"Na rok {r} sú hranice {m} € mesačne a {q} € za štvrťrok. " for r in PMMZ if r > LIMIT_ROK for m, q in [limit_hranice(r)]) +
             "Do limitu sa počíta len doplatok za najlacnejší náhradný liek (započítateľný doplatok), nie celý zaplatený doplatok. "
             "Poisťovňa sčíta doplatky sama z údajov lekární, netreba posielať bločky. Sumu nad limit vráti do 90 dní po skončení štvrťroka, "
             "preplatok pod 3 € sa prenáša do ďalšieho štvrťroka. Ľudia s nulovým limitom a deti do 6 rokov doplatok za najlacnejší náhradný liek "
             "v lekárni vôbec neplatia. Započítavajú sa lieky, pomôcky a dietetické potraviny na predpis čiastočne hradené poisťovňou, voľnopredajné nie. "
             "Na stránke Ochranný limit je kalkulačka a prehľad, kam si môžete zapisovať nákupy. "
             "Príklad 1: starobný dôchodca s dôchodkom 700 € mesačne a bez iných príjmov má štvrťročný príjem 2 100 € (700 × 3), "
-            "čo je pod 2 743,20 €, a dôchodok je pod 914,40 €, preto má limit 0 €: poisťovňa mu vráti všetky započítateľné doplatky za štvrťrok "
+            f"čo je pod {LIM_STV} €, a dôchodok je pod {LIM_MES} €, preto má limit 0 €: poisťovňa mu vráti všetky započítateľné doplatky za štvrťrok "
             "a doplatok za najlacnejší náhradný liek by nemal platiť už v lekárni. "
             "Príklad 2: starobný dôchodca s dôchodkom 1 100 € mesačne má limit 30 €; ak mu za štvrťrok vznikli započítateľné doplatky 50 €, "
             "poisťovňa mu vráti 20 €.")},
