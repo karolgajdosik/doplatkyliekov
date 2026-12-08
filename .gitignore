@@ -5,6 +5,8 @@ __pycache__/
 # generuje scripts/build_pages.py pri builde v Cloudflare Pages
 site/liek/
 site/latka/
+site/nahrada/
+site/nahrady/
 site/lieky/
 site/skupina/
 site/skupiny/
