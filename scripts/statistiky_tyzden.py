@@ -57,6 +57,28 @@ def cf(token, method, path, body=None):
     return req(method, CF + path, {"Authorization": f"Bearer {token}"}, body)
 
 
+DOTAZ_CASTI = """query($a: String!, $f: AccountRumPageloadEventsAdaptiveGroupsFilter_InputObject!) {
+  viewer { accounts(filter: {accountTag: $a}) {
+    vsetky: rumPageloadEventsAdaptiveGroups(limit: 5000, filter: $f, orderBy: [count_DESC]) { count dimensions { requestPath } }
+  } }
+}"""
+
+
+def zobrazenia_ciest(token, a, od, do):
+    """Zobrazenia všetkých stránok za týždeň (pre časti webu). Pri chybe prázdny zoznam, e-mail ide aj tak."""
+    for z in ({"bot": 0, "requestHost_in": HOSTY}, {"requestHost_in": HOSTY}, {}):
+        f = {"date_geq": od.isoformat(), "date_leq": do.isoformat(), **z}
+        try:
+            d = cf(token, "POST", "/graphql", {"query": DOTAZ_CASTI, "variables": {"a": a, "f": f}})
+        except Exception as e:  # noqa: BLE001
+            print(f"Časti webu: {type(e).__name__}: {str(e)[:200]}")
+            return []
+        if not d.get("errors"):
+            return [(x["dimensions"]["requestPath"], int(x.get("count") or 0)) for x in d["data"]["viewer"]["accounts"][0]["vsetky"]]
+        print("Časti webu:", "; ".join(e.get("message", "") for e in d["errors"])[:300])
+    return []
+
+
 def statistiky(token, a, od, do):
     """Skúsi filter bez robotov a len pre hlavnú doménu; ak ho API nepozná, postupne ho zjednoduší."""
     pod = od - timedelta(days=7)
@@ -96,6 +118,38 @@ def citatelne(cesta):
     if m:
         return f"látka: {m.group(1).replace('-', ' ')}"
     return cesta
+
+
+# časti webu pre prehľad „čo ľudia naozaj používajú“ (prvá zhoda podľa začiatku cesty)
+SEKCIE = [
+    (("/hu/", "/uk/"), "Maďarská a ukrajinská verzia"),
+    (("/liek/", "/latka/", "/skupina/", "/skupiny/", "/lieky/"), "Stránky liekov, látok a skupín"),
+    (("/choroby/",), "Lieky podľa ochorenia"),
+    (("/bez-doplatku/",), "Lieky bez doplatku"),
+    (("/zmeny/", "/co-sa-meni", "/vypadky/", "/upozornenia-sukl/"), "Zmeny, výpadky, oznamy ŠÚKL"),
+    (("/moje-lieky/", "/upozornenia/", "/sprava"), "Moje lieky a upozornenia"),
+    (("/ochranny-limit/", "/vyhody-poistovni/"), "Ochranný limit a výhody poisťovní"),
+    (("/lekarne/", "/kto-je-moj-lekar/"), "Mapa a obvodný lekár"),
+    (("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/"), "Nemocnice, čakanie, kúpele"),
+    (("/telo/",), "3D telo"),
+    (("/pomocky/", "/dieteticke-potraviny/"), "Pomôcky a dietetické potraviny"),
+    (("/asistent/",), "AI asistent"),
+    (("/clanky/",), "Články"),
+    (("/pre-lekarov/", "/data/", "/index-doplatkov/", "/vlozit/"), "Pre lekárov, médiá, dáta"),
+]
+
+
+def sekcie(riadky):
+    """[(cesta, zobrazenia)] → [(časť webu, zobrazenia)] zoradené od najväčšej."""
+    sucty = {}
+    for cesta, c in riadky:
+        cesta = cesta or "/"
+        if cesta in ("/", "/index.html"):
+            nazov = "Úvod a vyhľadávanie"
+        else:
+            nazov = next((n for pref, n in SEKCIE if cesta.startswith(pref)), "Ostatné (o webe, kontakt…)")
+        sucty[nazov] = sucty.get(nazov, 0) + c
+    return sorted(sucty.items(), key=lambda t: -t[1])
 
 
 def tabulka(nadpis, riadky, spolu):
@@ -180,6 +234,7 @@ def main():
     zdroje = [((x["dimensions"]["refererHost"] or "priamo / správy").replace("www.", ""), v(x)) for x in s["zdroje"]]
     zariadenia = [({"desktop": "počítač", "mobile": "mobil", "tablet": "tablet"}.get(x["dimensions"]["deviceType"], x["dimensions"]["deviceType"] or "iné"), v(x)) for x in s["zariadenia"]]
     krajiny = [(x["dimensions"]["countryName"] or "neznáma", v(x)) for x in s["krajiny"]]
+    casti = sekcie(zobrazenia_ciest(token, acc, od, do))
     maxd = max([c for _, c in dni] or [1]) or 1
     graf = "".join(f'<tr><td style="padding:2px 8px;font-size:13px;white-space:nowrap">{d}</td><td style="padding:2px 0;width:100%">'
                    f'<div style="background:#3df5b0;background:linear-gradient(90deg,#3df5b0,#8b7cff);height:12px;border-radius:6px;width:{max(2, round(100 * c / maxd))}%"></div></td>'
@@ -192,6 +247,7 @@ def main():
 <p style="font-size:44px;line-height:1;font-weight:700;margin:6px 0 0;font-family:'JetBrains Mono',Consolas,monospace;color:#f2f5f7">{spolu}<span style="font-size:18px;color:#aeb7c4;font-family:Inter,Arial,sans-serif;font-weight:normal"> návštev</span></p>
 <p style="margin:8px 0 18px;color:#aeb7c4"><strong style="color:{zmena_col}">{zmena}</strong> · {zobrazenia} zobrazení stránok{f' · najviac v deň {naj[0]} ({naj[1]})' if naj and naj[1] else ''}</p>
 <table style="border-collapse:collapse;width:100%">{graf}</table>
+{tabulka('Časti webu (zobrazenia stránok)', casti, sum(c for _, c in casti))}
 {tabulka('Najčítanejšie stránky (vstupné)', stranky, spolu)}
 {tabulka('Odkiaľ prišli', zdroje, spolu)}
 {tabulka('Zariadenia', zariadenia, spolu)}
