@@ -151,6 +151,8 @@ h1 em { font-style: normal; color: var(--accent); text-shadow: 0 0 28px var(--gl
 .verdict strong { color: var(--save); font-weight: 600; }
 .verdict strong a { color: inherit; }
 .verdict.none strong { color: var(--accent); }
+.verdict .nv { grid-column: 1 / -1; margin: 0; padding: 10px 14px; border-left: 3px solid var(--save); border-radius: 8px; background: var(--surface, rgba(255,255,255,.04)); }
+.verdict .nv b { font-weight: 600; }
 .big { font-family: var(--font-mono); font-weight: 600; font-size: 36px; line-height: 1; color: var(--save); white-space: nowrap; text-shadow: 0 0 24px rgba(255, 150, 60, 0.35); letter-spacing: -0.02em; }
 .big small { display: block; font-family: var(--font-body); font-size: 15px; font-weight: 500; color: var(--muted); text-align: right; margin-top: 8px; text-shadow: none; letter-spacing: 0; }
 .yearly { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 14px 24px; border-bottom: 1px solid var(--line); font-size: 17px; color: var(--muted); }
@@ -638,6 +640,8 @@ body { overflow-x: clip; }
 .foto-btn:hover, .foto-btn:focus-within { border-color: var(--accent); box-shadow: 0 0 22px -6px var(--glow); }
 .foto-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .foto-note { color: var(--muted); font-size: 15px; flex: 1 1 220px; }
+.fresh { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+.fresh a { color: inherit; }
 .foto-out { display: grid; gap: 10px; margin-top: 6px; }
 .foto-busy::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 8px; border: 2px solid var(--accent); border-right-color: transparent; border-radius: 50%; vertical-align: -2px; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }

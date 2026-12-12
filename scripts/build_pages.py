@@ -1180,7 +1180,10 @@ EXTRA_CSS = """
 .facts-dl dd small { display: block; color: var(--muted); font-size: 16px; margin-top: 4px; font-weight: 400; line-height: 1.5; }
 details.io { border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; background: var(--accent-soft); }
 details.io + details.io { margin-top: -6px; }
-details.io summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+details.io summary { cursor: pointer; font-weight: 500; color: var(--ink); line-height: 1.5; }
+details.io summary .io-n { display: inline-block; margin-right: 6px; font-weight: 600; color: var(--accent); }
+.io-sum { margin: 0 0 14px; line-height: 1.6; }
+.io-sum strong { font-weight: 600; }
 details.io p { white-space: pre-line; font-size: 17px; margin-top: 10px; color: var(--ink); line-height: 1.6; }
 details.io .code { display: block; margin-top: 8px; font-family: var(--font-mono); font-size: 14px; color: var(--muted); }
 .chart { width: 100%; max-width: 560px; height: auto; display: block; overflow: visible; }
@@ -1972,6 +1975,65 @@ def build():
         return {"gone": False, "konc": np_[0], "uzp": np_[1], "dop": np_[2],
                 "diff": None if (np_[2] is None or p["dop"] is None) else round(np_[2] - p["dop"], 2)}
 
+    def io_gist(t):
+        """Prvá veta podmienky úhrady ako krátky názov (celý text je po rozbalení)."""
+        t = re.sub(r"\s+", " ", t or "").strip()
+        t = re.sub(r"^Hraden(?:ú liečbu môže|á liečba sa môže) indikovať:?\s*(?:(?:[a-z]\)|\d+\.)\s*)?", "", t, flags=re.I)
+        m = re.match(r"(.{20,160}?[^\d\s][.;])\s", t)
+        g_ = m.group(1)[:-1] if m else t[:140]
+        if not m and len(t) > 140:
+            g_ = g_.rsplit(" ", 1)[0] + "…"
+        return g_[:1].upper() + g_[1:]
+
+    def io_alt_note(p, items, cheapest, saving):
+        """Platia rovnaké podmienky úhrady aj pre lacnejšiu náhradu?"""
+        if not cheapest or saving <= 0.005:
+            return ""
+        a, b = io_kod.get(p["kod"], []), io_kod.get(cheapest["kod"], [])
+        nm = esc(cheapest["name"])
+        if sorted(a) == sorted(b) and (p.get("io", "") == cheapest.get("io", "")):
+            return f" <strong>Pre lacnejšiu náhradu {nm} platia rovnaké podmienky úhrady.</strong>"
+        return (f" <strong>Lacnejšia náhrada {nm} má v zozname iné podmienky úhrady</strong>, pred zámenou sa poraďte s lekárom.")
+
+    def next_verdict(p, g, change):
+        """Riadok do verdiktu a otázka do FAQ podľa už zverejneného nového zoznamu (napr. januárového).
+        Zobrazí sa len vtedy, keď sa doplatok lieku alebo najlacnejšia náhrada v skupine zmení."""
+        if not nxt or not change:
+            return "", None
+        nd = sk_date_long(nxt["platnostIso"])
+        now_items = sorted_items(g)
+        new_items = []
+        for x in g["i"]:
+            np_ = nxt["prices"].get(x["kod"])
+            if np_ and np_[2] is not None:
+                new_items.append((np_[2], norm(x["name"]), x))
+        new_items.sort(key=lambda t: (t[0], t[1]))
+        ncheap = new_items[0] if new_items else None
+        ccheap = now_items[0] if now_items else None
+        moved = bool(ncheap and ccheap and abs(ncheap[0] - ccheap["dop"]) >= 0.01)
+        lnk = lambda x: f'<a href="/liek/{esc(x["slug"])}/">{esc(x["name"])}</a>'
+        if change["gone"]:
+            if not ncheap:
+                return "", (f"Bude {p['name']} hradený aj od {nd}?",
+                            f"Nie. V novom zozname hradených liekov, ktorý platí od {nd}, {esc(p['name'])} nie je a nie je tam ani iný liek "
+                            f"s rovnakou látkou, silou a balením. Poraďte sa s lekárom o inej liečbe.")
+            txt = (f"liek v zozname hradených liekov nebude. Hradená náhrada s rovnakou látkou, silou a balením: "
+                   f"{lnk(ncheap[2])} s doplatkom {eur(ncheap[0])}.")
+            return (f'<p class="nv"><b>Od {nd}</b> {txt}</p>',
+                    (f"Bude {p['name']} hradený aj od {nd}?", f"Nie. Od {nd} {txt}"))
+        pn = change["dop"]
+        if pn is None or (abs(change["diff"] or 0) < 0.01 and not moved):
+            return "", None
+        if ncheap and pn - ncheap[0] > 0.005:
+            body = (f"doplatok za {esc(p['name'])} bude {eur(pn)}. Najlacnejšia náhrada bude {lnk(ncheap[2])} "
+                    f"za {eur(ncheap[0])}, teda o {eur(pn - ncheap[0])} menej na balení.")
+        else:
+            body = f"doplatok za {esc(p['name'])} bude {eur(pn)} a liek bude patriť medzi najlacnejšie v tejto skupine."
+        q = (f"Zmení sa doplatok za {p['name']} od {nd}?",
+             ("Áno. Podľa nového zoznamu ministerstva, ktorý už bol zverejnený, " if abs(change["diff"] or 0) >= 0.01
+              else "Doplatok za tento liek ostane rovnaký, mení sa však najlacnejšia náhrada. Od {nd} ".format(nd=nd)) + body)
+        return f'<p class="nv"><b>Od {nd}</b> {body}</p>', q
+
     # živé čísla pre panel Lieky (lieky_panel); ukladajú sa aj pre ďalšie skripty buildu
     _zero = sum(1 for _, p in products if p["dop"] == 0)
     _vyp = sum(1 for _, p in products if vyp.get(p["kod"], {}).get("stav") in ("R", "Z"))
@@ -2048,6 +2110,12 @@ def build():
         if chain:
             desc += f" Skupina: {chain[-1][1]}."
 
+        # nový zoznam už zverejnený: verdikt aj na ďalší mesiac (najlacnejšia náhrada sa môže zmeniť)
+        nv_html, nv_qa = next_verdict(p, g, change)
+        if nv_html:
+            cut = next((verdict.find(m) for m in ('<div class="year-save"', '<p class="pharm-row">') if m in verdict), -1)
+            verdict = verdict[:cut] + nv_html + verdict[cut:] if cut > 0 else verdict[:-len("</div>")] + nv_html + "</div>"
+
         # časté otázky: odpovedajú presne na dopyty „<liek> cena“, „<liek> doplatok“, „<liek> náhrada“
         qa = [(f"Koľko stojí {p['name']} v lekárni?",
                f"Cena v lekárni je {eur(p['konc'])} ({esc(pk)}). Zdravotná poisťovňa hradí {eur(p['uzp'])}, "
@@ -2068,6 +2136,8 @@ def build():
             qa.append((f"Existuje náhrada za {brand_of(p['name'])}?",
                        f"V zozname hradených liekov nie je iný liek s látkou {esc(g['s'])} v rovnakej sile a balení. "
                        f'Pozrite <a href="{s_url}">iné sily a balenia</a> alebo sa poraďte s lekárom.'))
+        if nv_qa:
+            qa.append(nv_qa)
         faq_html, faq_ld = faq_block(qa)
 
         rows = []
@@ -2184,8 +2254,14 @@ def build():
         elif su == "I":
             facts.append(("Spôsob úhrady", "Plne uhrádzaný poisťovňou"))
         if p.get("pdop") is not None:
-            facts.append(("Ochranný limit", f"Do limitu sa započíta {eur(p['pdop'])}"
-                          f'<small>Prepočítaný doplatok za najlacnejší náhradný liek podľa zoznamu ministerstva. <a href="/ochranny-limit/">Ako funguje ochranný limit</a></small>'))
+            if p["dop"] is not None and p["dop"] - p["pdop"] >= 0.01:
+                facts.append(("Ochranný limit", f"Do limitu sa započíta {eur(p['pdop'])}, nie celý doplatok {eur(p['dop'])}"
+                              f"<small>Poisťovňa do ochranného limitu počíta len doplatok za najlacnejší náhradný liek. "
+                              f"Rozdiel {eur(p['dop'] - p['pdop'])} na balení platíte sami a poisťovňa vám ho nevráti. "
+                              f'<a href="/ochranny-limit/">Ako funguje ochranný limit</a></small>'))
+            else:
+                facts.append(("Ochranný limit", f"Do limitu sa započíta celý doplatok {eur(p['pdop'])}"
+                              f'<small>Ak patríte medzi poistencov s ochranným limitom, poisťovňa vám doplatky nad limit vráti. <a href="/ochranny-limit/">Ako funguje ochranný limit</a></small>'))
         if p.get("podm"):
             facts.append(("Kategorizácia", f"Podmienená od {esc(p['podm'])}"))
         elif p.get("docas"):
@@ -2195,11 +2271,16 @@ def build():
         codes = io_kod.get(p["kod"], [])
         if io_flag and codes:
             blocks = "".join(
-                f'<details class="io"><summary>Podmienka úhrady {i + 1}</summary><p>{esc(io_texts.get(c, ""))}</p>'
-                f'<span class="code">Kód {esc(c)}</span></details>'
+                f'<details class="io"><summary><span class="io-n">Podmienka {i + 1}</span> {esc(io_gist(io_texts.get(c, "")))}</summary>'
+                f'<p>{esc(io_texts.get(c, ""))}</p><span class="code">Kód {esc(c)}</span></details>'
                 for i, c in enumerate(codes[:12]) if io_texts.get(c))
             if blocks:
-                io_html = blocks
+                n_io = sum(1 for c in codes[:12] if io_texts.get(c))
+                intro = ("<p class=\"io-sum\">" + ("Poisťovňa liek uhradí len v situácii opísanej nižšie." if n_io == 1 else
+                         f"Každá z {n_io} podmienok opisuje jednu situáciu, v ktorej poisťovňa liek uhradí.")
+                         + " Či ich spĺňate, posúdi lekár." + (" Pred začatím liečby musí úhradu schváliť poisťovňa (o súhlas žiada lekár)." if "ZP" in io_flag else "")
+                         + io_alt_note(p, items, cheapest, saving) + "</p>")
+                io_html = intro + blocks
 
         presc_html = ""
         if facts or io_html:
@@ -3927,7 +4008,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
       <ol class="mapa-list" id="lek-list" aria-label="Miesta v oblasti mapy"></ol>
     </div>
   </section>
-  <p class="hint mapa-src">Lekárne, výdajne pomôcok a optiky: © prispievatelia OpenStreetMap (ODbL), nemusia byť úplné; pomôcky vydávajú aj mnohé lekárne. Pobočky a ich hodiny: weby VšZP, Dôvery a Union, aktualizované mesačne. Ambulancie, neprítomnosti lekárov a pohotovosti: registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), aktualizované týždenne; Košický kraj register v e-VÚC nezverejňuje. Hodiny si pred cestou overte. Mapové podklady: OpenFreeMap a OpenMapTiles z údajov OpenStreetMap, načítavajú sa z ich serverov; vaša poloha sa nikam neposiela.</p>
+  <p class="hint mapa-src">Lekárne, výdajne pomôcok a optiky: © prispievatelia OpenStreetMap (ODbL), nemusia byť úplné; pomôcky vydávajú aj mnohé lekárne. Pobočky a ich hodiny: weby VšZP, Dôvery a Union, aktualizované mesačne. Ambulancie, neprítomnosti lekárov a pohotovosti: registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), aktualizované týždenne; ambulancie Košického kraja dopĺňame postupne od decembra 2026. Hodiny si pred cestou overte. Mapové podklady: OpenFreeMap a OpenMapTiles z údajov OpenStreetMap, načítavajú sa z ich serverov; vaša poloha sa nikam neposiela.</p>
   <style>{MAPA_CSS}</style>
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preload" href="/vendor/leaflet/leaflet.js" as="script">"""
@@ -3961,7 +4042,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     <p>Samosprávny kraj určuje každej ambulancii všeobecného lekára, pediatra, gynekológa a zubára ulice, z ktorých musí prijať pacienta, aj keď už má veľa pacientov. Lekára si však môžete vybrať slobodne: ak vás prijme, môžete chodiť k lekárovi aj mimo svojho obvodu.</p>
     <p>Ordinačný čas ukazujeme na dnešný deň podľa registra kraja. Ambulancie inej odbornosti a pohotovosti nájdete na <a href="/lekarne/?typ=lekari">mape lekárov</a>. Koľko lekárov vo vašom okrese chýba, ukazuje <a href="/dostupnost-lekarov/">dostupnosť lekárov v okresoch</a>.</p>
   </section>
-  <p class="hint">Zdroj: registre zdravotných obvodov samosprávnych krajov (e-VÚC), načítavané pri vyhľadaní. Košický kraj register v e-VÚC nezverejňuje. Pri nejasnostiach kontaktujte odbor zdravotníctva vášho kraja.</p>
+  <p class="hint">Zdroj: registre zdravotných obvodov samosprávnych krajov (e-VÚC), načítavané pri vyhľadaní. Pri nejasnostiach kontaktujte odbor zdravotníctva vášho kraja.</p>
   <style>
   .ob-rs{{border:0;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}}
   .ob-r{{position:relative}}
@@ -4124,7 +4205,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
                      f'najlacnejšia náhrada {esc(l[0]["name"])} za {eur(l[0]["dop"])}">'
                      f'<span class="hd-card" aria-hidden="true"><span class="hd-head"><span><b>{esc(mx["name"])}</b>'
                      f'<small>{esc(g["a"])} · {esc(g["s"].upper())}</small></span>'
-                     f'<span class="hd-ring" style="--p:{share}"><span><b>{share} %</b><small>platíte vy</small></span></span></span>'
+                     f'<span class="hd-ring" style="--p:{share}"><span><b>{share} %</b><small>z ceny platíte</small></span></span></span>'
                      f'<span class="hd-rows">{rows_d}</span>'
                      f'<span class="hd-foot"><span>Úspora na balení</span><b>−{eur(gap)}</b></span></span>'
                      f'<span aria-hidden="true">{yearly}<span class="hd-chip c-zero"><b>{f"{zero_total:,}".replace(",", " ")}</b><small>liekov za 0 €</small></span>'
@@ -4135,6 +4216,8 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
                        f'<ul>{items_t}</ul><ul aria-hidden="true">{items_t.replace("<a ", "<a tabindex=\"-1\" ")}</ul></div></section>')
     for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header("/"), "TILES": tiles_html, "BANNER": banner_html, "MAPA": mapa_html, "CONDS": conds_html,
                  "DEMO": demo_html, "TICKER": ticker_html,
+                 "FRESH": (f'<p class="fresh">Doplatky podľa zoznamu ministerstva platného od {sk_date(cur_iso) if cur_iso else esc(PLATNOST)}'
+                           f' · údaje sme naposledy overili {sk_date(dt.date.today().isoformat())} · <a href="/ako-pocitame/">Ako počítame</a></p>'),
                  "FOOTER": site_footer(esc(PLATNOST)), "BOTTOM": bottom_nav("/"), "PANELS": site_panels("/")}.items():
         tpl = tpl.replace(f"<!--{k}-->", v)
     tpl = tpl.replace('<link rel="canonical" href="https://doplatkyliekov.sk/">', '<link rel="canonical" href="https://doplatkyliekov.sk/">\n' + hreflang_links(alt_paths("root")))
@@ -4160,7 +4243,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
         tiles_l = L["tiles"](L["date"](nxt["platnostIso"]) if nxt else "", n_vyp, zero_total)
         tiles_l_html = "".join(f'<a class="tile{cls}" href="{h}">{IC[ic]}<strong>{esc(t)}</strong><span>{esc(sub)}</span></a>'
                                for h, ic, t, sub, cls in tiles_l)
-        for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header_l(L, L["root"]), "TILES": tiles_l_html, "CONDS": conds_html, "DEMO": "", "TICKER": "", "BANNER": "",
+        for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header_l(L, L["root"]), "TILES": tiles_l_html, "CONDS": conds_html, "DEMO": "", "TICKER": "", "BANNER": "", "FRESH": "",
                      "FOOTER": site_footer_l(L, esc(PLATNOST), alt_paths("root")), "BOTTOM": bottom_nav_l(L, L["root"]),
                      "PANELS": site_panels_l(L, L["root"])}.items():
             tl = tl.replace(f"<!--{k}-->", v)

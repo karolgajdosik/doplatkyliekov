@@ -1,10 +1,10 @@
 // Kto je môj lekár: zdravotné obvody z registrov samosprávnych krajov (e-VÚC), na požiadanie a s vyrovnávacou pamäťou.
-//   GET /api/obvod?q=Mala            → { obce: [{ n, label, id, k }] }  (návrhy obcí zo všetkých krajov okrem Košického)
+//   GET /api/obvod?q=Mala            → { obce: [{ n, label, id, k }] }  (návrhy obcí zo všetkých 8 krajov)
 //   GET /api/obvod?k=bsk&id=…&n=Malacky&o=1  → { ulice: [[ulica, i]], amb: [[názov, odbornosť, adresa, čas, page_id, identifikátor]] }
 //   o: 1 všeobecný lekár pre dospelých, 2 pre deti a dorast, 3 gynekológ, 4 zubár
 // Nič o používateľovi neukladáme; e-VÚC dostane len názov obce.
 
-const KRAJE = { bsk: 64903, ttsk: 87132, tsk: 194, nsk: 91937, zsk: 55563, bbsk: 129813, psk: 132603 };
+const KRAJE = { bsk: 64903, ttsk: 87132, tsk: 194, nsk: 91937, zsk: 55563, bbsk: 129813, psk: 132603, ksk: 89995 };
 const H = 'https://www.e-vuc.sk';
 const UA = { 'user-agent': 'doplatkyliekov.sk (kontakt@doplatkyliekov.sk)' };
 

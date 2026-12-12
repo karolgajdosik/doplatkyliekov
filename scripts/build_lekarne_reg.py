@@ -4,7 +4,7 @@
 Zoznam (kraj → okres → zariadenia) dáva názov, druh, identifikátor, adresu a zatvorené dni.
 Detail dáva súradnice, telefón, e-mail, prevádzkovateľa s IČO a prevádzkový čas na celý týždeň;
 detaily sa sťahujú postupne (nové a staršie ako 45 dní), uložené ostávajú v data/lekarne_reg.json.
-Košický kraj e-VÚC nepoužíva, preto chýba.
+Košický kraj je v e-VÚC od decembra 2026.
 
   python3 scripts/build_lekarne_reg.py [--budget 100] [--kraj zsk]
 """
@@ -98,7 +98,7 @@ def main():
     for p, v in cache.items():  # kraje, ktoré sa nepodarilo stiahnuť, ponecháme z minula
         if p not in out and v.get("k") not in done and "n" in v:
             out[p] = v
-    res = {"datum": today.isoformat(), "zdroj": "registre zdravotníckych zariadení samosprávnych krajov (e-VÚC)", "chyba": "Košický kraj",
+    res = {"datum": today.isoformat(), "zdroj": "registre zdravotníckych zariadení samosprávnych krajov (e-VÚC)", "chyba": "",
            "lekarne": dict(sorted(out.items()))}
     REG.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     sg = sum(1 for v in out.values() if v.get("g"))

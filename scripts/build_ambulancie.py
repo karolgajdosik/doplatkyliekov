@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ambulancie lekárov a ambulantné pohotovosti z registrov samosprávnych krajov (e-VÚC) → data/lekari.json.
 
-Zdroj: www.e-vuc.sk (registre zdravotníckych zariadení VÚC). Košický kraj e-VÚC nepoužíva, preto chýba.
+Zdroj: www.e-vuc.sk (registre zdravotníckych zariadení VÚC), všetkých 8 krajov (Košický od decembra 2026, www.e-vuc.sk/ksk/).
 Postup: kraj → zoznam okresov → zoznam zariadení v okrese (názov, odbornosť, identifikátor, adresa, neprítomnosti,
 pri pohotovostiach ordinačný čas). Súradnice sú len v detaile zariadenia, preto sa detaily sťahujú postupne
 (najviac --max za beh, pohotovosti prednostne) a ukladajú do data/lekari_gps.json podľa identifikátora.
@@ -23,7 +23,8 @@ OUT, GPS = DATA / "lekari.json", DATA / "lekari_gps.json"
 H = "https://www.e-vuc.sk"
 UA = {"User-Agent": "doplatkyliekov.sk (kontakt@doplatkyliekov.sk)"}
 KRAJE = {"bsk": (60142, 127099), "ttsk": (84363, 127104), "tsk": (195, 127103), "nsk": (87161, 127101),
-         "zsk": (52318, 127105), "bbsk": (93172, 127098), "psk": (97068, 127102)}
+         "zsk": (52318, 127105), "bbsk": (93172, 127098), "psk": (97068, 127102),
+         "ksk": (78502, 127100)}  # Košický kraj je v e-VÚC od roku 2026 (www.e-vuc.sk/ksk/)
 ROW = re.compile(r"<tr\s+onclick=\"window\.location = '([^']+)'\"(.*?)</tr>", re.S)
 ARG = {a.split("=")[0]: a.split("=", 1)[1] for a in sys.argv[1:] if "=" in a}
 for i, a in enumerate(sys.argv[1:-1], 1):
@@ -67,7 +68,7 @@ def okresy(kraj, kind, page_id):
     h = get(f"{H}/{kraj}/zdravotnictvo/{slug}.html?page_id={page_id}")
     if not h:
         root = get(f"{H}/{kraj}/")
-        m = re.search(r'href="([^"]*/zdravotnictvo/' + re.escape(slug) + r'\.html\?page_id=\d+)"', root)
+        m = re.search(r'href="([^"]*/(?:zdravotnictvo/)?' + re.escape(slug) + r'\.html\?page_id=\d+)"', root)
         h = get(m.group(1) if m.group(1).startswith("http") else H + m.group(1)) if m else ""
     return [(u, txt(t)) for u, t in re.findall(r"<tr onclick=\"window\.location = '([^']+)'\".*?<a [^>]*>(.*?)</a>", h, re.S)
             if "okres" in t.lower() or "Okres" in t]
@@ -82,7 +83,7 @@ def okresy_url(url):
 def menu(h, kraj):
     """Odkazy v ľavom menu zdravotníctva kraja: slug → URL."""
     return {m.group(1): html.unescape(m.group(0)[6:-1]) for m in
-            re.finditer(r'href="https://www\.e-vuc\.sk/' + kraj + r'/zdravotnictvo/([a-z0-9-]+)\.html\?page_id=\d+"', h)}
+            re.finditer(r'href="https://www\.e-vuc\.sk/' + kraj + r'/(?:zdravotnictvo/)?([a-z0-9-]+)\.html\?page_id=\d+"', h)}
 
 
 def lekarne_pohotovost(url):
@@ -276,7 +277,7 @@ def main():
     for k in done:
         cnt[k] = [sum(1 for x in A if x["k"] == k), sum(1 for x in P if x["k"] == k)]
     res = {"datum": today, "zdroj": "registre zdravotníckych zariadení samosprávnych krajov (e-VÚC)",
-           "chyba": "Košický kraj", "odbory": odbory, "pocet": cnt, "lekari": lekari, "pohotovosti": pohot,
+           "chyba": "", "odbory": odbory, "pocet": cnt, "lekari": lekari, "pohotovosti": pohot,
            "nemocnice": nemoc, "lp_miesta": lp_m, "lp_rozpis": dict(sorted(lp_d.items()))}
     OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"nemocnice {len(nemoc)}/{len(N)}, pohotovostné lekárne {len(lp_m)}/{len(lekarne_lp)}, rozpis {len(lp_d)} dní")
