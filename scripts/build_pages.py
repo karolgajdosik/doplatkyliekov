@@ -33,7 +33,7 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo"]
+             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
 # odborný garant obsahu (farmaceut): ("Meno Priezvisko", "PharmDr., farmaceut v lekárni …") – zatiaľ nie je
@@ -333,6 +333,7 @@ IC = {
     "steth": _svg('<path d="M6 3v6a5 5 0 0 0 10 0V3"/><path d="M11 14v2a5 5 0 0 0 10 0v-1"/><circle cx="21" cy="12" r="2"/>'),
     "clock": _svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     "home": _svg('<path d="M3 11 12 3l9 8v10H3z"/><path d="M10 21v-6h4v6"/>'),
+    "tooth": _svg('<path d="M7 3c-2.5 0-4 2-4 4.5 0 3 1.5 4.5 2 7 .4 2.2.8 6.5 2.5 6.5s1.6-4.5 2.5-6.5c.4-.9 1.6-.9 2 0 .9 2 .8 6.5 2.5 6.5s2.1-4.3 2.5-6.5c.5-2.5 2-4 2-7C21 5 19.5 3 17 3c-2 0-3 1-5 1S9 3 7 3z"/>'),
     "drop": _svg('<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z"/>'),
     "cube": _svg('<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),
 }
@@ -357,7 +358,7 @@ MENU = [
                          ("/zmeny/", "Zmeny doplatkov"), ("/ochranny-limit/", "Ochranný limit – vrátenie doplatkov"), ("/vyhody-poistovni/", "Výhody poisťovní"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
                          ("/pomocky/", "Zdravotnícke pomôcky"), ("/dieteticke-potraviny/", "Dietetické potraviny"), ("/asistent/", "AI asistent")], "list"),
     ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"),
-                                ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/kupele/", "Kúpele"),
+                                ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/zubar/", "Zubár: čo je hradené"), ("/kupele/", "Kúpele"),
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
     ("Pre lekárov a médiá", [("/pre-lekarov/", "Ťahák pre ambulancie"), ("/data/", "Dáta pre novinárov"), ("/index-doplatkov/", "Index doplatkov"),
                              ("/statistiky/", "Doplatky v číslach"), ("/vlozit/", "Kalkulačka na váš web"), ("/na-vytlacenie/", "Plagát a letáky na vytlačenie")], "fold"),
@@ -377,7 +378,7 @@ def _cur(href, path):
 LIEKY_PREFIX = ("/liek/", "/latka/", "/lieky/", "/skupina", "/choroby/", "/bez-doplatku/", "/zmeny/", "/vypadky/", "/upozornenia-sukl/",
                 "/pomocky/", "/dieteticke-potraviny/", "/ochranny-limit/", "/vyhody-poistovni/", "/asistent/", "/clanky/")
 MAIN_NAV = [("/lekarne/", "Mapa", "lekárne a lekári", "map", ("/lekarne/", "/kto-je-moj-lekar/")),
-            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/")),
+            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/", "/zubar/")),
             ("/telo/", "3D telo", "podľa časti tela", "cube", ("/telo/",))]
 # (skupina, [(adresa, názov, popis, ikona, kľúč živého čísla)])
 LIEKY_MENU = [
@@ -1594,10 +1595,11 @@ SEC_ART = {
 SEC_ART.update({
     "/nemocnice/": (None, "", ""), "/dostupnost-lekarov/": (None, "", ""), "/cakacie-lehoty/": (None, "", ""),
     "/kto-je-moj-lekar/": (("other-V", "pen-G"), "", ""), "/kupele/": (("drops-R", "bottle-B"), "", ""),
+    "/zubar/": (None, "", ""),
 })
 HOSP_MENU = ("Nemocnice a lekári", [("/nemocnice/", "Nemocnice", "", "hosp", ""), ("/dostupnost-lekarov/", "Dostupnosť lekárov", "", "steth", ""),
                                     ("/cakacie-lehoty/", "Čakanie na operáciu", "", "clock", ""), ("/kto-je-moj-lekar/", "Obvodný lekár", "", "home", ""),
-                                    ("/kupele/", "Kúpele", "", "drop", ""), ("/lekarne/?typ=nemocnice", "Nemocnice na mape", "", "map", "")])
+                                    ("/zubar/", "Zubár", "", "tooth", ""), ("/kupele/", "Kúpele", "", "drop", ""), ("/lekarne/?typ=nemocnice", "Nemocnice na mape", "", "map", "")])
 SEC_ALIAS = {"/skupina/": "/skupiny/", "/nemocnica/": "/nemocnice/"}
 CUR_ATTR = ' aria-current="page"'
 COND_ART = {"cukrovka": "/img3d/pen-A.webp", "astma-chochp": "/img3d/inhaler-R.webp", "alergia": "/img3d/nasal-R.webp", "glaukom": "/img3d/eye-S.webp",
@@ -3899,6 +3901,9 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     from build_info_pages import build_info_pages
     build_info_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                       "urls": urls, "DATA": DATA})
+    from build_zubar import build_zubar
+    build_zubar({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
+                 "urls": urls, "DATA": DATA})
     from build_hladanie import build_hladanie
     build_hladanie({"SITE": SITE, "CONDITIONS": CONDITIONS})
     from build_nemocnice_pages import build_nemocnice_pages, EXTRA_ROWS as NM_EXTRA_ROWS, ZZS_ROWS as NM_ZZS_ROWS
