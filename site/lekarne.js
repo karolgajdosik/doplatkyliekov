@@ -525,7 +525,7 @@
       inView.sort(function (a, b) { return a.d - b.d; });
       var n = inView.length, T = TYP[typ];
       if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', 'stanice záchrannej služby', 'staníc záchrannej služby'], none: 'žiadna stanica záchrannej služby' };
-      if (typ === 'lekarne' && duty) T = { forms: ['lekáreň s pohotovostnou službou dnes', 'lekárne s pohotovostnou službou dnes', 'lekární s pohotovostnou službou dnes'], none: 'žiadna lekáreň s pohotovostnou službou dnes (Košický kraj rozpis nezverejňuje)' };
+      if (typ === 'lekarne' && duty) T = { forms: ['lekáreň s pohotovostnou službou dnes', 'lekárne s pohotovostnou službou dnes', 'lekární s pohotovostnou službou dnes'], none: 'žiadna lekáreň s pohotovostnou službou dnes' };
       var whole = !map || map.getZoom() < 8.5;
       say(n ? (whole ? n + ' ' + plural(n, T.forms) + (openOnly ? ', ktoré sú teraz otvorené' : '') + ' na Slovensku'
         : n + ' ' + plural(n, T.forms) + (openOnly ? ' otvorených' : '') + ' v tejto oblasti')
@@ -760,7 +760,7 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
         rbox.append(dl);
         var lk = el('a', 'mapa-btn', 'Detail v registri'); lk.href = evuc('', x[9]); lk.target = '_blank'; lk.rel = 'noopener';
         rbox.append(lk);
-        rbox.append(el('p', 'mc-note', 'Zdroj: register zdravotníckych zariadení ' + ({ bsk: 'Bratislavského', ttsk: 'Trnavského', tsk: 'Trenčianskeho', nsk: 'Nitrianskeho', zsk: 'Žilinského', bbsk: 'Banskobystrického', psk: 'Prešovského' }[r[10]] || '') + ' kraja (e-VÚC), stav ' + skd(j.datum || '') + (j.datum || '').slice(0, 4)));
+        rbox.append(el('p', 'mc-note', 'Zdroj: register zdravotníckych zariadení ' + ({ bsk: 'Bratislavského', ttsk: 'Trnavského', tsk: 'Trenčianskeho', nsk: 'Nitrianskeho', zsk: 'Žilinského', bbsk: 'Banskobystrického', psk: 'Prešovského', ksk: 'Košického' }[r[10]] || '') + ' kraja (e-VÚC), stav ' + skd(j.datum || '') + (j.datum || '').slice(0, 4)));
       });
     }
     var dd = dutyDates(x);

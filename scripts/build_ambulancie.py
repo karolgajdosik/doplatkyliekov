@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Ambulancie lekárov a ambulantné pohotovosti z registrov samosprávnych krajov (e-VÚC) → data/lekari.json.
 
-Zdroj: www.e-vuc.sk (registre zdravotníckych zariadení VÚC). Košický kraj e-VÚC nepoužíva, preto chýba.
+Zdroj: www.e-vuc.sk (registre zdravotníckych zariadení VÚC), všetkých 8 krajov (Košický od decembra 2026, www.e-vuc.sk/ksk/).
 Postup: kraj → zoznam okresov → zoznam zariadení v okrese (názov, odbornosť, identifikátor, adresa, neprítomnosti,
 pri pohotovostiach ordinačný čas). Súradnice sú len v detaile zariadenia, preto sa detaily sťahujú postupne
 (najviac --max za beh, pohotovosti prednostne) a ukladajú do data/lekari_gps.json podľa identifikátora.
@@ -277,7 +277,7 @@ def main():
     for k in done:
         cnt[k] = [sum(1 for x in A if x["k"] == k), sum(1 for x in P if x["k"] == k)]
     res = {"datum": today, "zdroj": "registre zdravotníckych zariadení samosprávnych krajov (e-VÚC)",
-           "chyba": "Košický kraj", "odbory": odbory, "pocet": cnt, "lekari": lekari, "pohotovosti": pohot,
+           "chyba": "", "odbory": odbory, "pocet": cnt, "lekari": lekari, "pohotovosti": pohot,
            "nemocnice": nemoc, "lp_miesta": lp_m, "lp_rozpis": dict(sorted(lp_d.items()))}
     OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"nemocnice {len(nemoc)}/{len(N)}, pohotovostné lekárne {len(lp_m)}/{len(lekarne_lp)}, rozpis {len(lp_d)} dní")

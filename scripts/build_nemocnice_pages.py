@@ -664,7 +664,7 @@ def build_nemocnice_pages(c):
         odd_html = "".join(f'<div class="nm-og {cls}"><h3>{esc(name)} <small>{len(items)}</small></h3><ul>{"".join(f"<li>{esc(o)}</li>" for o in items)}</ul></div>'
                            for name, cls, items in groups) or "<p>Register oddelenia neuvádza.</p>"
         if h.get("extra"):
-            odd_card = f"""<section class="card"><h2>Oddelenia</h2><p>{"Košický samosprávny kraj register zdravotníckych zariadení v systéme e-VÚC nezverejňuje, preto zoznam oddelení nemáme." if h["kraj"] == "KE" else "K tejto nemocnici nemáme pracovisko z registra samosprávneho kraja (e-VÚC), preto zoznam oddelení nemáme."} Rozsah starostlivosti určujú programy vyššie.</p>
+            odd_card = f"""<section class="card"><h2>Oddelenia</h2><p>{"K tejto nemocnici nemáme pracovisko z registra samosprávneho kraja (e-VÚC), preto zoznam oddelení nemáme."} Rozsah starostlivosti určujú programy vyššie.</p>
     <p class="hint">Adresa je sídlo prevádzkovateľa z rozhodnutia MZ SR; poloha na mape podľa OpenStreetMap.</p></section>"""
         else:
             odd_card = f"""<section class="card">
@@ -724,7 +724,7 @@ def build_nemocnice_pages(c):
         if not hs:
             if k == "KE":
                 sections.append(f"""<section class="card" id="kraj-{k.lower()}"><h2>{kn}</h2>
-    <p>Košický samosprávny kraj register nemocníc v systéme e-VÚC nezverejňuje. Nemocnice z Košického kraja zaradené do siete sú v zozname rozhodnutí MZ SR nižšie.</p></section>""")
+    <p>Nemocnice Košického kraja z registra e-VÚC dopĺňame. Nemocnice z Košického kraja zaradené do siete sú v zozname rozhodnutí MZ SR nižšie.</p></section>""")
             continue
         def li(h):
             kat = (h["mz"] or {}).get("kat")

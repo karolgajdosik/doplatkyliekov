@@ -33,7 +33,7 @@
           li.addEventListener('mousedown', function (e) { e.preventDefault(); pick(i); });
           sug.append(li);
         });
-        if (!items.length) sug.append(el('li', 'none', 'Obec sme nenašli. Košický kraj register nezverejňuje.'));
+        if (!items.length) sug.append(el('li', 'none', 'Obec sme nenašli. Skúste napísať začiatok názvu obce.'));
         sug.hidden = false; q.setAttribute('aria-expanded', 'true');
       }).catch(function () { msg.textContent = 'Návrhy obcí sa nepodarilo načítať.'; });
     }, 300);

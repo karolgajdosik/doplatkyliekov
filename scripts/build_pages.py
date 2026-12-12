@@ -4008,7 +4008,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
       <ol class="mapa-list" id="lek-list" aria-label="Miesta v oblasti mapy"></ol>
     </div>
   </section>
-  <p class="hint mapa-src">Lekárne, výdajne pomôcok a optiky: © prispievatelia OpenStreetMap (ODbL), nemusia byť úplné; pomôcky vydávajú aj mnohé lekárne. Pobočky a ich hodiny: weby VšZP, Dôvery a Union, aktualizované mesačne. Ambulancie, neprítomnosti lekárov a pohotovosti: registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), aktualizované týždenne; Košický kraj register v e-VÚC nezverejňuje. Hodiny si pred cestou overte. Mapové podklady: OpenFreeMap a OpenMapTiles z údajov OpenStreetMap, načítavajú sa z ich serverov; vaša poloha sa nikam neposiela.</p>
+  <p class="hint mapa-src">Lekárne, výdajne pomôcok a optiky: © prispievatelia OpenStreetMap (ODbL), nemusia byť úplné; pomôcky vydávajú aj mnohé lekárne. Pobočky a ich hodiny: weby VšZP, Dôvery a Union, aktualizované mesačne. Ambulancie, neprítomnosti lekárov a pohotovosti: registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), aktualizované týždenne; ambulancie Košického kraja dopĺňame postupne od decembra 2026. Hodiny si pred cestou overte. Mapové podklady: OpenFreeMap a OpenMapTiles z údajov OpenStreetMap, načítavajú sa z ich serverov; vaša poloha sa nikam neposiela.</p>
   <style>{MAPA_CSS}</style>
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preload" href="/vendor/leaflet/leaflet.js" as="script">"""
@@ -4042,7 +4042,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     <p>Samosprávny kraj určuje každej ambulancii všeobecného lekára, pediatra, gynekológa a zubára ulice, z ktorých musí prijať pacienta, aj keď už má veľa pacientov. Lekára si však môžete vybrať slobodne: ak vás prijme, môžete chodiť k lekárovi aj mimo svojho obvodu.</p>
     <p>Ordinačný čas ukazujeme na dnešný deň podľa registra kraja. Ambulancie inej odbornosti a pohotovosti nájdete na <a href="/lekarne/?typ=lekari">mape lekárov</a>. Koľko lekárov vo vašom okrese chýba, ukazuje <a href="/dostupnost-lekarov/">dostupnosť lekárov v okresoch</a>.</p>
   </section>
-  <p class="hint">Zdroj: registre zdravotných obvodov samosprávnych krajov (e-VÚC), načítavané pri vyhľadaní. Košický kraj register v e-VÚC nezverejňuje. Pri nejasnostiach kontaktujte odbor zdravotníctva vášho kraja.</p>
+  <p class="hint">Zdroj: registre zdravotných obvodov samosprávnych krajov (e-VÚC), načítavané pri vyhľadaní. Pri nejasnostiach kontaktujte odbor zdravotníctva vášho kraja.</p>
   <style>
   .ob-rs{{border:0;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}}
   .ob-r{{position:relative}}
