@@ -4,7 +4,7 @@
 //   o: 1 všeobecný lekár pre dospelých, 2 pre deti a dorast, 3 gynekológ, 4 zubár
 // Nič o používateľovi neukladáme; e-VÚC dostane len názov obce.
 
-const KRAJE = { bsk: 64903, ttsk: 87132, tsk: 194, nsk: 91937, zsk: 55563, bbsk: 129813, psk: 132603 };
+const KRAJE = { bsk: 64903, ttsk: 87132, tsk: 194, nsk: 91937, zsk: 55563, bbsk: 129813, psk: 132603, ksk: 89995 };
 const H = 'https://www.e-vuc.sk';
 const UA = { 'user-agent': 'doplatkyliekov.sk (kontakt@doplatkyliekov.sk)' };
 
