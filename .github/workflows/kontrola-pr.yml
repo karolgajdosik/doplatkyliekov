@@ -1,0 +1,31 @@
+name: Kontrola PR
+
+# Povinná kontrola každého PR (jednotný štandard, .github/AUTOMATIZACIA.md).
+# Po zelenej kontrole PR zlúči workflow „Automatické zlučovanie“.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kontrola-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kontrola:
+    name: kontrola
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Python skripty sa dajú preložiť
+        run: python -m compileall -q scripts
+      - name: Build stránok (rovnaký príkaz ako Cloudflare Pages)
+        run: python3 scripts/build_pages.py

@@ -1,0 +1,23 @@
+# Jednotný štandard (.github/AUTOMATIZACIA.md): mesačné, zoskupené aktualizácie.
+# PR od Dependabota zlúči „Automatické zlučovanie“, keď prejdú kontroly.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      akcie:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /tests
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

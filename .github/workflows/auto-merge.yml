@@ -1,0 +1,47 @@
+name: Automatické zlučovanie
+
+# Jednotný štandard všetkých Karolových webov (popis: .github/AUTOMATIZACIA.md).
+# Zlúči každý PR do main, ktorý nie je draft, nemá štítok „nezlucovat“ ani žiadosť o zmeny,
+# nemá konflikty a má všetky kontroly zelené. Zlúčenie = nasadenie na produkciu.
+on:
+  workflow_run:
+    workflows: ["Kontrola PR"]
+    types: [completed]
+  pull_request:
+    types: [ready_for_review, unlabeled]
+  pull_request_review:
+    types: [submitted, dismissed]
+  schedule:
+    - cron: "23 * * * *"   # poistka: PR, ktorých kontroly dobehli neskôr (napr. Cloudflare Pages)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  checks: read
+  statuses: read
+  actions: write
+
+concurrency:
+  group: automaticke-zlucovanie
+  cancel-in-progress: false
+
+jobs:
+  zlucenie:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: .github
+      - name: Zlúčiť PR so zelenými kontrolami
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN || github.token }}
+          MA_PAT: ${{ secrets.AUTOMERGE_TOKEN != '' }}
+          POVINNE_KONTROLY: "kontrola"
+          VLASTNY_JOB: zlucenie
+        run: python3 .github/automatizacia/zlucovanie.py
