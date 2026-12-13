@@ -25,6 +25,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Pravidlá automatického zlučovania
+        run: python3 .github/automatizacia/test_zlucovanie.py
       - name: Python skripty sa dajú preložiť
         run: python -m compileall -q scripts
       - name: Build stránok (rovnaký príkaz ako Cloudflare Pages)
