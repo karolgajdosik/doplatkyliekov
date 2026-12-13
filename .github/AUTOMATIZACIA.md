@@ -59,6 +59,8 @@ Keď zlyhá plánovaný workflow na `main`, `oprava-chyb.yml`:
 
 ## Ochrana `main` na GitHube
 
-- Verejné repozitáre: ruleset „Ochrana main“ zakazuje zmazanie vetvy a force-push.
-  Vo vsetko-sk navyše vyžaduje PR a kontrolu `verify` (vsetko-sk nemá dátové commity do `main`).
+- vsetko-sk: ruleset „Ochrana main“ vyžaduje PR a kontrolu `verify`, zakazuje zmazanie vetvy a force-push.
+- mestovcislach, doplatkyliekov, faktickapoznamka: zbery dát komitujú priamo do `main`, preto sa PR
+  nevyžaduje rulesetom, ale týmto pravidlom. Odporúčaný ruleset zakazuje len zmazanie vetvy a force-push
+  (nastavuje ho vlastník v Settings → Rules, agent cez API nemôže).
 - tipovacky je súkromný repozitár na bezplatnom pláne, GitHub v ňom pravidlá vetiev neponúka.
