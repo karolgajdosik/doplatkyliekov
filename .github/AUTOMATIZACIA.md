@@ -28,11 +28,6 @@ PR sa zlúči automaticky, keď:
 - všetky kontroly na poslednom commite skončili zelene a je medzi nimi povinná kontrola
   (`kontrola`, vo vsetko-sk `verify`).
 
-**vsetko-sk zatiaľ ostáva pri svojom prísnejšom zlučovaní** (`auto-merge.yml` s GitHub Script):
-PR, ktoré menia `.github/`, `scripts/`, `tests/`, `functions/`, `package.json`, `astro.config.mjs`,
-`public/_redirects`, `public/_headers` alebo wrangler konfiguráciu, sa nezlučujú automaticky a hlava PR
-musí obsahovať aktuálny `main`. Zjednotenie s ostatnými webmi čaká na rozhodnutie vlastníka.
-
 Výnimka: PR, ktorý mení `.github/workflows/`, robot tokenom GITHUB_TOKEN zlúčiť nesmie
 (obmedzenie GitHubu). Dostane štítok `zlucit-rucne` a zlúči ho Claude vo vlákne. Ak je nastavený
 secret `AUTOMERGE_TOKEN`, zlúčia sa automaticky aj tieto PR.
