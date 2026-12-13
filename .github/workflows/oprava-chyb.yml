@@ -1,0 +1,154 @@
+name: Automatická oprava chýb
+
+# Jednotný štandard všetkých Karolových webov (popis: .github/AUTOMATIZACIA.md).
+# Keď zlyhá plánovaný zber dát alebo kontrola webu na main:
+#   1. založí / doplní issue „Automatická oprava: <názov workflowu>“,
+#   2. ak je nastavený secret CLAUDE_CODE_OAUTH_TOKEN (alebo ANTHROPIC_API_KEY), Claude nájde príčinu,
+#      opraví ju a otvorí PR – ten po zelených kontrolách zlúči „Automatické zlučovanie“.
+# Keď ten istý workflow neskôr prejde, issue sa samo zavrie.
+# Pokus o opravu toho istého workflowu najviac raz za 20 hodín.
+on:
+  workflow_run:
+    workflows: ["Nasadenie e-mailovej služby lieky@", "Lekári a pohotovosti (e-VÚC)", "Lekárne z registrov VÚC", "Mesačné dáta (letáky, lekárne)", "Strážca webu", "Nemocnice – doplnkové údaje", "Týždenné štatistiky návštevnosti", "Nočný test webu", "Aktualizácia zoznamu liekov", "Nasadenie Workera pripomienok"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: oprava-${{ github.event.workflow_run.workflow_id }}
+  cancel-in-progress: false
+
+jobs:
+  opat-funguje:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAZOV: "Automatická oprava: ${{ github.event.workflow_run.name }}"
+    steps:
+      - name: Zavrieť issue, ak je otvorené
+        run: |
+          cislo=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=automaticka-oprava&per_page=100" \
+            --jq "map(select(.title == env.NAZOV and (.pull_request|not))) | .[0].number // empty")
+          if [ -n "$cislo" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$cislo/comments" -f body="Workflow opäť prešiel: ${{ github.event.workflow_run.html_url }}"
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$cislo" -f state=closed -f state_reason=completed
+          fi
+
+  oprava:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NAZOV: "Automatická oprava: ${{ github.event.workflow_run.name }}"
+      BEH_URL: ${{ github.event.workflow_run.html_url }}
+      BEH_ID: ${{ github.event.workflow_run.id }}
+      WF_NAZOV: ${{ github.event.workflow_run.name }}
+      WF_SUBOR: ${{ github.event.workflow_run.path }}
+    steps:
+      - name: Issue a rozhodnutie, či skúsiť opravu
+        id: stav
+        env:
+          MA_CLAUDE: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/labels" -f name=automaticka-oprava -f color=c8102e \
+            -f description="Zlyhaný automatický beh – rieši sa automaticky" >/dev/null 2>&1 || true
+          issue=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=automaticka-oprava&per_page=100" \
+            --jq "map(select(.title == env.NAZOV and (.pull_request|not))) | .[0] // empty")
+          slug=$(basename "$WF_SUBOR" | sed 's/\.ya\?ml$//')
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          otvorene_pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq "map(select(.head.ref | startswith(\"oprava/$slug-\"))) | length")
+          skusit=1
+          if [ -n "$issue" ]; then
+            cislo=$(echo "$issue" | jq -r .number)
+            posledny=$(echo "$issue" | jq -r .updated_at)
+            if [ $(( $(date +%s) - $(date -d "$posledny" +%s) )) -lt 72000 ]; then skusit=0; fi
+            [ "$skusit" = 1 ] && gh api "repos/$GITHUB_REPOSITORY/issues/$cislo/comments" -f body="Znova zlyhal: $BEH_URL" >/dev/null
+          else
+            cislo=$(gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$NAZOV" -f labels[]=automaticka-oprava \
+              -f body="Workflow **$WF_NAZOV** zlyhal: $BEH_URL" --jq .number)
+          fi
+          [ "$otvorene_pr" != "0" ] && skusit=0
+          [ "$MA_CLAUDE" != "true" ] && skusit=0
+          echo "issue=$cislo" >> "$GITHUB_OUTPUT"
+          echo "skusit=$skusit" >> "$GITHUB_OUTPUT"
+          echo "Issue #$cislo, pokus o opravu: $skusit (otvorené PR opravy: $otvorene_pr, Claude: $MA_CLAUDE)"
+
+      - uses: actions/checkout@v5
+        if: steps.stav.outputs.skusit == '1'
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Log zlyhaného behu
+        if: steps.stav.outputs.skusit == '1'
+        run: |
+          gh run view "$BEH_ID" --repo "$GITHUB_REPOSITORY" --log-failed 2>&1 | tail -n 400 > .oprava-log.txt || true
+          [ -s .oprava-log.txt ] || gh run view "$BEH_ID" --repo "$GITHUB_REPOSITORY" --log 2>&1 | tail -n 400 > .oprava-log.txt || true
+          git checkout -b "oprava/${{ steps.stav.outputs.slug }}-$BEH_ID"
+
+      - name: Claude hľadá príčinu a opravuje
+        id: claude
+        if: steps.stav.outputs.skusit == '1'
+        uses: anthropics/claude-code-action@v1
+        with:
+          github_token: ${{ github.token }}
+          allowed_bots: "github-actions[bot],github-actions"
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Píš po slovensky. Automatický workflow „${{ github.event.workflow_run.name }}“ (${{ github.event.workflow_run.path }})
+            na vetve main zlyhal: ${{ github.event.workflow_run.html_url }}
+            Záver logu zlyhaných krokov je v súbore .oprava-log.txt.
+
+            Úloha:
+            1. Prečítaj CLAUDE.md a .github/AUTOMATIZACIA.md a dodržuj ich (najmä GDPR a ochranu osobných údajov).
+            2. Z logu a kódu zisti príčinu.
+            3. Ak ide o chybu v kóde alebo zmenu formátu zdroja, oprav ju čo najmenšou zmenou v pracovnom priečinku
+               a over ju (spusti dotknutý skript alebo test, ak to ide bez tajných kľúčov).
+            4. Ak ide o dočasný výpadok zdroja alebo chýbajúci kľúč či nastavenie, nič nemeň.
+            Nemeň nič v .github/, nemaž dáta, nerob commit ani push – to urobí workflow po tebe.
+            Na konci vráť: zmena (či si niečo zmenil), nazov (krátky názov PR po slovensky) a popis
+            (príčina a čo si urobil, prípadne čo má spraviť vlastník).
+          claude_args: >-
+            --max-turns 60
+            --allowedTools "Read,Edit,Write,Glob,Grep,WebFetch,Bash(python:*),Bash(python3:*),Bash(pip:*),Bash(pip3:*),Bash(node:*),Bash(npm:*),Bash(npx:*),Bash(curl:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(jq:*),Bash(git diff:*),Bash(git status:*),Bash(git log:*)"
+            --disallowedTools "Bash(git commit:*),Bash(git push:*)"
+            --json-schema '{"type":"object","properties":{"zmena":{"type":"boolean"},"nazov":{"type":"string"},"popis":{"type":"string"}},"required":["zmena","nazov","popis"]}'
+
+      - name: PR s opravou alebo správa do issue
+        if: always() && steps.stav.outputs.skusit == '1'
+        env:
+          VYSTUP: ${{ steps.claude.outputs.structured_output }}
+          ISSUE: ${{ steps.stav.outputs.issue }}
+        run: |
+          rm -f .oprava-log.txt
+          git checkout -- .github 2>/dev/null || true
+          v="${VYSTUP:-}"; [ -n "$v" ] || v='{}'
+          nazov=$(printf '%s' "$v" | jq -r '.nazov // empty' 2>/dev/null || true)
+          popis=$(printf '%s' "$v" | jq -r '.popis // empty' 2>/dev/null || true)
+          [ -n "$nazov" ] || nazov="Oprava: $WF_NAZOV"
+          [ -n "$popis" ] || popis="Claude nevrátil popis – pozri beh ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -q -m "$nazov" -m "Automatická oprava zlyhaného behu $BEH_URL" -m "Co-Authored-By: Claude <noreply@anthropic.com>"
+            vetva=$(git branch --show-current)
+            git push -q origin "$vetva"
+            pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="$nazov" -f head="$vetva" -f base=main \
+              -f body="$(printf '%s\n\nZlyhaný beh: %s\nIssue: #%s\n\nZlúči sa automaticky po zelených kontrolách.' "$popis" "$BEH_URL" "$ISSUE")" --jq .html_url)
+            # PR vytvorený tokenom GITHUB_TOKEN sám nespustí kontroly – spustíme ich ručne na vetve opravy.
+            for wf in kontrola-pr.yml; do gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" -f ref="$vetva" || true; done
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f body="$(printf 'Claude pripravil opravu: %s\n\n%s' "$pr" "$popis")" >/dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" -f body="$(printf 'Claude bez zmeny kódu:\n\n%s' "$popis")" >/dev/null
+          fi
