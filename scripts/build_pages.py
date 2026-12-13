@@ -33,7 +33,7 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "liek-na-vynimku"]
+             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
 # odborný garant obsahu (farmaceut): ("Meno Priezvisko", "PharmDr., farmaceut v lekárni …") – zatiaľ nie je
@@ -357,7 +357,7 @@ MENU = [
     ("Lieky a pomôcky", [("/choroby/", "Lieky podľa ochorenia"), ("/lieky/", "Účinné látky"), ("/skupiny/", "Lieky podľa skupín"),
                          ("/zmeny/", "Zmeny doplatkov"), ("/ochranny-limit/", "Ochranný limit – vrátenie doplatkov"), ("/liek-na-vynimku/", "Liek na výnimku"), ("/vyhody-poistovni/", "Výhody poisťovní"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
                          ("/pomocky/", "Zdravotnícke pomôcky"), ("/dieteticke-potraviny/", "Dietetické potraviny"), ("/asistent/", "AI asistent")], "list"),
-    ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"),
+    ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"), ("/kvalita-nemocnic/", "Kvalita nemocníc"),
                                 ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/zubar/", "Zubár: čo je hradené"), ("/kupele/", "Kúpele"),
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
     ("Pre lekárov a médiá", [("/pre-lekarov/", "Ťahák pre ambulancie"), ("/data/", "Dáta pre novinárov"), ("/index-doplatkov/", "Index doplatkov"),
@@ -378,7 +378,7 @@ def _cur(href, path):
 LIEKY_PREFIX = ("/liek/", "/latka/", "/lieky/", "/skupina", "/choroby/", "/bez-doplatku/", "/zmeny/", "/vypadky/", "/upozornenia-sukl/",
                 "/pomocky/", "/dieteticke-potraviny/", "/ochranny-limit/", "/liek-na-vynimku/", "/vyhody-poistovni/", "/asistent/", "/clanky/")
 MAIN_NAV = [("/lekarne/", "Mapa", "lekárne a lekári", "map", ("/lekarne/", "/kto-je-moj-lekar/")),
-            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/", "/zubar/")),
+            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/", "/zubar/", "/kvalita-nemocnic/")),
             ("/telo/", "3D telo", "podľa časti tela", "cube", ("/telo/",))]
 # (skupina, [(adresa, názov, popis, ikona, kľúč živého čísla)])
 LIEKY_MENU = [
@@ -1598,9 +1598,10 @@ SEC_ART.update({
     "/nemocnice/": (None, "", ""), "/dostupnost-lekarov/": (None, "", ""), "/cakacie-lehoty/": (None, "", ""),
     "/kto-je-moj-lekar/": (("other-V", "pen-G"), "", ""), "/kupele/": (("drops-R", "bottle-B"), "", ""),
     "/zubar/": (None, "", ""),
+    "/kvalita-nemocnic/": (None, "", ""),
 })
 HOSP_MENU = ("Nemocnice a lekári", [("/nemocnice/", "Nemocnice", "", "hosp", ""), ("/dostupnost-lekarov/", "Dostupnosť lekárov", "", "steth", ""),
-                                    ("/cakacie-lehoty/", "Čakanie na operáciu", "", "clock", ""), ("/kto-je-moj-lekar/", "Obvodný lekár", "", "home", ""),
+                                    ("/cakacie-lehoty/", "Čakanie na operáciu", "", "clock", ""), ("/kvalita-nemocnic/", "Kvalita nemocníc", "", "grid", ""), ("/kto-je-moj-lekar/", "Obvodný lekár", "", "home", ""),
                                     ("/zubar/", "Zubár", "", "tooth", ""), ("/kupele/", "Kúpele", "", "drop", ""), ("/lekarne/?typ=nemocnice", "Nemocnice na mape", "", "map", "")])
 SEC_ALIAS = {"/skupina/": "/skupiny/", "/nemocnica/": "/nemocnice/"}
 CUR_ATTR = ' aria-current="page"'

@@ -12,11 +12,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pypdf osmium
+      - run: pip install pypdf osmium openpyxl
       - run: python -u scripts/build_nemocnice_extra.py
+      - run: python -u scripts/build_kvalita.py
       - name: Uložiť
         run: |
-          git add data/nemocnice_extra.json
+          git add data/nemocnice_extra.json data/kvalita.json
           git diff --cached --quiet && exit 0
-          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -m "Nemocnice: doplnkové údaje (programy, ZZS, spokojnosť, okolie)"
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -m "Nemocnice: doplnkové údaje (programy, ZZS, spokojnosť, okolie, indikátory kvality)"
           git pull --rebase -q && git push
