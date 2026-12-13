@@ -33,7 +33,7 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "ockovanie"]
+             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku", "ockovanie"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
 # odborný garant obsahu (farmaceut): ("Meno Priezvisko", "PharmDr., farmaceut v lekárni …") – zatiaľ nie je
@@ -355,9 +355,9 @@ MENU = [
     ("Najčastejšie", [("/", "Vyhľadať liek"), ("/moje-lieky/", "Moje lieky"), ("/bez-doplatku/", "Lieky bez doplatku"),
                       ("/lekarne/", "Mapa: lekárne, lekári, pohotovosti"), ("/nemocnice/", "Nemocnice"), ("/telo/", "3D telo")], "top"),
     ("Lieky a pomôcky", [("/choroby/", "Lieky podľa ochorenia"), ("/lieky/", "Účinné látky"), ("/skupiny/", "Lieky podľa skupín"),
-                         ("/zmeny/", "Zmeny doplatkov"), ("/ochranny-limit/", "Ochranný limit – vrátenie doplatkov"), ("/vyhody-poistovni/", "Výhody poisťovní"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
+                         ("/zmeny/", "Zmeny doplatkov"), ("/ochranny-limit/", "Ochranný limit – vrátenie doplatkov"), ("/liek-na-vynimku/", "Liek na výnimku"), ("/vyhody-poistovni/", "Výhody poisťovní"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
                          ("/pomocky/", "Zdravotnícke pomôcky"), ("/dieteticke-potraviny/", "Dietetické potraviny"), ("/asistent/", "AI asistent")], "list"),
-    ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"),
+    ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"), ("/kvalita-nemocnic/", "Kvalita nemocníc"),
                                 ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/zubar/", "Zubár: čo je hradené"), ("/ockovanie/", "Očkovanie"), ("/kupele/", "Kúpele"),
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
     ("Pre lekárov a médiá", [("/pre-lekarov/", "Ťahák pre ambulancie"), ("/data/", "Dáta pre novinárov"), ("/index-doplatkov/", "Index doplatkov"),
@@ -376,9 +376,9 @@ def _cur(href, path):
 # hlavná navigácia (7. 12. 2026, návrh II): štyri sekcie s podnadpisom, hľadanie, Moje lieky, Zobrazenie, Menu.
 # Lieky otvárajú panel „lieky“ (na počítači rozbaľovacie menu, na mobile vysúvací panel).
 LIEKY_PREFIX = ("/liek/", "/latka/", "/lieky/", "/skupina", "/choroby/", "/bez-doplatku/", "/zmeny/", "/vypadky/", "/upozornenia-sukl/",
-                "/pomocky/", "/dieteticke-potraviny/", "/ochranny-limit/", "/vyhody-poistovni/", "/asistent/", "/clanky/")
+                "/pomocky/", "/dieteticke-potraviny/", "/ochranny-limit/", "/liek-na-vynimku/", "/vyhody-poistovni/", "/asistent/", "/clanky/")
 MAIN_NAV = [("/lekarne/", "Mapa", "lekárne a lekári", "map", ("/lekarne/", "/kto-je-moj-lekar/")),
-            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/", "/zubar/", "/ockovanie/")),
+            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/", "/zubar/", "/kvalita-nemocnic/", "/ockovanie/")),
             ("/telo/", "3D telo", "podľa časti tela", "cube", ("/telo/",))]
 # (skupina, [(adresa, názov, popis, ikona, kľúč živého čísla)])
 LIEKY_MENU = [
@@ -391,6 +391,7 @@ LIEKY_MENU = [
                            ("/vypadky/", "Výpadky liekov", "čo chýba v lekárňach", "box", "vyp"),
                            ("/upozornenia-sukl/", "Stiahnuté lieky", "oznamy ŠÚKL", "alert", "oz"),
                            ("/ochranny-limit/", "Vrátenie doplatkov", "ochranný limit", "back", ""),
+                           ("/liek-na-vynimku/", "Liek na výnimku", "keď poisťovňa liek bežne nehradí", "pill", ""),
                            ("/vyhody-poistovni/", "Príspevky poisťovní", "čo preplatí VšZP, Dôvera, Union", "gift", "vyh")]),
     ("Aj mimo liekov", [("/pomocky/", "Zdravotnícke pomôcky", "glukomery, plienky, ortézy", "aid", "zp"),
                         ("/dieteticke-potraviny/", "Dietetické potraviny", "dojčenská a enterálna výživa", "bottle", "dp"),
@@ -1587,6 +1588,7 @@ SEC_ART = {
     "/vypadky/": (("other-D", "bottle-R"), "vyp", "liekov s výpadkom"),
     "/upozornenia-sukl/": (("vial-S", "eye-S"), "oz", "za posledné 3 mesiace"),
     "/ochranny-limit/": (("other-A", "tablet-A"), "", ""),
+    "/liek-na-vynimku/": (("capsule-L", "vial-B"), "", ""),
     "/vyhody-poistovni/": (("capsule-A", "pen-A"), "vyh", "príspevok na doplatky"),
     "/pomocky/": (("other-M", "patch-G"), "zp", "pomôcok v zozname"),
     "/dieteticke-potraviny/": (("bottle-N", "sachet-N"), "dp", "potravín v zozname"),
@@ -1596,10 +1598,11 @@ SEC_ART.update({
     "/nemocnice/": (None, "", ""), "/dostupnost-lekarov/": (None, "", ""), "/cakacie-lehoty/": (None, "", ""),
     "/kto-je-moj-lekar/": (("other-V", "pen-G"), "", ""), "/kupele/": (("drops-R", "bottle-B"), "", ""),
     "/zubar/": (None, "", ""),
+    "/kvalita-nemocnic/": (None, "", ""),
     "/ockovanie/": (("vial-B", "pen-G"), "", ""),
 })
 HOSP_MENU = ("Nemocnice a lekári", [("/nemocnice/", "Nemocnice", "", "hosp", ""), ("/dostupnost-lekarov/", "Dostupnosť lekárov", "", "steth", ""),
-                                    ("/cakacie-lehoty/", "Čakanie na operáciu", "", "clock", ""), ("/kto-je-moj-lekar/", "Obvodný lekár", "", "home", ""),
+                                    ("/cakacie-lehoty/", "Čakanie na operáciu", "", "clock", ""), ("/kvalita-nemocnic/", "Kvalita nemocníc", "", "grid", ""), ("/kto-je-moj-lekar/", "Obvodný lekár", "", "home", ""),
                                     ("/zubar/", "Zubár", "", "tooth", ""), ("/ockovanie/", "Očkovanie", "", "aid", ""), ("/kupele/", "Kúpele", "", "drop", ""), ("/lekarne/?typ=nemocnice", "Nemocnice na mape", "", "map", "")])
 SEC_ALIAS = {"/skupina/": "/skupiny/", "/nemocnica/": "/nemocnice/"}
 CUR_ATTR = ' aria-current="page"'
@@ -2241,7 +2244,8 @@ def build():
             zp = "ZP" in io_flag
             facts.append(("Indikačné obmedzenie", "Áno, poisťovňa ho hradí len pri určených ochoreniach" +
                           ("<small>Úhrada navyše vyžaduje predchádzajúci súhlas zdravotnej poisťovne.</small>" if zp else
-                           "<small>Podmienky úhrady nájdete nižšie.</small>")))
+                           "<small>Podmienky úhrady nájdete nižšie.</small>")
+                          + '<small>Ak podmienky nespĺňate, lekár môže požiadať o <a href="/liek-na-vynimku/">úhradu na výnimku</a>.</small>'))
         if p.get("gp"):
             facts.append(("Predpis", "Lekár predpisuje názvom účinnej látky<small>V lekárni si tak môžete vybrať "
                           "ktorýkoľvek liek s touto látkou, napríklad ten s najnižším doplatkom.</small>"))
@@ -3908,6 +3912,8 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     from build_zubar import build_zubar
     build_zubar({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                  "urls": urls, "DATA": DATA})
+    from build_vynimky import build_vynimky
+    build_vynimky({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls})
     from build_hladanie import build_hladanie
     build_hladanie({"SITE": SITE, "CONDITIONS": CONDITIONS})
     from build_nemocnice_pages import build_nemocnice_pages, EXTRA_ROWS as NM_EXTRA_ROWS, ZZS_ROWS as NM_ZZS_ROWS

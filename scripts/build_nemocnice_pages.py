@@ -14,6 +14,8 @@ import math
 import re
 import unicodedata
 
+import build_kvalita_pages as kvp
+
 CSS = """
 /* nemocnice a dostupnosť lekárov (build_nemocnice_pages.py) */
 .nm-list li { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -597,11 +599,18 @@ def build_nemocnice_pages(c):
       <li><a href="{NCZI}" rel="nofollow">Národný portál čakacích listín</a> <small>vaše poradie a čakanie na konkrétny výkon (NCZI)</small></li>
       <li><a href="{INEKO}" rel="nofollow">Kde sa liečiť (INEKO)</a> <small>nezávislé hodnotenie nemocníc; poradie nepreberáme</small></li>
       <li><a href="/cakacie-lehoty/">Čakanie na operáciu</a> <small>lehoty a práva pacienta</small></li>
+      <li><a href="/kvalita-nemocnic/">Kvalita nemocníc</a> <small>úmrtnosť, reoperácie a nákazy podľa VšZP</small></li>
       <li><a href="/dostupnost-lekarov/">Dostupnosť lekárov v okresoch</a> <small>chýbajúce ambulancie podľa ÚDZS</small></li>
     </ul>
   </section>"""
 
     n = 0
+    # --- indikátory kvality VšZP: priradenie pracovísk (IČO z e-VÚC, inak názov) ---
+    KV = kvp.load(DATA)
+    for h in H:
+        ev_ = EVD.get(str(h.get("pid"))) if h.get("pid") else None
+        h["kval"] = kvp.match(KV, (ev_ or {}).get("ico"), ([h["mz"]["n"]] if h["mz"] else []) + [h["op"]], h["city"],
+                              h.get("site") or h.get("street"), tok_match)
     # --- stránky jednotlivých nemocníc ---
     for h in H:
         crumb_items = [("Domov", "/"), ("Nemocnice", "/nemocnice/"), (h["title"], None)]
@@ -694,6 +703,7 @@ def build_nemocnice_pages(c):
     {siet_html}
   </section>
   {spok_html(sp, SPOK.get("rok"), SPOK.get("zdroj", ""), esc)}
+  {kvp.hospital_html(h["kval"], KV, esc, h["city"])}{kvp.CSS if h["kval"] else ""}
   {cak_html}
   {ok_html}
   {links_box}"""
@@ -713,6 +723,8 @@ def build_nemocnice_pages(c):
         write(h["path"], page(f"{h['title']}{'' if town_in(h) else ' – ' + h['city']}: oddelenia, adresa", desc, h["path"], body, ld))
         urls.append((h["path"], "0.4"))
         n += 1
+
+    n += kvp.build_overview(c, KV, H)
 
     # --- /nemocnice/ ---
     by_kraj = {}
