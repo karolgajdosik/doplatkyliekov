@@ -1,6 +1,24 @@
 {
 "stiahnutia": [
 {
+"id": "stiahnutie-lieku-locoid-crelo-ztrhu",
+"url": "https://www.sukl.sk/pre-odbornikov-a-firmy/dostupnost-a-kvalita-liekov/kvalita-liekov/oznamy-o-stiahnuti-liekov/stiahnutie-lieku-locoid-crelo-ztrhu",
+"title": "Stiahnutie lieku LOCOID CRELO z trhu",
+"date": "2026-12-16",
+"trieda": "II",
+"kody": [
+"83212"
+],
+"sarze": [
+"25I22D"
+],
+"vsetky": false,
+"dovod": "",
+"per": {},
+"pv": 2,
+"detail": true
+},
+{
 "id": "stiahnutie-liekov-plenvu-a-moviprep-ztrhu",
 "url": "https://www.sukl.sk/pre-odbornikov-a-firmy/dostupnost-a-kvalita-liekov/kvalita-liekov/oznamy-o-stiahnuti-liekov/stiahnutie-liekov-plenvu-a-moviprep-ztrhu",
 "title": "Stiahnutie liekov Plenvu a Moviprep z trhu",
