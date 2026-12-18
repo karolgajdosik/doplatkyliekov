@@ -27,10 +27,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: tests
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Počkať na nasadenie nových dát
@@ -48,7 +48,7 @@ jobs:
         run: node lighthouse.mjs
       - name: Správy Lighthouse
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: lighthouse
           path: tests/lh/
@@ -56,7 +56,7 @@ jobs:
           retention-days: 14
       - name: Snímky chýb
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: snimky-chyb
           path: tests/test-chyba-*.png

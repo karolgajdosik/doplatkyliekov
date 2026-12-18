@@ -82,7 +82,7 @@ jobs:
           echo "skusit=$skusit" >> "$GITHUB_OUTPUT"
           echo "Issue #$cislo, pokus o opravu: $skusit (otvorené PR opravy: $otvorene_pr, Claude: $MA_CLAUDE)"
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         if: steps.stav.outputs.skusit == '1'
         with:
           ref: main
