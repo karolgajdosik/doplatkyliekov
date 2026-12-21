@@ -817,12 +817,37 @@ def build_nemocnice_pages(c):
     # --- dostupnosť lekárov ---
     if vld:
         n += _dostupnost(c, vos, okres_slug, H, vos_src)
+        (DATA.parent / "site" / "dostupnost.json").write_text(
+            json.dumps(dostupnost_json(vos, okres_slug, AMB), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
     return {h["pid"]: h["path"] for h in H}, cak
 
 
 TYPY = [("vld", "Všeobecný lekár pre dospelých", "dospelí"), ("vldd", "Všeobecný lekár pre deti a dorast", "deti"),
         ("gyn", "Gynekológ", "gynekológ")]
+
+
+def dostupnost_json(vos, okres_slug, amb):
+    """Naplnenie siete ambulancií v okresoch (ÚDZS) pre mobilnú aplikáciu → /dostupnost.json.
+
+    o: {okres: {s: slug, g: [lat, lon] okresného mesta alebo null, vld|vldd|gyn: [potrebné, v sieti, chýba, miera]}}
+    Súradnice sú priemer ambulancií v okresnom meste, slúžia len na zoradenie okresov podľa vzdialenosti.
+    """
+    body = {}
+    for r in amb:
+        m = re.search(r"\d{3}\s?\d{2}\s+(.+)$", r[3])
+        if m:
+            body.setdefault(m.group(1).split("-")[0].strip(), []).append((r[0], r[1]))
+    out = {}
+    for o in sorted(okres_slug):
+        pts = body.get(o)
+        x = {"s": okres_slug[o], "g": [round(sum(p[i] for p in pts) / len(pts), 4) for i in (0, 1)] if pts else None}
+        for t, _, _ in TYPY:
+            d = ((vos.get(t) or {}).get("okresy") or {}).get(o)
+            if d:
+                x[t] = [d.get("opt"), d.get("amb"), d.get("chyba"), d.get("miera")]
+        out[o] = x
+    return {"k": (vos.get("vld") or {}).get("k", ""), "zdroj": "ÚDZS", "o": out}
 
 
 def _dostupnost(c, vos, okres_slug, H, vos_src):
