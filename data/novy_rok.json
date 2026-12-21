@@ -1,9 +1,9 @@
 {
  "rok": 2027,
  "platnost": "2027-01-01",
- "up": 59,
- "down": 23,
- "gone": 9,
+ "up": 68,
+ "down": 38,
+ "gone": 26,
  "new": 25,
  "top_down": [
   {
@@ -32,6 +32,24 @@
    "od": 184.83,
    "do": 0.0,
    "d": -184.83
+  },
+  {
+   "n": "Alutard SQ jedy hmyzu",
+   "slug": "alutard-sq-jedy-hmyzu-8531b",
+   "s": "Hmyz",
+   "pack": "sus inj 1x5 ml",
+   "od": 123.81,
+   "do": 0.0,
+   "d": -123.81
+  },
+  {
+   "n": "Alutard SQ jedy hmyzu",
+   "slug": "alutard-sq-jedy-hmyzu-8530b",
+   "s": "Hmyz",
+   "pack": "sus inj 4x5 ml",
+   "od": 156.45,
+   "do": 60.88,
+   "d": -95.57
   },
   {
    "n": "Nintedanib Teva 150 mg mäkké kapsuly",
@@ -70,34 +88,25 @@
    "d": -5.12
   },
   {
-   "n": "MST Continus 100 mg",
-   "slug": "mst-continus-100-mg-94312",
-   "s": "Morfín",
-   "pack": "tbl mod 60x100 mg",
-   "od": 4.65,
+   "n": "Metylfenidát Neuraxpharm 54 mg tablety s predĺženým uvoľňovaním",
+   "slug": "metylfenidat-neuraxpharm-54-mg-tablety-s-predlzenym-uvolnova-4887d",
+   "s": "Metylfenidát",
+   "pack": "tbl plg 30x54 mg",
+   "od": 4.69,
    "do": 0.0,
-   "d": -4.65
-  },
-  {
-   "n": "Metoject PEN 10 mg injekčný roztok naplnený v injekčnom pere",
-   "slug": "metoject-pen-10-mg-injekcny-roztok-naplneny-v-injekcnom-pere-4581e",
-   "s": "Metotrexát",
-   "pack": "sol ira 1x0,2 ml/10 mg",
-   "od": 4.41,
-   "do": 0.0,
-   "d": -4.41
-  },
-  {
-   "n": "Xerdoxo 2,5 mg filmom obalené tablety",
-   "slug": "xerdoxo-2-5-mg-filmom-obalene-tablety-4390d",
-   "s": "Rivaroxabán",
-   "pack": "tbl flm 56x2,5 mg",
-   "od": 8.38,
-   "do": 4.5,
-   "d": -3.88
+   "d": -4.69
   }
  ],
  "top_up": [
+  {
+   "n": "Opsumit 10 mg filmom obalené tablety",
+   "slug": "opsumit-10-mg-filmom-obalene-tablety-9054a",
+   "s": "Macitentan",
+   "pack": "tbl flm 30x10 mg",
+   "od": 0.0,
+   "do": 789.83,
+   "d": 789.83
+  },
   {
    "n": "Gevesla 150 mg",
    "slug": "gevesla-150-mg-9576e",
@@ -178,15 +187,6 @@
    "od": 0.0,
    "do": 87.21,
    "d": 87.21
-  },
-  {
-   "n": "Bendamustine Glenmark 2,5 mg/ml",
-   "slug": "bendamustine-glenmark-2-5-mg-ml-6402b",
-   "s": "Bendamustín",
-   "pack": "plc ifo 5x25 mg",
-   "od": 0.0,
-   "do": 65.05,
-   "d": 65.05
   }
  ],
  "dp_ok": true,
@@ -194,5 +194,5 @@
  "dp_up": 0,
  "dp_gone": 12,
  "zp_ok": true,
- "vytvorene": "2026-12-20"
+ "vytvorene": "2026-12-21"
 }
