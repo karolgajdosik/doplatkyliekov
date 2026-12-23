@@ -5,6 +5,7 @@
 //   AI_MODEL (voliteľné)        – predvolene claude-haiku-5-5
 // Záloha bez kľúča: väzba Workers AI s názvom AI (Settings → Bindings → Workers AI).
 // Otázky neukladáme.
+import { askModels } from '../../lib/ai.js';
 
 const MODEL = 'claude-haiku-5-5';
 const STOP = new Set(['na', 'je', 'a', 'v', 'vo', 'pre', 'ako', 'aky', 'aka', 'ake', 'ktory', 'ktora', 'ktore', 'liek', 'lieky', 'liekov',
@@ -310,7 +311,7 @@ async function viaClaude(env, request, system, messages, refs) {
   return { answer: 'Na túto otázku som nenašiel jednoznačnú odpoveď. Skúste ju prosím spresniť.', tools: used };
 }
 
-// modely Workers AI v poradí; pri chybe sa skúsi ďalší (premenná AI_CF_MODEL má prednosť)
+// modely Workers AI v poradí; pri chybe alebo dlhom čakaní sa skúsi ďalší (premenná AI_CF_MODEL má prednosť)
 const CF_MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct',
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 
@@ -335,16 +336,6 @@ async function viaWorkersAI(env, request, system, messages, q, kod, only, refs, 
     '\n\n' + FINAL[lang];
   const msgs = [{ role: 'system', content: sys }, ...messages.map((m) => ({ role: m.role, content: typeof m.content === 'string' ? m.content : '' }))];
   const list = only ? [only] : (env.AI_CF_MODEL ? [env.AI_CF_MODEL] : CF_MODELS);
-  let lastErr;
-  const errs = [];
-  for (const model of list) {
-    try {
-      const res = await env.AI.run(model, { messages: msgs, max_tokens: 700, temperature: 0.2 });
-      const text = String((res && (res.response ?? res.result?.response ?? res.choices?.[0]?.message?.content)) || '').trim();
-      if (text) return { answer: text, model };
-    } catch (e) { lastErr = e; errs.push(model.split('/').pop() + ': ' + String((e && e.message) || e).slice(0, 160)); }
-  }
-  const err = lastErr || new Error('bez odpovede');
-  err.detail = errs.join(' | ');
-  throw err;
+  const { text, model } = await askModels(env, list, { messages: msgs, max_tokens: 700, temperature: 0.2 });
+  return { answer: text, model };
 }
