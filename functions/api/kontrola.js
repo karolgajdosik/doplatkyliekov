@@ -2,6 +2,7 @@
 //   { items: [{ kod, d }] } → { answer, total: { pack, year } }
 // Zoznam liekov neukladáme. Výpočty úspor robí server, model ich len zrozumiteľne zhrnie.
 import { index, group, itemLine, eur } from './asistent.js';
+import { askModels } from '../../lib/ai.js';
 
 const MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct'];
 function json(obj, status = 200) {
@@ -51,13 +52,9 @@ export async function onRequestPost({ request, env }) {
 ## Na čo sa opýtať lekára alebo lekárnika
 Pravidlá: používaj VÝLUČNE údaje z podkladov, čísla neprepočítavaj a nevymýšľaj. Celková úspora je už vypočítaná. Pri každom lieku s lacnejšou alternatívou uveď jej názov ako odkaz [Názov](/liek/...), doplatok a úsporu. Ak sekcia nemá obsah, napíš jednou vetou, že tu nie je nič. V poslednej sekcii navrhni 2 – 4 konkrétne otázky (napríklad či môže lekár predpísať liek názvom účinnej látky alebo či je vhodná lacnejšia verzia). Nehodnoť interakcie, dávkovanie ani vhodnosť liečby, nestanovuj diagnózu. Nepoužívaj propagačné výrazy. Pri liekoch na epilepsiu, štítnu žľazu a riedenie krvi pripomeň, že zmenu výrobcu treba vždy prebrať s lekárom.`;
   const ctx = `PODKLADY:\nCelková možná úspora: ${eur(pack)} na jednom nákupe všetkých liekov${year > 0 ? `, približne ${eur(year)} ročne` : ''}. Ročný doplatok teraz približne ${eur(yearNow)}.\n${lines.join('\n')}`;
-  let lastErr;
-  for (const model of MODELS) {
-    try {
-      const res = await env.AI.run(model, { messages: [{ role: 'system', content: sys }, { role: 'user', content: ctx }], max_tokens: 900, temperature: 0.2 });
-      const text = String((res && (res.response ?? res.choices?.[0]?.message?.content)) || '').trim();
-      if (text) return json({ answer: text, total: { pack: Math.round(pack * 100) / 100, year: Math.round(year * 100) / 100, yearNow: Math.round(yearNow * 100) / 100 }, model });
-    } catch (e) { lastErr = e; }
-  }
+  try {
+    const { text, model } = await askModels(env, MODELS, { messages: [{ role: 'system', content: sys }, { role: 'user', content: ctx }], max_tokens: 900, temperature: 0.2 }, { max: 90000 });
+    return json({ answer: text, total: { pack: Math.round(pack * 100) / 100, year: Math.round(year * 100) / 100, yearNow: Math.round(yearNow * 100) / 100 }, model });
+  } catch { /* chyba nižšie */ }
   return json({ error: 'Kontrola sa teraz nepodarila. Skúste to prosím o chvíľu.' }, 502);
 }

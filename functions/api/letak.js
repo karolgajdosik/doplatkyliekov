@@ -1,5 +1,6 @@
 // GET /api/letak?kod=94163 – zrozumiteľné zhrnutie príbalového letáka (PIL zo ŠÚKL) pomocou Workers AI.
 // Zhrnutie sa ukladá do KV (letak:<id>), aby sa ten istý leták nesumarizoval znova.
+import { askModels } from '../../lib/ai.js';
 function json(obj, status = 200, cache = 'no-store') {
   return new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } });
 }
@@ -34,13 +35,9 @@ Pod každým nadpisom 2 – 5 krátkych odrážok jednoduchými slovami. Pri ved
 Používaj VÝLUČNE informácie z letáka, nič nepridávaj ani neodporúčaj nad jeho rámec. Dávkovanie uveď len tak, ako je v letáku, a dodaj, že rozhoduje lekár.
 Ak časť v letáku chýba, napíš pod nadpis "Pozrite celý leták."`;
   let text = '', model = '';
-  for (const m of MODELS) {
-    try {
-      const res = await env.AI.run(m, { messages: [{ role: 'system', content: sys }, { role: 'user', content: `Liek: ${doc.t}\n\n${parts}` }], max_tokens: 1100, temperature: 0.1 });
-      text = String((res && (res.response ?? res.choices?.[0]?.message?.content)) || '').trim();
-      if (text) { model = m; break; }
-    } catch (e) { /* ďalší model */ }
-  }
+  try {
+    ({ text, model } = await askModels(env, MODELS, { messages: [{ role: 'system', content: sys }, { role: 'user', content: `Liek: ${doc.t}\n\n${parts}` }], max_tokens: 1100, temperature: 0.1 }, { max: 90000 }));
+  } catch { /* chyba nižšie */ }
   if (!text) return json({ error: 'Zhrnutie sa teraz nepodarilo. Skúste to prosím o chvíľu.' }, 502);
   const out = { title: doc.t, summary: text, model };
   if (env.SUBS) await env.SUBS.put(`letak:${id}`, JSON.stringify(out), { expirationTtl: 60 * 60 * 24 * 45 });
