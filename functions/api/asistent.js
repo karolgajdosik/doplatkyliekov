@@ -336,6 +336,6 @@ async function viaWorkersAI(env, request, system, messages, q, kod, only, refs, 
     '\n\n' + FINAL[lang];
   const msgs = [{ role: 'system', content: sys }, ...messages.map((m) => ({ role: m.role, content: typeof m.content === 'string' ? m.content : '' }))];
   const list = only ? [only] : (env.AI_CF_MODEL ? [env.AI_CF_MODEL] : CF_MODELS);
-  const { text, model } = await askModels(env, list, { messages: msgs, max_tokens: 700, temperature: 0.2 });
+  const { text, model } = await askModels(env, list, { messages: msgs, max_tokens: 700, temperature: 0.2 }, { step: 6000 });
   return { answer: text, model };
 }
