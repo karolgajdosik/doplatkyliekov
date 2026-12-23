@@ -249,7 +249,7 @@ def main():
     # riadok: [lat, lon, názov, adresa, ordinačný čas, druh, kraj, page_id]
     pohot = [[*gps[x["p"]], x["n"], x["a"], x["h"], x["druh"], x["k"], int(x["p"])] for x in P if gps.get(x["p"])]
     # riadok: [lat, lon, názov, adresa, druh, oddelenia, kraj, page_id]
-    nemoc = [[*gps[x["p"]], x["n"], x["a"], x["druh"], x["o"][:400], x["k"], int(x["p"])] for x in N if gps.get(x["p"])]
+    nemoc = [[*gps[x["p"]], x["n"], x["a"], x["druh"], x["o"], x["k"], int(x["p"])] for x in N if gps.get(x["p"])]
     # pohotovostné lekárne: miesta {page_id: [lat, lon, názov, adresa, kraj]} a rozpis {dátum: [[page_id, čas], …]}
     lp_m = {p: [*gps[p], v["n"], v["a"], v["k"]] for p, v in lekarne_lp.items() if gps.get(p)}
     lp_d = {}
