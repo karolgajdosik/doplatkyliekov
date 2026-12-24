@@ -2,6 +2,7 @@
 
 Kontroluje:
 - zoznam liekov: od 2. dňa mesiaca musí web používať zoznam platný od 1. dňa; od 25. dňa by mal byť známy zoznam na budúci mesiac;
+- výpadky liekov ŠÚKL: zoznam nesmie byť prázdny ani dlhšie ako týždeň bez zmeny;
 - zdravotnícke pomôcky a dietetické potraviny (štvrťročne): od 2. dňa štvrťroka musí platiť nový zoznam, od 25. dňa
   posledného mesiaca štvrťroka by mal byť známy zoznam na ďalší štvrťrok;
 - prelom roka: v decembri musia byť známe sumy ochranného limitu na nový rok (PMMZ v build_pages.py), tabuľka PMMZ
@@ -23,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA, SITE = ROOT / "data", ROOT / "site"
 OUT = ROOT / "kontrola_zoznamov.md"
+VYPADKY_MAX_DNI = 7
 
 
 def load(p):
@@ -74,6 +76,15 @@ def check(today):
     elif d >= 25:
         problems.append(f"Ministerstvo zatiaľ nezverejnilo (alebo sme nenačítali) zoznam liekov platný od {nxt}. "
                         "Zvyčajne vychádza v druhej polovici mesiaca; ak už je na webe MZ SR, skontrolujte LINK_TEXT v build_data.py.")
+
+    # --- výpadky ŠÚKL (menia sa takmer každý deň) ---
+    vyp = load(DATA / "vypadky.json") or {}
+    limit = (today - dt.timedelta(days=VYPADKY_MAX_DNI)).isoformat()
+    if not vyp.get("lieky") or vyp.get("datum", "") < limit:
+        problems.append(f"Výpadky liekov ŠÚKL sa nezmenili od {vyp.get('datum', '?')} (liekov: {len(vyp.get('lieky') or {})}). "
+                        "Skontrolujte export ŠÚKL (SUKL_XLSX v build_data.py).")
+    else:
+        ok.append(f"Výpadky ŠÚKL: {len(vyp['lieky'])} liekov, zmena {vyp['datum']}")
 
     # --- pomôcky a dietetické potraviny (štvrťročne) ---
     q_start = f"{y}-{(m - 1) // 3 * 3 + 1:02d}-01"

@@ -13,7 +13,6 @@ Použitie:
   python scripts/build_data.py                     # stiahne všetko z internetu
   python scripts/build_data.py --raw cesta/k/raw   # použije lokálne stiahnuté súbory (priečinky RRRRMM)
 """
-import csv
 import datetime as dt
 import http.client
 import io
@@ -37,8 +36,10 @@ SITE_DATA = ROOT / "site" / "data.json"
 DATA = ROOT / "data"
 HISTORY = DATA / "history"
 BASE = "https://www.health.gov.sk/Zdroje?/Sources/kategorizacia/zkl/"
-SUKL_CSV = "https://portal.sukl.sk/PreruseniePublic/?act=PrerusenieOznList&export=csv"
+# od 14. 12. 2026 nová databáza ŠÚKL (starý portal.sukl.sk už údaje neposkytuje)
+SUKL_XLSX = "https://www.sukl.sk/informacie-o-dostupnosti-liekov-na-trhu?export=xlsx"
 MIN_ITEMS = 1000      # ochrana pred poškodeným súborom
+MIN_VYPADKY = 1000    # bežne okolo 2 900; menej znamená prázdny alebo neúplný export
 HISTORY_MONTHS = 24   # koľko mesiacov histórie udržiavať
 
 UA = {"User-Agent": "doplatkyliekov.sk data updater"}
@@ -301,15 +302,38 @@ def parse_io(xlsx_bytes):
     return texts, by_kod
 
 
-def parse_vypadky(csv_bytes, today):
+TYPY_VYPADKOV = {"prerušenie": "R", "zrušenie": "Z", "obnovenie": "O", "prvé uvedenie": "U"}
+
+
+def iso_datum(v):
+    """Dátum z bunky (datetime, D.M.RRRR alebo RRRR-MM-DD) ako RRRR-MM-DD, inak prázdny text."""
+    if isinstance(v, (dt.date, dt.datetime)):
+        return v.strftime("%Y-%m-%d")
+    t = str(v or "").strip()
+    m = re.match(r"(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})", t)
+    if m:
+        return f"{m[3]}-{int(m[2]):02d}-{int(m[1]):02d}"
+    return t[:10] if re.match(r"\d{4}-\d{2}-\d{2}", t) else ""
+
+
+def parse_vypadky(xlsx_bytes, today):
     """Posledný platný stav dodávok pre každý kód ŠÚKL podľa hlásení držiteľov."""
-    text = csv_bytes.decode("utf-8-sig", errors="replace")
+    wb = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
+    rows = wb.worksheets[0].iter_rows(values_only=True)
+    head = [str(c or "").strip().lower() for c in next(rows)]
+    stlpce = ("kód šúkl", "typ oznámenia", "platnosť od", "dátum hlásenia")
+    chyba = [c for c in stlpce if c not in head]
+    if chyba:
+        raise ValueError(f"v exporte ŠÚKL chýbajú stĺpce {chyba}, hlavička: {head}")
+    ik, it, ie, ih = (head.index(c) for c in stlpce)
     notices = {}
-    for row in csv.DictReader(io.StringIO(text), delimiter=";"):
-        kod = (row.get("Kód") or "").strip()
-        eff = (row.get("Účinnosť") or "").strip()[:10]
-        typ = (row.get("Predmet") or "").strip()
-        sub = (row.get("Podanie") or "").strip()
+    for row in rows:
+        kod = str(row[ik] if row[ik] is not None else "").strip()
+        if kod.isdigit():
+            kod = kod.zfill(5)   # číselné bunky strácajú úvodné nuly
+        cas = re.search(r"\d{2}:\d{2}", str(row[ih] or ""))   # poradie hlásení v ten istý deň
+        eff, sub = iso_datum(row[ie]), iso_datum(row[ih]) + (" " + cas[0] if cas else "")
+        typ = TYPY_VYPADKOV.get(str(row[it] or "").strip().lower())
         if kod and eff and typ:
             notices.setdefault(kod, []).append((eff, sub, typ))
     out = {}
@@ -438,17 +462,19 @@ def main():
 
     # výpadky ŠÚKL
     try:
-        if RAW_DIR and (RAW_DIR / "sukl" / "prerusenia.csv").exists():
-            vb = (RAW_DIR / "sukl" / "prerusenia.csv").read_bytes()
+        if RAW_DIR and (RAW_DIR / "sukl" / "prerusenia.xlsx").exists():
+            vb = (RAW_DIR / "sukl" / "prerusenia.xlsx").read_bytes()
         else:
-            vb = fetch(SUKL_CSV, attempts=6)
+            vb = fetch(SUKL_XLSX, attempts=6)
         vyp = parse_vypadky(vb, today)
+        if len(vyp) < MIN_VYPADKY:
+            raise ValueError(f"export obsahuje len {len(vyp)} liekov")
         prev = json.loads((DATA / "vypadky.json").read_text(encoding="utf-8")) if (DATA / "vypadky.json").exists() else {}
         if prev.get("lieky") != vyp:  # dátum meníme len pri zmene, aby nevznikali zbytočné commity
             write_json(DATA / "vypadky.json", {"datum": today.isoformat(), "lieky": vyp})
         print(f"Výpadky ŠÚKL: {len(vyp)} liekov s hláseným prerušením alebo ukončením")
     except Exception as e:  # noqa: BLE001
-        print(f"Výpadky ŠÚKL sa nepodarilo načítať ({e}), ponechávam predchádzajúce")
+        print(f"::warning title=Výpadky ŠÚKL::Výpadky ŠÚKL sa nepodarilo načítať ({e}), ponechávam predchádzajúce")
 
 
 if __name__ == "__main__":
