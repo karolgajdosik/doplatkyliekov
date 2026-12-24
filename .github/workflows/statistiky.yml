@@ -27,6 +27,6 @@ jobs:
       STATISTIKY_EMAIL: ${{ secrets.STATISTIKY_EMAIL }}
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Štatistiky za posledný týždeň → e-mail
         run: python3 scripts/statistiky_tyzden.py ${{ inputs.nahlad && '--nahlad' || '' }}
