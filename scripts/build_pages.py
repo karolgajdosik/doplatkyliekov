@@ -58,7 +58,7 @@ def sukl_url(kod):
     s = re.sub(r"[\s/]+", "-", s)
     s = re.sub(r"-+", "-", re.sub(r"[^a-z0-9.\-]", "", s)).strip("-")
     return f"https://www.sukl.sk/{s}-{kod.lower()}"
-SUKL_VYPADKY = "https://portal.sukl.sk/PreruseniePublic/?act=PrerusenieOznList"
+SUKL_VYPADKY = "https://www.sukl.sk/informacie-o-dostupnosti-liekov-na-trhu"
 MESIACE = ["jan", "feb", "mar", "apr", "máj", "jún", "júl", "aug", "sep", "okt", "nov", "dec"]
 MESIACE_GEN = ["januára", "februára", "marca", "apríla", "mája", "júna", "júla", "augusta", "septembra",
                "októbra", "novembra", "decembra"]
