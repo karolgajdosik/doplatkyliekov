@@ -101,11 +101,16 @@ def soferovanie(s2):
 
 def alkohol(s2, s3):
     t = pod_nadpisom(riadky(s2), r"\balkohol(?:om|u)?\s*$", DALSI)
-    vs = [v for v in vety(t) if re.search(r"alkohol", v, re.I) and not POMOCNA.search(v)]
+    # pod vlastným nadpisom necháme aj vetu s dávkou („… v odporúčaných dávkach 10 mg“), aby citát nestratil súvislosť
+    vs = [v for v in vety(t) if re.search(r"alkohol", v, re.I)
+          and not re.search(POMOCNA.pattern.replace(r"\bmg\b|", ""), v, re.I)]
     if not vs:
         vs = [v for v in vety(s2) + vety(s3) if re.search(r"alkohol", v, re.I) and PITIE.search(v) and not POMOCNA.search(v)
               and 25 < len(v) < 300 and not re.search(r"\ba (?:jedlo|nápoje) ", v)]
-    return skrat([v for v in map(cisti, vs[:3]) if v])
+    vs = [v for v in map(cisti, vs) if v]
+    while vs and re.match(r"(?:\S+ ){1,3}(?:však|preto|teda)\b|(?:Avšak|Preto|Napriek tomu)\b", vs[0]) and len(vs) > 1:
+        vs.pop(0)
+    return skrat(vs[:3], ZAKAZ)
 
 
 def jedna(vs, rx, zakaz=None):
