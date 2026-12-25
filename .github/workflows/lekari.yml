@@ -39,5 +39,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
-          git add data/lekari.json data/lekari_gps.json
+          git add data/lekari.json data/lekari_gps.json data/nove_ambulancie.json
           if git diff --cached --quiet; then echo "Bez zmien."; else git commit -m "Lekári a pohotovosti z registrov VÚC" && git pull --rebase -q && git push; fi

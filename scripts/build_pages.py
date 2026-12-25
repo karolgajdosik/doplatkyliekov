@@ -33,7 +33,8 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku", "ockovanie"]
+             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku", "ockovanie",
+             "vyhodnejsie-balenie", "prehliadky", "nove-ambulancie", "pozor-z-letaka"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
 # odborný garant obsahu (farmaceut): ("Meno Priezvisko", "PharmDr., farmaceut v lekárni …") – zatiaľ nie je
@@ -355,10 +356,10 @@ MENU = [
     ("Najčastejšie", [("/", "Vyhľadať liek"), ("/moje-lieky/", "Moje lieky"), ("/bez-doplatku/", "Lieky bez doplatku"),
                       ("/lekarne/", "Mapa: lekárne, lekári, pohotovosti"), ("/nemocnice/", "Nemocnice"), ("/telo/", "3D telo")], "top"),
     ("Lieky a pomôcky", [("/choroby/", "Lieky podľa ochorenia"), ("/lieky/", "Účinné látky"), ("/skupiny/", "Lieky podľa skupín"),
-                         ("/zmeny/", "Zmeny doplatkov"), ("/ochranny-limit/", "Ochranný limit – vrátenie doplatkov"), ("/liek-na-vynimku/", "Liek na výnimku"), ("/vyhody-poistovni/", "Výhody poisťovní"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
+                         ("/zmeny/", "Zmeny doplatkov"), ("/vyhodnejsie-balenie/", "Výhodnejšie balenie"), ("/pozor-z-letaka/", "Šoférovanie a alkohol pri liekoch"), ("/ochranny-limit/", "Ochranný limit – vrátenie doplatkov"), ("/liek-na-vynimku/", "Liek na výnimku"), ("/vyhody-poistovni/", "Výhody poisťovní"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
                          ("/pomocky/", "Zdravotnícke pomôcky"), ("/dieteticke-potraviny/", "Dietetické potraviny"), ("/asistent/", "AI asistent")], "list"),
     ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"), ("/kvalita-nemocnic/", "Kvalita nemocníc"),
-                                ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/zubar/", "Zubár: čo je hradené"), ("/ockovanie/", "Očkovanie"), ("/kupele/", "Kúpele"),
+                                ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/nove-ambulancie/", "Nové ambulancie"), ("/prehliadky/", "Prehliadky zadarmo podľa veku"), ("/zubar/", "Zubár: čo je hradené"), ("/ockovanie/", "Očkovanie"), ("/kupele/", "Kúpele"),
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
     ("Pre lekárov a médiá", [("/pre-lekarov/", "Ťahák pre ambulancie"), ("/data/", "Dáta pre novinárov"), ("/index-doplatkov/", "Index doplatkov"),
                              ("/statistiky/", "Doplatky v číslach"), ("/vlozit/", "Kalkulačka na váš web"), ("/na-vytlacenie/", "Plagát a letáky na vytlačenie")], "fold"),
@@ -376,13 +377,14 @@ def _cur(href, path):
 # hlavná navigácia (7. 12. 2026, návrh II): štyri sekcie s podnadpisom, hľadanie, Moje lieky, Zobrazenie, Menu.
 # Lieky otvárajú panel „lieky“ (na počítači rozbaľovacie menu, na mobile vysúvací panel).
 LIEKY_PREFIX = ("/liek/", "/latka/", "/lieky/", "/skupina", "/choroby/", "/bez-doplatku/", "/zmeny/", "/vypadky/", "/upozornenia-sukl/",
-                "/pomocky/", "/dieteticke-potraviny/", "/ochranny-limit/", "/liek-na-vynimku/", "/vyhody-poistovni/", "/asistent/", "/clanky/")
+                "/pomocky/", "/dieteticke-potraviny/", "/ochranny-limit/", "/liek-na-vynimku/", "/vyhody-poistovni/", "/asistent/", "/clanky/", "/vyhodnejsie-balenie/", "/pozor-z-letaka/")
 MAIN_NAV = [("/lekarne/", "Mapa", "lekárne a lekári", "map", ("/lekarne/", "/kto-je-moj-lekar/")),
-            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/", "/zubar/", "/kvalita-nemocnic/", "/ockovanie/")),
+            ("/nemocnice/", "Nemocnice", "oddelenia a čakanie", "hosp", ("/nemocnic", "/cakacie-lehoty/", "/dostupnost-lekarov/", "/kupele/", "/zubar/", "/kvalita-nemocnic/", "/ockovanie/", "/prehliadky/", "/nove-ambulancie/")),
             ("/telo/", "3D telo", "podľa časti tela", "cube", ("/telo/",))]
 # (skupina, [(adresa, názov, popis, ikona, kľúč živého čísla)])
 LIEKY_MENU = [
     ("Doplatky", [("/", "Porovnať doplatok", "a nájsť lacnejšiu náhradu", "tag", "n"),
+                  ("/vyhodnejsie-balenie/", "Výhodnejšie balenie", "malá alebo veľká krabička", "box", ""),
                   ("/bez-doplatku/", "Lieky bez doplatku", "za tieto neplatíte nič", "zero", "zero"),
                   ("/choroby/", "Lieky podľa ochorenia", "tlak, cukrovka, cholesterol…", "heart", "cond"),
                   ("/lieky/", "Účinné látky", "všetky lieky s rovnakou látkou", "flask", "subst"),
@@ -395,6 +397,7 @@ LIEKY_MENU = [
                            ("/vyhody-poistovni/", "Príspevky poisťovní", "čo preplatí VšZP, Dôvera, Union", "gift", "vyh")]),
     ("Aj mimo liekov", [("/pomocky/", "Zdravotnícke pomôcky", "glukomery, plienky, ortézy", "aid", "zp"),
                         ("/dieteticke-potraviny/", "Dietetické potraviny", "dojčenská a enterálna výživa", "bottle", "dp"),
+                        ("/pozor-z-letaka/", "Šoférovanie a alkohol", "čo píše príbalový leták", "alert", ""),
                         ("/upozornenia/sprava/", "Upozornenia e-mailom", "keď sa zmení cena vášho lieku", "bell", "free"),
                         ("/asistent/", "Opýtať sa AI", "vlastnými slovami", "spark", "ai")]),
 ]
@@ -1428,7 +1431,8 @@ def ai_card(p):
 def extract_css():
     from build_nemocnice_pages import CSS as NM_CSS
     from build_telo import CSS as TELO_CSS
-    return EXTRA_CSS + NM_CSS + TELO_CSS
+    import build_balenie, build_nove_ambulancie, build_pozor, build_prehliadky  # noqa: E401
+    return EXTRA_CSS + NM_CSS + TELO_CSS + build_balenie.CSS + build_prehliadky.CSS + build_nove_ambulancie.CSS + build_pozor.CSS
 
 
 PLATNOST = ""
@@ -1600,10 +1604,11 @@ SEC_ART.update({
     "/zubar/": (None, "", ""),
     "/kvalita-nemocnic/": (None, "", ""),
     "/ockovanie/": (("vial-B", "pen-G"), "", ""),
+    "/prehliadky/": (None, "", ""), "/nove-ambulancie/": (None, "", ""), "/vyhodnejsie-balenie/": (None, "", ""), "/pozor-z-letaka/": (None, "", ""),
 })
 HOSP_MENU = ("Nemocnice a lekári", [("/nemocnice/", "Nemocnice", "", "hosp", ""), ("/dostupnost-lekarov/", "Dostupnosť lekárov", "", "steth", ""),
                                     ("/cakacie-lehoty/", "Čakanie na operáciu", "", "clock", ""), ("/kvalita-nemocnic/", "Kvalita nemocníc", "", "grid", ""), ("/kto-je-moj-lekar/", "Obvodný lekár", "", "home", ""),
-                                    ("/zubar/", "Zubár", "", "tooth", ""), ("/ockovanie/", "Očkovanie", "", "aid", ""), ("/kupele/", "Kúpele", "", "drop", ""), ("/lekarne/?typ=nemocnice", "Nemocnice na mape", "", "map", "")])
+                                    ("/zubar/", "Zubár", "", "tooth", ""), ("/ockovanie/", "Očkovanie", "", "aid", ""), ("/prehliadky/", "Prehliadky podľa veku", "", "shield", ""), ("/nove-ambulancie/", "Nové ambulancie", "", "steth", ""), ("/kupele/", "Kúpele", "", "drop", ""), ("/lekarne/?typ=nemocnice", "Nemocnice na mape", "", "map", "")])
 SEC_ALIAS = {"/skupina/": "/skupiny/", "/nemocnica/": "/nemocnice/"}
 CUR_ATTR = ' aria-current="page"'
 COND_ART = {"cukrovka": "/img3d/pen-A.webp", "astma-chochp": "/img3d/inhaler-R.webp", "alergia": "/img3d/nasal-R.webp", "glaukom": "/img3d/eye-S.webp",
@@ -2078,6 +2083,12 @@ def build():
                 "PR": ("Ohlásené prerušenie dodávok", f"Držiteľ registrácie ohlásil prerušenie dodávok od {od}."),
                 "PZ": ("Ohlásené ukončenie dodávok", f"Držiteľ registrácie ohlásil ukončenie dodávok od {od}.")}.get(s)
 
+    import build_balenie as bb
+    import build_pozor as bp
+    bal_rows = bb.porovnania(groups, vyp, is_chronic)
+    bal_kod = {k: r_ for r_ in bal_rows for k in r_["kody"]}
+    pozor = load("pil_pozor.json", {}) or {}
+
     # --- stránky liekov ---
     for g, p in products:
         items = sorted_items(g)
@@ -2360,9 +2371,11 @@ def build():
 {print_doc(p, g, items, PLATNOST) if saving > 0.005 else ""}
   {f'<section class="purpose-wrap">{purpose}</section>' if purpose else ''}
 {year_calc(p, cheapest)}
+{bb.karta_balenia(p, bal_kod[p["kod"]], esc, eur, {"tbl": "tablete", "cps": "kapsule"}.get(p["pack"][:3], "dávke")) if p["kod"] in bal_kod else ""}
 {hist_html}
 {presc_html}
 {about_html}
+{bp.karta_pozor(pozor.get(pil_map.get(p["kod"], "")), esc, sukl_url(p["kod"]))}
 {letak_card(p) if p["kod"] in pil_map else ""}
   <section class="card ceny-card" data-ceny="{esc(p['kod'])}" data-max="{'' if p['dop'] is None else p['dop']}" hidden>
     <h2>Koľko ľudia naozaj zaplatili</h2>
@@ -3353,6 +3366,8 @@ def build():
     <p>Ak na stránke Lekárne v okolí použijete tlačidlo „Lekárne pri mne“, prehliadač po vašom povolení zistí polohu a vzdialenosti vypočíta priamo vo vašom zariadení; polohu nikam neposielame ani neukladáme. Mapa sa zobrazí až po kliknutí na „Zobraziť na mape“; vtedy sa mapové podklady načítajú zo serverov služby OpenFreeMap (ak prehliadač nepodporuje WebGL, zo serverov OpenStreetMap Foundation v Spojenom kráľovstve) a pri zapnutej satelitnej mape zo serverov Freemap.sk (ortofotomozaika GKÚ a NLC). Tieto servery pritom vidia vašu IP adresu.</p>
     <h2 id="prepojenie">Prepojenie zariadení</h2>
     <p>Ak zapnete prepojenie zariadení v Mojich liekoch, vaše údaje uložené v prehliadači (zoznamy liekov, členovia rodiny, karta pre núdzu, pripomienky a prehľad doplatkov) sa <strong>zašifrujú priamo vo vašom zariadení</strong> (AES-256-GCM) a na náš server (Cloudflare KV) sa uloží len zašifrovaný obsah. Kľúč na rozšifrovanie je iba v QR kóde a odkaze, ktorý zobrazí vaše zariadenie; na server sa neposiela, preto údaje nevieme prečítať ani my. Kto má odkaz alebo QR kód, vidí vaše údaje, preto ho zdieľajte len so svojimi zariadeniami alebo blízkymi. Zašifrované údaje sa automaticky vymažú, ak sa 13 mesiacov nepoužijú. Prepojenie zrušíte tlačidlom Zrušiť prepojenie.</p>
+    <h2 id="prehliadky">Prehliadky podľa veku a nové ambulancie</h2>
+    <p>Vek, pohlavie a dátumy prehliadok, ktoré zadáte na stránke Prehliadky zadarmo, aj odbor a okres zvolený na stránke Nové ambulancie sa ukladajú len vo vašom prehliadači (localStorage). Nikam ich neposielame. Dátumy vymažete tlačidlom na stránke, všetko ostatné vymazaním údajov prehliadača.</p>
     <h2>Moje lieky</h2>
     <p>Zoznam Moje lieky (aj zoznamy ďalších členov rodiny) a prehľad doplatkov pre ochranný limit sa ukladajú len vo vašom prehliadači (pozri vyššie). Ak zoznam liekov zdieľate odkazom, kódy liekov sú súčasťou odkazu a vidí ich každý, komu ho pošlete.</p>
     <h2>Upozornenia e-mailom</h2>
@@ -3918,6 +3933,14 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     from build_zubar import build_zubar
     build_zubar({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                  "urls": urls, "DATA": DATA})
+    nov = {"esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls, "DATA": DATA,
+           "SITE": SITE, "norm": norm, "platnost": PLATNOST, "sk_date": sk_date}
+    from build_prehliadky import build_prehliadky
+    from build_nove_ambulancie import build_nove_ambulancie
+    bb.build_balenie(nov, bal_rows)
+    build_prehliadky(nov)
+    build_nove_ambulancie(nov)
+    bp.build_pozor(nov, products, pil_map, pozor)
     from build_vynimky import build_vynimky
     build_vynimky({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls})
     from build_hladanie import build_hladanie

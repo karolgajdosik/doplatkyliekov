@@ -18,6 +18,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import nove_ambulancie  # noqa: E402
+
 DATA = Path(__file__).resolve().parent.parent / "data"
 OUT, GPS = DATA / "lekari.json", DATA / "lekari_gps.json"
 H = "https://www.e-vuc.sk"
@@ -279,6 +282,8 @@ def main():
     res = {"datum": today, "zdroj": "registre zdravotníckych zariadení samosprávnych krajov (e-VÚC)",
            "chyba": "", "odbory": odbory, "pocet": cnt, "lekari": lekari, "pohotovosti": pohot,
            "nemocnice": nemoc, "lp_miesta": lp_m, "lp_rozpis": dict(sorted(lp_d.items()))}
+    if old and not ONLY:
+        nove_ambulancie.aktualizuj(old, res)
     OUT.write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"nemocnice {len(nemoc)}/{len(N)}, pohotovostné lekárne {len(lp_m)}/{len(lekarne_lp)}, rozpis {len(lp_d)} dní")
     print(f"lekari.json: {len(lekari)} ambulancií a {len(pohot)} pohotovostí so súradnicami "

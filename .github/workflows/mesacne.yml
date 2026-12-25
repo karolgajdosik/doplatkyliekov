@@ -13,6 +13,10 @@ on:
         description: "Len e-mail s hľadaniami bez výsledku (bez sťahovania dát)"
         type: boolean
         default: false
+      len_letaky:
+        description: "Len príbalové letáky (bez ostatných dát a e-mailu)"
+        type: boolean
+        default: false
       mesiac:
         description: "Mesiac pre e-mail s hľadaniami bez výsledku (RRRR-MM, prázdne = predošlý mesiac)"
         type: string
@@ -36,15 +40,15 @@ jobs:
           python-version: "3.12"
       - run: pip install openpyxl==3.1.5 striprtf==0.0.29 "pypdf>=5,<8"
       - name: Nemocnice, čakanie na operácie, sieť ambulancií (MZ SR, ÚDZS)
-        if: ${{ !inputs.len_nenajdene }}
+        if: ${{ !inputs.len_nenajdene && !inputs.len_letaky }}
         continue-on-error: true
         run: python scripts/build_nemocnice.py
       - name: Kúpele a indikácie (MZ SR)
-        if: ${{ !inputs.len_nenajdene }}
+        if: ${{ !inputs.len_nenajdene && !inputs.len_letaky }}
         continue-on-error: true
         run: python scripts/build_kupele.py
       - name: Register liekov ŠÚKL (výdaj, nehradené lieky)
-        if: ${{ !inputs.len_nenajdene }}
+        if: ${{ !inputs.len_nenajdene && !inputs.len_letaky }}
         continue-on-error: true
         run: |
           set +e
@@ -52,7 +56,7 @@ jobs:
           echo "::notice title=register::$(tail -n 3 reg.log | tr '\n' ' ' | head -c 900)"
           exit $code
       - name: Lekárne z OpenStreetMap
-        if: ${{ !inputs.len_nenajdene }}
+        if: ${{ !inputs.len_nenajdene && !inputs.len_letaky }}
         continue-on-error: true
         run: |
           set +e
@@ -60,7 +64,7 @@ jobs:
           echo "::notice title=lekarne::$(tail -n 4 lek.log | tr '\n' ' ' | head -c 900)"
           exit $code
       - name: Pobočky zdravotných poisťovní
-        if: ${{ !inputs.len_nenajdene }}
+        if: ${{ !inputs.len_nenajdene && !inputs.len_letaky }}
         continue-on-error: true
         run: |
           set +e
@@ -75,11 +79,21 @@ jobs:
           set +e
           curl -sSL --retry 3 --retry-delay 30 -o /tmp/pil.zip https://www.sukl.sk/verejne/Zoznam_SPC_PIL/spc_pil_aktualny.zip
           ls -la /tmp/pil.zip
-          python scripts/build_pil.py /tmp/pil.zip 2>&1 | tee pil.log; code=${PIPESTATUS[0]}
+          python scripts/build_pil.py /tmp/pil.zip --texty /tmp/pil_texty.json.gz 2>&1 | tee pil.log; code=${PIPESTATUS[0]}
           echo "::notice title=pil::$(tail -n 3 pil.log | tr '\n' ' ' | head -c 900)"
           [ $code -eq 0 ]
           rm -f /tmp/pil.zip
+      - name: Celé texty letákov (na ladenie výberu viet)
+        if: ${{ hashFiles('data/pil_pozor.json') != '' && !inputs.bez_letakov && !inputs.len_nenajdene }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: pil-texty
+          path: /tmp/pil_texty.json.gz
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Prehľad hľadaní bez výsledku (e-mailom)
+        if: ${{ !inputs.len_letaky }}
         continue-on-error: true
         env:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -93,5 +107,5 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
-          for f in data/lekarne.json data/vydajne.json data/pobocky.json data/pil data/pil_map.json data/register.json data/kupele.json data/nemocnice.json; do [ -e "$f" ] && git add "$f"; done
+          for f in data/lekarne.json data/vydajne.json data/pobocky.json data/pil data/pil_map.json data/pil_pozor.json data/register.json data/kupele.json data/nemocnice.json; do [ -e "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then echo "Bez zmien."; else git commit -m "Mesačné dáta: letáky, lekárne, výdajne a pobočky" && git pull --rebase -q && git push; fi
