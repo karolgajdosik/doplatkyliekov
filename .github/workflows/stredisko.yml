@@ -1,0 +1,43 @@
+name: Čísla pre riadiace stredisko
+
+# Počty odberateľov a hľadania bez výsledku. Výsledok je zašifrovaný súbor stredisko.cms na vetve stredisko-data
+# (jeden commit, prepisuje sa); prečíta ho len zber strediska.
+on:
+  schedule:
+    - cron: "25 7,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stredisko
+  cancel-in-progress: false
+
+jobs:
+  cisla:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Spočítať a zašifrovať
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_KV_NAMESPACE_ID: ${{ secrets.CF_KV_NAMESPACE_ID }}
+        run: |
+          mkdir "$RUNNER_TEMP/von"
+          python3 scripts/stredisko.py "$RUNNER_TEMP/von/stredisko.cms"
+      - name: Uložiť na vetvu stredisko-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/von"
+          git init -q -b stredisko-data
+          git add stredisko.cms
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "[CF-Pages-Skip] Čísla pre stredisko"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" stredisko-data
