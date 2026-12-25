@@ -336,6 +336,48 @@ if (LIVE) {
   });
 }
 
+await check('Výhodnejšie balenie', async () => {
+  await page.goto(BASE + '/vyhodnejsie-balenie/');
+  assert(await page.locator('.vb-box').count() === 2, 'chýbajú krabičky');
+  const pred = await page.locator('#vb-res').textContent();
+  await page.selectOption('#vb-sel', { index: 5 });
+  assert(/€/.test(await page.locator('#vb-res').textContent()), 'chýba úspora');
+  return pred.slice(0, 30);
+});
+
+await check('Prehliadky podľa veku', async () => {
+  await page.goto(BASE + '/prehliadky/');
+  const vek = (v) => page.locator('#pv-r').evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('input')); }, v);
+  await page.click('#pv-z'); await vek(50);
+  assert(await page.locator('#pv-l >> text=Mamografia').count() === 1, 'žena 50: chýba mamografia');
+  await page.click('#pv-m');
+  assert(await page.locator('#pv-l >> text=Mamografia').count() === 0, 'muž má mamografiu');
+  await vek(10);
+  assert(await page.locator('#pv-l >> text=Pediater').count() === 1, 'dieťa nemá pediatra');
+  await vek(30);
+  await page.locator('#pv-l input[type=date]').first().fill('2026-01-31');
+  assert(/31\. 1\. 2028/.test(await page.locator('.pv-i').first().textContent()), 'zlý ďalší termín');
+});
+
+await check('Nové ambulancie', async () => {
+  await page.goto(BASE + '/nove-ambulancie/');
+  const n = await page.locator('#na-l li').count();
+  assert(n > 0, 'prázdny zoznam');
+  await page.selectOption('#na-k', 'Bratislava');
+  await page.reload();
+  assert(await page.locator('#na-k').inputValue() === 'Bratislava', 'výber sa nezapamätal');
+  return `${n} záznamov`;
+});
+
+await check('Pozor z letáka', async () => {
+  await page.goto(BASE + '/pozor-z-letaka/');
+  await page.waitForSelector('#pz-o article');
+  await page.fill('#pz-i', 'concor');
+  await page.locator('#pz-r button').first().click();
+  assert(/concor/i.test(await page.locator('#pz-o article h3').first().textContent()), 'liek sa nepridal');
+  assert(await page.locator('#pz-o article').count() <= 3, 'viac než tri lieky');
+});
+
 await check('Ďalšie stránky sa otvoria bez chýb', async () => {
   const paths = ['/asistent/', '/hu/', '/uk/', '/upozornenia/sprava/', '/vyhody-poistovni/', '/na-vytlacenie/'];
   for (const p of paths) { await page.goto(BASE + p); await page.waitForLoadState('load'); }
