@@ -6,6 +6,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7   # nové verzie až po týždni: napadnuté balíky sa väčšinou odhalia skôr
     groups:
       akcie:
         patterns: ["*"]
@@ -13,6 +15,8 @@ updates:
     directory: /tests
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7   # nové verzie až po týždni: napadnuté balíky sa väčšinou odhalia skôr
     open-pull-requests-limit: 3
     groups:
       npm:

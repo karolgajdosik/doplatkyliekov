@@ -25,7 +25,8 @@ concurrency:
 
 jobs:
   opat-funguje:
-    if: github.event.workflow_run.conclusion == 'success'
+    # len behy z tohto repozitára: PR z cudzieho forku nesmie spustiť úlohu s kľúčmi a právom zápisu
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
@@ -42,7 +43,8 @@ jobs:
           fi
 
   oprava:
-    if: github.event.workflow_run.conclusion == 'failure'
+    # len behy z tohto repozitára: PR z cudzieho forku nesmie spustiť úlohu s kľúčmi a právom zápisu
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.event != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

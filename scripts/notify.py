@@ -345,7 +345,7 @@ def run_email(ctx):
         if digest and rec.get("digest") and notified.get("digest") != nxt["platnostIso"]:
             title_d, inner_d = digest
             if DRY:
-                print(f"[skúška] prehľad {rec['email']}")
+                print(f"[skúška] prehľad {rec['email'][:3]}…")
             else:
                 try:
                     if send(rec["email"], title_d, layout(title_d, inner_d, "Mesačný prehľad", foot), unsub):
@@ -385,7 +385,7 @@ def run_email(ctx):
         title = "Zmena pri vašich liekoch" if len(items) == 1 else f"Zmeny pri vašich liekoch ({len(items)})"
         body = layout(title, f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">{lis}</table>', foot=foot)
         if DRY:
-            print(f"[skúška] {rec['email']}: {len(items)} položiek")
+            print(f"[skúška] {rec['email'][:3]}…: {len(items)} položiek")
             continue
         try:
             if send(rec["email"], title, body, unsub):
