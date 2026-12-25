@@ -9,7 +9,7 @@ name: Automatická oprava chýb
 # Pokus o opravu toho istého workflowu najviac raz za 20 hodín.
 on:
   workflow_run:
-    workflows: ["Nasadenie e-mailovej služby lieky@", "Lekári a pohotovosti (e-VÚC)", "Lekárne z registrov VÚC", "Mesačné dáta (letáky, lekárne)", "Strážca webu", "Nemocnice – doplnkové údaje", "Týždenné štatistiky návštevnosti", "Nočný test webu", "Aktualizácia zoznamu liekov", "Nasadenie Workera pripomienok"]
+    workflows: ["Nasadenie e-mailovej služby lieky@", "Lekári a pohotovosti (e-VÚC)", "Lekárne z registrov VÚC", "Mesačné dáta (letáky, lekárne)", "Strážca webu", "Nemocnice – doplnkové údaje", "Týždenné štatistiky návštevnosti", "Nočný test webu", "Aktualizácia zoznamu liekov", "Nasadenie Workera pripomienok", "Čísla pre riadiace stredisko"]
     types: [completed]
     branches: [main]
 
