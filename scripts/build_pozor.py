@@ -5,7 +5,7 @@
 """
 import json
 
-NAZVY = [("s", "Za volantom"), ("a", "Alkohol"), ("l", "Laktóza a cukry"), ("c", "Chladnička")]
+NAZVY = [("s", "Za volantom"), ("a", "Alkohol"), ("l", "Laktóza"), ("c", "Chladnička")]
 CSS = """
 .pz-q{margin:0;display:grid;gap:4px}.pz-q div{border-top:1px solid var(--line);padding:14px 0}.pz-q dt{font-weight:600;color:var(--save)}.pz-q dd{margin:4px 0 0}
 .pz-f{position:relative}.pz-f input{width:100%;min-height:52px;font:inherit;color:var(--ink);background:var(--raise);border:1px solid var(--line-strong);border-radius:14px;padding:0 14px;margin-top:6px}
@@ -14,7 +14,7 @@ CSS = """
 .pz-o article{border:1px solid var(--line-strong);border-radius:18px;padding:16px}.pz-o h3{margin:0 0 6px;font-size:22px;overflow-wrap:anywhere}.pz-o .none{color:var(--muted)}
 """
 JS = r"""<script>(function(){
-var $=function(i){return document.getElementById(i)},N=[['s','Za volantom'],['a','Alkohol'],['l','Laktóza a cukry'],['c','Chladnička']],D=null,S=[];
+var $=function(i){return document.getElementById(i)},N=[['s','Za volantom'],['a','Alkohol'],['l','Laktóza'],['c','Chladnička']],D=null,S=[];
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
 function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function draw(){$('pz-o').innerHTML=S.map(function(i,n){var x=D.l[i],q=D.q[x[2]];return '<article><h3><a href="/liek/'+esc(x[1])+'/">'+esc(x[0])+'</a></h3><dl class="pz-q">'+N.map(function(k){return '<div><dt>'+k[1]+'</dt>'+(q[k[0]]?'<dd>„'+esc(q[k[0]])+'“</dd>':'<dd class="none">Vetu sme v letáku nenašli. Pozrite celý leták.</dd>')+'</div>'}).join('')+'</dl><button type="button" class="nv-btn" data-x="'+n+'" aria-label="Odobrať '+esc(x[0])+'">Odobrať</button></article>'}).join('')}
