@@ -26,7 +26,7 @@ def cisti(v):
     v = PATA.sub(" ", v).strip()
     v = re.sub(r"^(?:Alkohol|Vedenie (?:vozidiel|vozidla|motorových vozidiel) a obsluha strojov) (?=[A-ZÁČĎÉÍĽĹŇÓŔŠŤÚÝŽ])", "", v)
     v = re.sub(r"^([^.]{3,60}) (?=\1\b)", "", v)
-    return re.sub(r"^[•●–-]\s*", "", v.replace(" -. ", ". "))
+    return re.sub(r"^[•●–\uf000-\uf0ff-]\s*", "", v.replace(" -. ", ". "))
 
 
 def riadky(t):
@@ -78,7 +78,7 @@ DALSI = (r"^(?:Vedenie|Tehotenstvo|Dojčenie|Plodnosť|Deti a dospievajúci|Iné
          r"|^[^.]{2,90} a (?:jedlo|nápoje|alkohol)\b")
 ZAKAZ = re.compile(r"\b(?:neveďte|nevedzte|neriaďte|nejazdite|nešoférujte|neobsluhujte|nesmiete|nemôžete|nemáte|nemali by ste|nevykonávajte|nesmú|nemajú|vyhnite|vyhýbajte|neodporúča)\b", re.I)
 O_VEDENI = re.compile(r"vozid|stroj|vies[ťt]|riad|jazd|šofér|\bauto|pozornos|činnos|opatren|upozornen|závrat|ospa|únav|netýka|nevzťahuje|neprichádza|tlmiace", re.I)
-POMOCNA = re.compile(r"etanol|benzylalkohol|cetyl|stearyl|polyvinyl|\bmg\b|množstvo alkoholu|lanolín|závisl|zneužív|alkoholizm|nealkohol|v minulosti|duševn|drog", re.I)
+POMOCNA = re.compile(r"etanol|benzylalkohol|cetyl|stearyl|polyvinyl|\bmg\b|množstvo alkoholu|lanolín|závisl|zneužív|alkoholizm|nealkohol|v minulosti|duševn|drog|tamp[óo]n|dezinf|očist|\butr[ei]|\bvat[ay]\b|gáz", re.I)
 PITIE = re.compile(r"\bpi(?:ť|te|tie|tia|jete|júc)|nápoj|konzum|požív|požit|vypi|súčasn|spolu|účin|interag|vplyv|vyhýb|vyhnite|obmedz|nemá|opatrn|ovplyv|zvyš|zosil", re.I)
 
 
@@ -108,6 +108,8 @@ def alkohol(s2, s3):
         vs = [v for v in vety(s2) + vety(s3) if re.search(r"alkohol", v, re.I) and PITIE.search(v) and not POMOCNA.search(v)
               and 25 < len(v) < 300 and not re.search(r"\ba (?:jedlo|nápoje) ", v)]
     vs = [v for v in map(cisti, vs) if v]
+    if vs and not vs[0][0].isupper():  # úryvok zo zoznamu odrážok, bez začiatku vety nedáva zmysel
+        return ""
     while vs and re.match(r"(?:\S+ ){1,3}(?:však|preto|teda)\b|(?:Avšak|Preto|Napriek tomu)\b", vs[0]) and len(vs) > 1:
         vs.pop(0)
     return skrat(vs[:3], ZAKAZ)
