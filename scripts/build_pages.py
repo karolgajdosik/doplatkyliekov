@@ -437,6 +437,7 @@ def site_header(path):
 <header class="site-head v3">
   <div class="site-head-in">
     <a class="brand-link" href="/" aria-label="doplatkyliekov.sk – úvod">{CAPSULE}<span class="brand-name">doplatky<b>liekov</b>.sk</span></a>
+    {social_icons()}
     <nav class="main-nav" aria-label="Hlavná navigácia">{"".join(items)}</nav>
     <a class="head-search" href="/#q" data-search aria-label="Hľadať liek (skratka Ctrl K alebo /)">{IC["search"]}<span class="hs-t">Hľadať liek…</span><kbd>Ctrl K</kbd></a>
     <a class="head-btn mine" href="/moje-lieky/"{_cur("/moje-lieky/", path)}>{IC["mine"]}<span class="lbl">Moje lieky</span><span data-mine-count hidden></span></a>
@@ -554,6 +555,12 @@ def social_links(label="Sledujte nás"):
     return f'<div class="social"><span>{esc(label)}</span>{links}</div>'
 
 
+def social_icons():
+    """Len ikonky sociálnych sietí do hlavičky, hneď za logo."""
+    links = "".join(f'<a href="{u}" rel="me noopener" target="_blank" title="{n}" aria-label="{n}">{ic}</a>' for n, u, ic in SOCIAL)
+    return f'<div class="head-social">{links}</div>'
+
+
 def site_footer(platnost_html, alts=None):
     cols = "".join(
         f'<section><h2>{esc(g)}</h2><ul>' + "".join(f'<li><a href="{h}">{esc(t)}</a></li>' for h, t in items) + "</ul></section>"
@@ -603,6 +610,7 @@ def site_header_l(L, path):
 <header class="site-head">
   <div class="site-head-in">
     <a class="brand-link" href="{root}" aria-label="{esc(L["brand_aria"])}">{CAPSULE}<span class="brand-name">doplatky<b>liekov</b>.sk</span></a>
+    {social_icons()}
     <nav class="top-nav" aria-label="{esc(L["nav_aria"])}">{links}</nav>
     <a class="head-btn mine" href="/moje-lieky/">{IC["mine"]}<span class="lbl">{esc(L["mine"])}</span><span data-mine-count hidden></span></a>
     <a class="head-btn ai-btn" href="{L["ai"]}"{_cur(L["ai"], path)} aria-label="{esc(L["ai_lbl"])}" title="{esc(L["ai_btn_title"])}">{IC["spark"]}<span class="lbl">{esc(L["ai_lbl"])}</span></a>
