@@ -1,5 +1,5 @@
 {
- "kontrola": "2026-12-25",
+ "kontrola": "2026-12-26",
  "zdroje": [
   {
    "id": "union",
@@ -14,7 +14,7 @@
     "300",
     "2500"
    ],
-   "kontrola": "2026-12-25",
+   "kontrola": "2026-12-26",
    "zmena_od": ""
   },
   {
@@ -25,7 +25,7 @@
    "sumy": [
     "250"
    ],
-   "kontrola": "2026-12-25",
+   "kontrola": "2026-12-26",
    "zmena_od": ""
   },
   {
@@ -39,14 +39,14 @@
     "400",
     "1600"
    ],
-   "kontrola": "2026-12-25",
+   "kontrola": "2026-12-26",
    "zmena_od": ""
   },
   {
    "id": "vszp",
    "nazov": "VšZP – Peňaženka zdravia",
    "url": "https://www.vszp.sk/o-nas/informacie-media/tlacove-spravy/az-450-eur-doplatky-za-lieky-dieteticke-potraviny-vszp-historicky-navysuje-financne-prispevky-penazenke-zdravia.html",
-   "stav": "ok",
+   "stav": "nedostupna",
    "sumy": [
     "20",
     "100",
@@ -60,7 +60,7 @@
    "id": "vszp-podmienky",
    "nazov": "VšZP – podmienky Peňaženky zdravia",
    "url": "https://www.vszp.sk/o-nas/podmienky-pouzivania-elektronickych-sluzieb/vseobecne-podmienky-k-produktu-penazenka-zdravia.html",
-   "stav": "ok",
+   "stav": "nedostupna",
    "sumy": [
     "20",
     "30",
