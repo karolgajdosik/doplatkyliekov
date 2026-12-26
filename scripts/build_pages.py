@@ -1460,7 +1460,7 @@ PLATNOST = ""
 BUILD_ISO = dt.date.today().isoformat()  # dátum zostavenia = posledná aktualizácia stránok
 
 
-# Ochranný limit (§ 87a zákona č. 577/2004 Z. z.): limity 0 €, 12 € a 30 € za štvrťrok sú pevné, menia sa len hranice nulového limitu:
+# Ochranný limit (§ 87a zákona č. 363/2011 Z. z.): limity 0 €, 12 € a 30 € za štvrťrok sú pevné, menia sa len hranice nulového limitu:
 # dôchodok do 60 % a štvrťročný príjem do 180 % priemernej mesačnej mzdy v hospodárstve SR (ŠÚ SR) za rok, ktorý dva roky predchádza.
 # Na nový rok stačí doplniť jeden riadok (priemerná mzda vychádza začiatkom marca). scripts/kontrola_zoznamov.py upozorní, keď chýba,
 # a skontroluje, že tabuľka PMMZ vo functions/api/asistent.js má rovnaké čísla.
@@ -3297,7 +3297,7 @@ def build():
       <li><strong>Zoznam kategorizovaných liekov</strong> Ministerstva zdravotníctva SR (<a href="https://www.health.gov.sk/odbornik/kategorizacia-a-cenotvorba/kategorizacia-liekov/zoznam-kategorizovanych-liekov/" rel="noopener">health.gov.sk</a>): konečná cena, úhrada poisťovne, doplatok pacienta, skupiny zameniteľných liekov, preskripčné a indikačné obmedzenia. Aktuálny zoznam platí od {esc(PLATNOST)}.</li>
       <li><strong>Register liekov ŠÚKL</strong>: spôsob výdaja (na predpis, bez predpisu) a odkazy na písomnú informáciu pre používateľa a súhrn charakteristických vlastností lieku (SPC).</li>
       <li><strong>Hlásenia ŠÚKL o dodávkach</strong>: prerušenia a ukončenia dodávok liekov, a <strong>bezpečnostné oznamy ŠÚKL</strong>: stiahnutia z trhu a oznamy pre zdravotníkov (DHPC).</li>
-      <li><strong>Zoznamy MZ SR</strong> zdravotníckych pomôcok a dietetických potravín a sumy ochranného limitu podľa zákona č. 577/2004 Z. z.</li>
+      <li><strong>Zoznamy MZ SR</strong> zdravotníckych pomôcok a dietetických potravín a sumy ochranného limitu podľa zákona č. 363/2011 Z. z.</li>
     </ul>
     <h2>Ako počítame doplatok</h2>
     <p>Doplatok je rozdiel medzi konečnou cenou lieku a sumou, ktorú hradí zdravotná poisťovňa. Preberáme ho zo zoznamu ministerstva bez úprav. Je to <strong>maximálna</strong> suma: lekáreň môže dať zľavu, takže zaplatíte rovnako alebo menej. Ak patríte medzi poistencov s <a href="/ochranny-limit/">ochranným limitom</a>, po jeho prekročení vám poisťovňa doplatky vráti.</p>
