@@ -219,6 +219,13 @@ footer { font-size: 16px; color: var(--muted); border-top: 1px solid var(--line)
 footer nav { display: flex; flex-wrap: wrap; gap: 8px; }
 footer nav a { text-decoration: none; color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 6px 13px; font-size: 16px; background: var(--surface); }
 footer nav a:hover { border-color: var(--accent); color: var(--accent); }
+.social { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.social span { margin-right: 6px; font-family: var(--font-mono); font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); }
+.social a { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 18px 0 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 17px; font-weight: 600; text-decoration: none; }
+.social a:hover { border-color: var(--accent); color: var(--accent); }
+.social svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sheet .social { margin-top: 22px; }
+@media (max-width: 640px) { .social span { flex-basis: 100%; margin: 0; } .social a { flex: 1; justify-content: center; } }
 
 @media (max-width: 640px) {
   body { font-size: 19px; }
