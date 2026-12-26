@@ -83,7 +83,7 @@ def build_nove_ambulancie(c):
   <section class="card">
     <h2>Čo zoznam znamená</h2>
     <p>Ide o nové zápisy v registri. Môže to byť nová ambulancia, ale aj lekár, ktorý sa presťahoval alebo zmenil firmu. Register neuvádza, či ambulancia prijíma nových pacientov ani s ktorou poisťovňou má zmluvu, to si overte telefonicky.</p>
-    <p>Hľadáte lekára, ktorý vás musí prijať? Pozrite, <a href="/kto-je-moj-lekar/">kto je váš obvodný lekár</a>.</p>
+    <p>Hľadáte lekára, ktorý vás nesmie odmietnuť pre plný stav? Pozrite, <a href="/kto-je-moj-lekar/">kto je váš obvodný lekár</a>.</p>
     <p class="hint">Zdroj: registre zdravotníckych zariadení samosprávnych krajov (e-VÚC), stav k {c["sk_date"](d["datum"])}. Aktualizujeme raz za týždeň. Váš výber ostáva len v tomto prehliadači.</p>
   </section>
   <script type="application/json" id="na-data">{data}</script>"""

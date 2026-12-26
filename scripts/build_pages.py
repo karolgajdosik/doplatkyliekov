@@ -4104,10 +4104,12 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
   </section>
   <section class="article">
     <h2>Čo je zdravotný obvod</h2>
-    <p>Samosprávny kraj určuje každej ambulancii všeobecného lekára, pediatra, gynekológa a zubára ulice, z ktorých musí prijať pacienta, aj keď už má veľa pacientov. Lekára si však môžete vybrať slobodne: ak vás prijme, môžete chodiť k lekárovi aj mimo svojho obvodu.</p>
+    <p>Samosprávny kraj určuje každej ambulancii všeobecného lekára, pediatra, gynekológa a zubára ulice, z ktorých nesmie odmietnuť pacienta len preto, že už má veľa pacientov. Platí to pre ľudí s trvalým, prechodným alebo tolerovaným pobytom v obvode. Lekára si však môžete vybrať slobodne: ak vás prijme, môžete chodiť k lekárovi aj mimo svojho obvodu.</p>
+    <h2>Čo ak vás obvodný lekár odmietne</h2>
+    <p>Zákon mu dovoľuje odmietnuť vás z iného dôvodu, napríklad ak by pre osobný vzťah k vám nevedel objektívne posúdiť váš zdravotný stav. Obráťte sa vtedy na svoj samosprávny kraj. Dôvod odmietnutia preverí a určí lekára, ktorý s vami uzatvorí dohodu.</p>
     <p>Ordinačný čas ukazujeme na dnešný deň podľa registra kraja. Ambulancie inej odbornosti a pohotovosti nájdete na <a href="/lekarne/?typ=lekari">mape lekárov</a>. Koľko lekárov vo vašom okrese chýba, ukazuje <a href="/dostupnost-lekarov/">dostupnosť lekárov v okresoch</a>.</p>
   </section>
-  <p class="hint">Zdroj: registre zdravotných obvodov samosprávnych krajov (e-VÚC), načítavané pri vyhľadaní. Pri nejasnostiach kontaktujte odbor zdravotníctva vášho kraja.</p>
+  <p class="hint">Zdroj: registre zdravotných obvodov samosprávnych krajov (e-VÚC), načítavané pri vyhľadaní. Pri nejasnostiach kontaktujte odbor zdravotníctva vášho kraja. Pravidlá odmietnutia: <a href="https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2004/576/" rel="nofollow">zákon č. 576/2004 Z. z.</a>, § 12 ods. 9, 10 a 12, overené 26. 12. 2026.</p>
   <style>
   .ob-rs{{border:0;padding:0;margin:0 0 14px;display:flex;flex-wrap:wrap;gap:8px}}
   .ob-r{{position:relative}}

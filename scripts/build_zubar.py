@@ -14,6 +14,7 @@ ZUBAR = {
     "preventivka_rok": "2024",
     "zdroje": [
         ("https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2004/577/", "Zákon č. 577/2004 Z. z. o rozsahu zdravotnej starostlivosti (§ 2, § 3, príloha č. 2)"),
+        ("https://www.slov-lex.sk/ezbierky/pravne-predpisy/SK/ZZ/2004/576/", "Zákon č. 576/2004 Z. z. o zdravotnej starostlivosti (§ 12 ods. 9 a 10, obvodný zubár a plný stav), overené 26. 12. 2026"),
         ("https://www.vszp.sk/files/poskytovatelia/zdravotna-starostlivost/revizne-pravidla/reviznepravidla-stomatologia-pdf.pdf", "VšZP: revízne pravidlá stomatologických výkonov, účinné od 1. 4. 2026"),
         ("https://vop.gov.sk/wp-content/uploads/2025/07/Tlacova-sprava-VOP-23.-07.-2025.pdf", "Verejná ochrankyňa práv: RTG pri preventívnej prehliadke (23. 7. 2025)"),
         ("https://www.nczisk.sk/Documents/aktuality/tlacove_spravy/2025/TS_Ustne_zdravie_a_preventivne_prehliadky_06102025.pdf", "NCZI: Ústne zdravie a preventívne prehliadky (6. 10. 2025)"),
