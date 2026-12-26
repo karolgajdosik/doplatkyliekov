@@ -495,6 +495,7 @@ def site_panels(path):
   <div class="sheet-head"><h2 id="menu-h">Menu</h2><button type="button" class="sheet-close" data-close aria-label="Zavrieť menu">×</button></div>
   <button type="button" class="head-btn menu-display" data-open="zobrazenie"><span class="aa" aria-hidden="true">Aa</span>Zobrazenie: svetlý režim, písmo, pre slabozrakých</button>
   <nav class="menu-groups" aria-label="Všetky stránky">{groups}</nav>
+  {social_links()}
 </div>
 <div class="sheet settings" id="zobrazenie" role="dialog" aria-modal="true" aria-labelledby="zob-h" hidden>
   <div class="sheet-head"><h2 id="zob-h">Zobrazenie</h2><button type="button" class="sheet-close" data-close aria-label="Zavrieť nastavenia zobrazenia">×</button></div>
@@ -539,8 +540,18 @@ def bottom_nav(path):
     return f'<nav class="bottom-nav" aria-label="Hlavná navigácia">{"".join(out)}</nav>'
 
 
-# profily na sociálnych sieťach (17. 11. 2026); po nastavení používateľského mena nahradiť trvalou adresou
-SOCIAL = {"facebook": "https://www.facebook.com/share/1C1LozYLw3/"}
+# profily na sociálnych sieťach (číselná adresa stránky na Facebooku je trvalá, presmeruje na jej profil);
+# rovnaké adresy sú v "sameAs" v templates/index.html
+SOCIAL = [
+    ("Facebook", "https://www.facebook.com/1525029374026036", _svg('<path d="M14 21v-7.5h3l.5-3.5H14V8c0-1.1.5-2 2-2h1.7V3.2C17.2 3.1 16.3 3 15.3 3 12.6 3 11 4.6 11 7.5V10H8v3.5h3V21"/>')),
+    ("Instagram", "https://www.instagram.com/doplatkyliekov/", _svg('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6"/>')),
+]
+
+
+def social_links(label="Sledujte nás"):
+    """Odkazy na sociálne siete do pätičky a do menu."""
+    links = "".join(f'<a href="{u}" rel="me noopener" target="_blank">{ic}{n}</a>' for n, u, ic in SOCIAL)
+    return f'<div class="social"><span>{esc(label)}</span>{links}</div>'
 
 
 def site_footer(platnost_html, alts=None):
@@ -551,7 +562,7 @@ def site_footer(platnost_html, alts=None):
     <nav class="foot-cols" aria-label="Ďalšie stránky">{cols}</nav>
     <p>Zdroj: Zoznam kategorizovaných liekov Ministerstva zdravotníctva SR, platný od {platnost_html}, a hlásenia o dodávkach liekov ŠÚKL. Ceny sú v eurách s DPH.</p>
     <p>Stránka slúži na informáciu, nie je reklamou na lieky a nenahrádza radu lekára ani lekárnika. Poradie liekov určuje výlučne výška doplatku.</p>
-    <p class="foot-social">Sledujte nás na <a href="{SOCIAL["facebook"]}" rel="me noopener" target="_blank">Facebooku</a>.</p>
+    {social_links()}
     <p>{lang_links(alts or alt_paths("root"), "sk")}</p>
   </footer>"""
 
@@ -611,6 +622,7 @@ def site_panels_l(L, path):
   <div class="sheet-head"><h2 id="menu-h">{esc(L["menu_h"])}</h2><button type="button" class="sheet-close" data-close aria-label="{esc(L["menu_close"])}">×</button></div>
   <button type="button" class="head-btn menu-display" data-open="zobrazenie"><span class="aa" aria-hidden="true">Aa</span>{esc(L["menu_disp"])}</button>
   <nav class="menu-groups" aria-label="{esc(L["menu_all"])}">{groups}</nav>
+  {social_links(L["follow"])}
 </div>
 <div class="sheet settings" id="zobrazenie" role="dialog" aria-modal="true" aria-labelledby="zob-h" hidden>
   <div class="sheet-head"><h2 id="zob-h">{esc(L["disp_h"])}</h2><button type="button" class="sheet-close" data-close aria-label="{esc(L["disp_close"])}">×</button></div>
@@ -664,6 +676,7 @@ def site_footer_l(L, platnost_html, alts):
     <p>{lang_links(alts, L["code"])}</p>
     <p>{L["foot_src"].format(platnost=platnost_html)}</p>
     <p>{esc(L["foot_disc"])}</p>
+    {social_links(L["follow"])}
   </footer>"""
 
 
