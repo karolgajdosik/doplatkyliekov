@@ -1,0 +1,43 @@
+name: Náhradný pokus o zoznam liekov
+
+# Web MZ SR občas niekoľko hodín neodpovedá (21. a 26. 12. 2026) a denná „Aktualizácia zoznamu liekov“
+# vtedy zlyhá. Ak posledný beh zlyhal, tento workflow ho neskôr v ten deň spustí znova.
+# Keď posledný beh prešiel alebo ešte beží, neurobí nič.
+on:
+  schedule:
+    # GitHub plánované behy bežne posúva o niekoľko hodín, preto rozhoduje stav, nie čas
+    - cron: "43 9,12,15 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+
+concurrency:
+  group: nahradny-pokus
+
+jobs:
+  pokus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Spustiť aktualizáciu znova, ak posledný beh zlyhal
+        run: |
+          set -euo pipefail
+          # aktualizácia rozosiela upozornenia odberateľom, v noci ju nespúšťame
+          hodina=$(TZ=Europe/Bratislava date +%-H)
+          if [ "$hodina" -lt 7 ] || [ "$hodina" -ge 21 ]; then
+            echo "Je noc ($hodina h), nič nespúšťam."
+            exit 0
+          fi
+          wf="repos/$GITHUB_REPOSITORY/actions/workflows/update-data.yml"
+          behy=$(gh api "$wf/runs?branch=main&per_page=20")
+          stav=$(jq -r '.workflow_runs[0] | if .status != "completed" then "bezi" else .conclusion end' <<<"$behy")
+          # najviac tri zlyhania za 24 hodín, potom čakáme na ďalší denný beh
+          zle=$(jq '[.workflow_runs[] | select(.conclusion == "failure" and (.created_at | fromdateiso8601) > now - 86400)] | length' <<<"$behy")
+          echo "Posledný beh: $stav, zlyhania za 24 hodín: $zle"
+          if [ "$stav" = "failure" ] && [ "$zle" -lt 3 ]; then
+            gh api -X POST "$wf/dispatches" -f ref=main
+            echo "::notice::Aktualizácia zoznamu liekov spustená znova."
+          fi
