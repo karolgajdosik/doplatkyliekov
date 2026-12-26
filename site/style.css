@@ -225,6 +225,15 @@ footer nav a:hover { border-color: var(--accent); color: var(--accent); }
 .social a:hover { border-color: var(--accent); color: var(--accent); }
 .social svg { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .sheet .social { margin-top: 22px; }
+.head-social { display: flex; flex: none; margin-left: -4px; }
+.head-social a { display: grid; place-items: center; width: 36px; height: 44px; color: var(--muted); }
+.head-social a:hover { color: var(--accent); }
+.head-social svg { width: 21px; height: 21px; stroke-width: 1.8; }
+.head-social a:first-child svg { fill: currentColor; stroke-width: 1; }
+.site-head .brand-link:has(+ .head-social) { margin-right: 0; }
+.site-head .head-social { margin-right: auto; }
+.site-head.v3 .head-social { margin-right: 6px; }
+@media (min-width: 1240px) { .site-head:not(.v3) .head-social { margin-right: 12px; } }
 @media (max-width: 640px) { .social span { flex-basis: 100%; margin: 0; } .social a { flex: 1; justify-content: center; } }
 
 @media (max-width: 640px) {
@@ -1318,7 +1327,29 @@ h2 { letter-spacing: -0.025em; }
   .site-head.v3 .head-btn { height: 42px; min-width: 42px; }
   .head-search { flex: 0 0 42px; height: 42px; margin-left: auto; }
 }
-@media (max-width: 420px) { .site-head.v3 .head-btn.disp { display: none; } }
+/* miesto na ikonky sietí vedľa loga; Zobrazenie je na mobile aj v menu */
+@media (max-width: 1180px) { .site-head.v3 .head-search { flex: 0 0 44px; padding: 0; justify-content: center; } .site-head.v3 .head-search .hs-t { display: none; } }
+@media (min-width: 761px) and (max-width: 900px) { .site-head.v3 .mn-item svg, .site-head.v3 .mn-new { display: none; } }
+@media (max-width: 760px) { .site-head .head-btn.theme-btn { display: none; } }
+@media (max-width: 500px) {
+  .site-head.v3 .head-btn.disp { display: none; }
+  .site-head .site-head-in { gap: 4px; }
+  .site-head .brand-link { margin-right: 0; }
+  .site-head .head-social { margin-left: 0; }
+  .site-head.v3 .head-social { margin-right: 0; }
+  .site-head .head-social a { width: 28px; }
+  .site-head .head-btn.disp { padding: 0 8px; }
+  .site-head.v3 .head-btn, .site-head.v3 .head-search { flex: 0 0 40px; width: 40px; min-width: 40px; height: 40px; padding: 0; }
+  :root[data-eff]:not([data-contrast]) .site-head .site-head-in { padding-left: 12px; }
+}
+@media (max-width: 430px) { .site-head .brand-name { font-size: 16.5px; } }
+@media (max-width: 400px) { .site-head .brand-name { font-size: 15px; } .site-head .head-social a { width: 26px; } }
+@media (max-width: 374px) { .site-head .capsule { display: none; } }
+@media (max-width: 340px) {
+  .site-head .site-head-in { gap: 2px; }
+  .site-head .brand-name { font-size: 13.5px; }
+  .site-head.v3 .head-btn, .site-head.v3 .head-search { flex-basis: 36px; width: 36px; min-width: 36px; height: 36px; }
+}
 /* panel Lieky (7. 12. 2026): úvodná karta s vyhľadávaním a 3D liekmi, položky s ikonou a živým číslom, rýchle ochorenia */
 .lieky-panel { --g: var(--accent); }
 .lp-wrap { display: grid; gap: 16px; }
