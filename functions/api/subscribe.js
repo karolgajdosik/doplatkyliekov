@@ -44,6 +44,6 @@ export async function onRequestPost({ request, env }) {
       Ak ste ju poslali vy, potvrďte ju kliknutím na tlačidlo.</p>
       ${button(confirmUrl, 'Potvrdiť')}
       <p style="font-size:13px;color:#5d716b;line-height:1.5;margin:0">Ak ste o nič nežiadali, e-mail ignorujte. Bez potvrdenia vám nič posielať nebudeme a údaje do 7 dní vymažeme.</p>`));
-  if (!ok) return json({ error: 'E-mail sa nepodarilo odoslať. Skúste to znova.' }, 502);
+  if (!ok) return json({ error: 'E-mail sa nepodarilo odoslať. Skúste to znova.' }, 503);
   return json({ ok: true });
 }

@@ -38,7 +38,7 @@ Ak časť v letáku chýba, napíš pod nadpis "Pozrite celý leták."`;
   try {
     ({ text, model } = await askModels(env, MODELS, { messages: [{ role: 'system', content: sys }, { role: 'user', content: `Liek: ${doc.t}\n\n${parts}` }], max_tokens: 1100, temperature: 0.1 }, { max: 90000 }));
   } catch { /* chyba nižšie */ }
-  if (!text) return json({ error: 'Zhrnutie sa teraz nepodarilo. Skúste to prosím o chvíľu.' }, 502);
+  if (!text) return json({ error: 'Zhrnutie sa teraz nepodarilo. Skúste to prosím o chvíľu.' }, 503);
   const out = { title: doc.t, summary: text, model };
   if (env.SUBS) await env.SUBS.put(`letak:${id}`, JSON.stringify(out), { expirationTtl: 60 * 60 * 24 * 45 });
   return json(out, 200, 'public, max-age=86400');

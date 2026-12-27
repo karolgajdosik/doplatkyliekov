@@ -152,6 +152,6 @@ export async function onRequestPost({ request, env }) {
     const items = found.length ? await match(env, request, found) : [];
     return json({ found, items, model, ms: Date.now() - t0 });
   } catch (e) {
-    return json({ error: 'Fotku sa teraz nepodarilo spracovať. Skúste to prosím o chvíľu alebo napíšte názov lieku.', detail: body.m ? String(e && e.message || e).slice(0, 300) : undefined }, 502);
+    return json({ error: 'Fotku sa teraz nepodarilo spracovať. Skúste to prosím o chvíľu alebo napíšte názov lieku.', detail: body.m ? String(e && e.message || e).slice(0, 300) : undefined }, 503);
   }
 }
