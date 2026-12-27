@@ -43,5 +43,5 @@ test('celý beh pošle jeden e-mail a pri chybe odoslania to skúsi znova', asyn
   brevo = 201;
   await run(env, T);
   await run(env, T);
-  assert.deepEqual(maily, ['⚠ Denný limit AI je takmer minutý', '⚠ Denný limit AI je takmer minutý']);
+  assert.deepEqual(maily, ['⚠ Limit AI: je takmer minutý', '⚠ Limit AI: je takmer minutý']);
 });

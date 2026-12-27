@@ -6,12 +6,13 @@
 export const LIMIT = 10000;
 const RYCHLO = 3000; // za posledných 60 minút; bežné maximum je asi 2 200
 // od najvážnejšieho; pošle sa len prvý, ktorý platí a dnes ešte nebol
+// predmet vždy začína „Limit AI“, podľa toho sa e-maily triedia v Gmaile
 const STUPNE = [
   // 27. 12. 2026 Cloudflare odmietal už pri nameraných 8 414, preto rozhodujú odmietnuté otázky (chyba 4006), nie len súčet
-  ['minuty', (s) => s.odmietnute > 0 || s.spolu >= LIMIT, 'Denný limit AI je minutý'],
-  ['90', (s) => s.spolu >= LIMIT * 0.9, 'Denný limit AI je takmer minutý'],
-  ['rychlo', (s) => s.hodina >= RYCHLO, 'Limit AI sa míňa nezvyčajne rýchlo'],
-  ['75', (s) => s.spolu >= LIMIT * 0.75, 'Z denného limitu AI sú minuté tri štvrtiny'],
+  ['minuty', (s) => s.odmietnute > 0 || s.spolu >= LIMIT, 'Limit AI: dnes je minutý'],
+  ['90', (s) => s.spolu >= LIMIT * 0.9, 'Limit AI: je takmer minutý'],
+  ['rychlo', (s) => s.hodina >= RYCHLO, 'Limit AI: míňa sa nezvyčajne rýchlo'],
+  ['75', (s) => s.spolu >= LIMIT * 0.75, 'Limit AI: minuté sú tri štvrtiny'],
 ];
 
 /** Riadky z Cloudflare → spotreba za dnes, za poslednú hodinu a podľa modelov. */
