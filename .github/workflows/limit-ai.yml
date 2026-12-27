@@ -6,7 +6,12 @@ on:
   push:
     branches: [main]
     paths: ["workers/limit-ai/**", ".github/workflows/limit-ai.yml"]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      skuska:
+        description: "Poslať aj skúšobný e-mail"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,6 +48,14 @@ jobs:
           console.log(JSON.stringify(await run({ CF_TOKEN: process.env.CITAJ, CF_ACCOUNT: process.env.A, SUBS }, new Date())));
           JS
           node skuska.mjs
+      - name: Skúšobný e-mail
+        if: inputs.skuska
+        run: |
+          cat > mail.mjs <<'JS'
+          import { posli } from './workers/limit-ai/index.js';
+          await posli({ BREVO_API_KEY: process.env.BREVO, KOMU: 'kontakt@doplatkyliekov.sk' }, 'Limit AI: skúšobná správa', '<p>Skúška, či upozornenia na limit AI zostanú v doručenej pošte. Netreba nič robiť.</p>');
+          JS
+          node mail.mjs
       - name: Nahrať Worker a nastaviť plánovač
         if: steps.kluc.outputs.je
         run: |
