@@ -247,7 +247,7 @@ export async function onRequestPost(ctx) {
   try {
     return await handlePost(ctx);
   } catch (e) {
-    return json({ error: 'Asistent teraz neodpovedá. Skúste to prosím o chvíľu.', detail: 'neočakávaná chyba: ' + String((e && (e.stack || e.message)) || e).slice(0, 400) }, 502);
+    return json({ error: 'Asistent teraz neodpovedá. Skúste to prosím o chvíľu.', detail: 'neočakávaná chyba: ' + String((e && (e.stack || e.message)) || e).slice(0, 400) }, 503);
   }
 }
 
@@ -280,8 +280,8 @@ async function handlePost({ request, env }) {
     const only = CF_MODELS.includes(body.m) ? body.m : null;
     return json(withRefs(await viaWorkersAI(env, request, sys, msgs, q, kod, only, refs, lang), refs, lang));
   } catch (e) {
-    // stručný technický dôvod pre strážcu webu (bez údajov o používateľovi)
-    return json({ error: 'Asistent teraz neodpovedá. Skúste to prosím o chvíľu.', detail: String((e && (e.detail || e.message)) || e).slice(0, 500) }, 502);
+    // stručný technický dôvod pre strážcu webu (bez údajov o používateľovi); 502 by Cloudflare nahradil vlastnou chybovou stránkou
+    return json({ error: 'Asistent teraz neodpovedá. Skúste to prosím o chvíľu.', detail: String((e && (e.detail || e.message)) || e).slice(0, 500) }, 503);
   }
 }
 

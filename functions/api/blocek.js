@@ -52,6 +52,6 @@ export async function onRequestPost({ request, env }) {
     const lekaren = { nazov: clean(lk.nazov, 60), obec: clean(lk.obec, 40) };
     return json({ datum, items, lekaren, model });
   } catch (e) {
-    return json({ error: 'Bloček sa teraz nepodarilo prečítať. Skúste to prosím o chvíľu alebo pridajte lieky ručne.' }, 502);
+    return json({ error: 'Bloček sa teraz nepodarilo prečítať. Skúste to prosím o chvíľu alebo pridajte lieky ručne.' }, 503);
   }
 }

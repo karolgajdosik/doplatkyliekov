@@ -56,5 +56,5 @@ Pravidlá: používaj VÝLUČNE údaje z podkladov, čísla neprepočítavaj a n
     const { text, model } = await askModels(env, MODELS, { messages: [{ role: 'system', content: sys }, { role: 'user', content: ctx }], max_tokens: 900, temperature: 0.2 }, { max: 90000 });
     return json({ answer: text, total: { pack: Math.round(pack * 100) / 100, year: Math.round(year * 100) / 100, yearNow: Math.round(yearNow * 100) / 100 }, model });
   } catch { /* chyba nižšie */ }
-  return json({ error: 'Kontrola sa teraz nepodarila. Skúste to prosím o chvíľu.' }, 502);
+  return json({ error: 'Kontrola sa teraz nepodarila. Skúste to prosím o chvíľu.' }, 503);
 }

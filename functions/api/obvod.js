@@ -92,6 +92,6 @@ export async function onRequestGet({ request, waitUntil }) {
     });
     return json(data, 200, 3600);
   } catch (e) {
-    return json({ error: 'Register kraja je práve nedostupný. Skúste to o chvíľu.' }, 502);
+    return json({ error: 'Register kraja je práve nedostupný. Skúste to o chvíľu.' }, 503);
   }
 }
