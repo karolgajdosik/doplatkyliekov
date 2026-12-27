@@ -7,7 +7,8 @@ export const LIMIT = 10000;
 const RYCHLO = 3000; // za posledných 60 minút; bežné maximum je asi 2 200
 // od najvážnejšieho; pošle sa len prvý, ktorý platí a dnes ešte nebol
 const STUPNE = [
-  ['minuty', (s) => s.spolu >= LIMIT, 'Denný limit AI je minutý'],
+  // 27. 12. 2026 Cloudflare odmietal už pri nameraných 8 414, preto rozhodujú odmietnuté otázky (chyba 4006), nie len súčet
+  ['minuty', (s) => s.odmietnute > 0 || s.spolu >= LIMIT, 'Denný limit AI je minutý'],
   ['90', (s) => s.spolu >= LIMIT * 0.9, 'Denný limit AI je takmer minutý'],
   ['rychlo', (s) => s.hodina >= RYCHLO, 'Limit AI sa míňa nezvyčajne rýchlo'],
   ['75', (s) => s.spolu >= LIMIT * 0.75, 'Z denného limitu AI sú minuté tri štvrtiny'],
@@ -15,10 +16,11 @@ const STUPNE = [
 
 /** Riadky z Cloudflare → spotreba za dnes, za poslednú hodinu a podľa modelov. */
 export function spocitaj(riadky, teraz) {
-  const pred = teraz.getTime() - 36e5, s = { spolu: 0, hodina: 0, modely: {} };
+  const pred = teraz.getTime() - 36e5, s = { spolu: 0, hodina: 0, odmietnute: 0, modely: {} };
   for (const r of riadky) {
     const n = r.sum.totalNeurons, m = r.dimensions.modelId.split('/').pop();
     s.spolu += n;
+    if (r.dimensions.errorCode === 4006) s.odmietnute += r.count;
     if (Date.parse(r.dimensions.datetimeFiveMinutes) >= pred) s.hodina += n;
     s.modely[m] = (s.modely[m] || 0) + n;
   }
@@ -34,7 +36,7 @@ export function stupen(s, hlasene) {
 
 async function spotreba(env, teraz) {
   const query = `query($a: String!, $f: AccountAiInferenceAdaptiveGroupsFilter_InputObject!) { viewer { accounts(filter: {accountTag: $a}) {
-    h: aiInferenceAdaptiveGroups(limit: 9000, filter: $f) { sum { totalNeurons } dimensions { datetimeFiveMinutes modelId } } } } }`;
+    h: aiInferenceAdaptiveGroups(limit: 9000, filter: $f) { count sum { totalNeurons } dimensions { datetimeFiveMinutes modelId errorCode } } } } }`;
   const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
     method: 'POST', headers: { authorization: `Bearer ${env.CF_TOKEN}`, 'content-type': 'application/json' },
     body: JSON.stringify({ query, variables: { a: env.CF_ACCOUNT, f: { datetime_geq: `${teraz.toISOString().slice(0, 10)}T00:00:00Z` } } }),
@@ -48,7 +50,7 @@ const cislo = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ' ');
 
 export function text(s) {
   const modely = Object.entries(s.modely).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([m, n]) => `<li>${m}: ${cislo(n)}</li>`).join('');
-  return `<p>Dnes je minutých <b>${cislo(s.spolu)} z ${cislo(LIMIT)}</b>, z toho za poslednú hodinu ${cislo(s.hodina)}.</p>
+  return `<p>Dnes je minutých <b>${cislo(s.spolu)} z ${cislo(LIMIT)}</b>, z toho za poslednú hodinu ${cislo(s.hodina)}.${s.odmietnute ? ` Cloudflare už odmietol ${cislo(s.odmietnute)} otázok, limit je teda minutý. Merané číslo býva o niečo nižšie než skutočné.` : ''}</p>
 <p>Limit je spoločný pre Doplatky, Mesto, Faktickú aj Všetko24. Keď sa minie, AI na weboch prestane odpovedať do 1:00 (v lete do 2:00), potom sa sama obnoví. Ostatné časti webov fungujú ďalej.</p>
 <p>Najviac minuli modely:</p><ul>${modely}</ul>
 <p>Bežne sa za celý deň minie asi 6 000. Podrobnosti sú v Riadiacom centre, stránka Spotreba.</p>`;
@@ -72,7 +74,7 @@ export async function run(env, teraz) {
     await posli(env, n.predmet, text(s)); // pri chybe sa stav neuloží a o 5 minút sa to skúsi znova
     await env.SUBS.put('limit-ai:stav', JSON.stringify({ den, hlasene: n.hlasene }), { expirationTtl: 3 * 86400 });
   }
-  return { spolu: Math.round(s.spolu), hodina: Math.round(s.hodina), poslane: n?.predmet ?? null };
+  return { spolu: Math.round(s.spolu), hodina: Math.round(s.hodina), odmietnute: s.odmietnute, poslane: n?.predmet ?? null };
 }
 
 export default {
