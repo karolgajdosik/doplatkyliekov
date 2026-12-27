@@ -57,10 +57,11 @@ export function text(s) {
 <p>Bežne sa za celý deň minie asi 6 000. Podrobnosti sú v Riadiacom centre, stránka Spotreba.</p>`;
 }
 
-async function posli(env, predmet, html) {
+// Vlastný odosielateľ: správy z upozornenia@ si majiteľ v Gmaile odkladá mimo doručenej pošty, túto chce vidieť hneď.
+export async function posli(env, predmet, html) {
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST', headers: { 'api-key': env.BREVO_API_KEY, 'content-type': 'application/json', accept: 'application/json' },
-    body: JSON.stringify({ sender: { name: 'Strážca limitu AI', email: 'upozornenia@doplatkyliekov.sk' }, to: [{ email: env.KOMU }], subject: `⚠ ${predmet}`, htmlContent: html }),
+    body: JSON.stringify({ sender: { name: 'Strážca limitu AI', email: 'limit-ai@doplatkyliekov.sk' }, to: [{ email: env.KOMU }], subject: `⚠ ${predmet}`, htmlContent: html }),
   });
   if (!r.ok) throw new Error(`Brevo ${r.status}`);
 }
