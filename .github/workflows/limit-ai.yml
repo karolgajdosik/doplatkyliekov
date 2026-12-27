@@ -1,0 +1,54 @@
+name: Nasadenie strážcu limitu AI
+
+# Worker workers/limit-ai každých 5 minút sleduje denný bezplatný limit Workers AI (plánovač Cloudflare)
+# a pred jeho minutím pošle e-mail. Potrebuje kľúč s právom čítať štatistiky účtu.
+on:
+  push:
+    branches: [main]
+    paths: ["workers/limit-ai/**", ".github/workflows/limit-ai.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      A: ${{ secrets.CF_ACCOUNT_ID }}
+      T: ${{ secrets.CF_API_TOKEN }}
+      CITAJ: ${{ secrets.CF_ANALYTICS_TOKEN }}
+      NS: ${{ secrets.CF_KV_NAMESPACE_ID }}
+      BREVO: ${{ secrets.BREVO_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Testy
+        run: node --test tests/limit-ai.test.mjs
+      - name: Skúška čítania spotreby
+        run: |
+          [ -n "$CITAJ" ] || { echo "::error::Chýba secret CF_ANALYTICS_TOKEN (Account Analytics: Read)."; exit 1; }
+          cat > skuska.mjs <<'JS'
+          import { run } from './workers/limit-ai/index.js';
+          // hlásené sú všetky stupne, takže skúška nepošle e-mail
+          const SUBS = { get: async () => ({ den: new Date().toISOString().slice(0, 10), hlasene: ['minuty', '90', 'rychlo', '75'] }) };
+          console.log(JSON.stringify(await run({ CF_TOKEN: process.env.CITAJ, CF_ACCOUNT: process.env.A, SUBS }, new Date())));
+          JS
+          node skuska.mjs
+      - name: Nahrať Worker a nastaviť plánovač
+        run: |
+          set +e
+          api="https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/limit-ai"
+          jq -n --arg ns "$NS" --arg t "$CITAJ" --arg a "$A" --arg b "$BREVO" '{main_module:"index.js",compatibility_date:"2026-10-01",observability:{enabled:true},
+            bindings:[{type:"kv_namespace",name:"SUBS",namespace_id:$ns},{type:"secret_text",name:"CF_TOKEN",text:$t},{type:"secret_text",name:"BREVO_API_KEY",text:$b},
+            {type:"plain_text",name:"CF_ACCOUNT",text:$a},{type:"plain_text",name:"KOMU",text:"kontakt@doplatkyliekov.sk"}]}' > meta.json
+          r=$(curl -s -X PUT "$api" -H "Authorization: Bearer $T" \
+            -F "metadata=@meta.json;type=application/json" \
+            -F "index.js=@workers/limit-ai/index.js;type=application/javascript+module")
+          rm meta.json
+          echo "$r" | jq -e .success >/dev/null || { echo "::error::Nahratie zlyhalo: $(echo "$r" | jq -c .errors)"; exit 1; }
+          s=$(curl -s -X PUT "$api/schedules" -H "Authorization: Bearer $T" -H "Content-Type: application/json" --data '[{"cron":"*/5 * * * *"}]')
+          echo "$s" | jq -e .success >/dev/null || { echo "::error::Plánovač zlyhal: $(echo "$s" | jq -c .errors)"; exit 1; }
+          echo "::notice::Worker nasadený, plánovač: $(echo "$s" | jq -c '[.result.schedules[].cron]')"

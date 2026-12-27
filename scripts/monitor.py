@@ -77,6 +77,9 @@ def main():
                 det = json.loads(e.read()).get("detail", "")
             except Exception:  # noqa: BLE001
                 det = ""
+            if "4006" in det:  # Cloudflare: daily free allocation of 10,000 neurons
+                raise AssertionError("denný bezplatný limit AI (spoločný pre všetky weby) je minutý, "
+                                     "obnoví sa o 0:00 UTC; chyba nie je v kóde") from None
             raise AssertionError(f"HTTP {e.code}" + (f" ({det})" if det else "")) from None
         j = json.loads(body)
         ans = j.get("answer") or ""
