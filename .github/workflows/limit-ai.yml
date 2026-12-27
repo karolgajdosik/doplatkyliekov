@@ -27,9 +27,15 @@ jobs:
           persist-credentials: false
       - name: Testy
         run: node --test tests/limit-ai.test.mjs
-      - name: Skúška čítania spotreby
+      # Nasadzovací kľúč sa do Workera zámerne nedáva, má priveľa práv. Kým chýba kľúč len na čítanie, nič sa nenasadí.
+      - name: Je nastavený kľúč na čítanie?
+        id: kluc
         run: |
-          [ -n "$CITAJ" ] || { echo "::error::Chýba secret CF_ANALYTICS_TOKEN (Account Analytics: Read)."; exit 1; }
+          if [ -n "$CITAJ" ]; then echo "je=1" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Strážca limitu AI NIE JE nasadený: chýba secret CF_ANALYTICS_TOKEN (Account Analytics: Read)."; fi
+      - name: Skúška čítania spotreby
+        if: steps.kluc.outputs.je
+        run: |
           cat > skuska.mjs <<'JS'
           import { run } from './workers/limit-ai/index.js';
           // hlásené sú všetky stupne, takže skúška nepošle e-mail
@@ -38,6 +44,7 @@ jobs:
           JS
           node skuska.mjs
       - name: Nahrať Worker a nastaviť plánovač
+        if: steps.kluc.outputs.je
         run: |
           set +e
           api="https://api.cloudflare.com/client/v4/accounts/$A/workers/scripts/limit-ai"
