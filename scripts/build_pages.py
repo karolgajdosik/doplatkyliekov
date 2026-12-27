@@ -339,8 +339,11 @@ IC = {
     "cube": _svg('<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/>'),
 }
 
-# skript v <head>: použije uloženú voľbu zobrazenia ešte pred vykreslením (bez bliknutia)
-PREFS_HEAD = ("<script>(function(){var d=document.documentElement;d.dataset.theme='dark';d.dataset.fs='1';"
+# skript v <head>: použije uloženú voľbu zobrazenia ešte pred vykreslením (bez bliknutia).
+# Prvý riadok: Cloudflare Web Analytics počíta aj zmenu adresy bez načítania stránky (filter, karta, #odkaz) ako nové zobrazenie.
+# Beží pred ich skriptom a udalosť mu zastaví; prechody medzi stránkami sa počítajú ďalej.
+PREFS_HEAD = ("<script>try{window.navigation&&navigation.addEventListener('navigate',function(e){if(e.destination.sameDocument)e.stopImmediatePropagation();});}catch(e){}"
+              "(function(){var d=document.documentElement;d.dataset.theme='dark';d.dataset.fs='1';"
               "try{var s=JSON.parse(localStorage.getItem('zobrazenie.v1')||'{}');if(s.t)d.dataset.theme=s.t;"
               "if(s.f!=null)d.dataset.fs=s.f;if(s.c)d.dataset.contrast='high';if(s.m)d.dataset.motion='off';}catch(e){}var t=d.dataset.theme;"
               "d.dataset.eff=(t==='dark'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';})();</script>")
