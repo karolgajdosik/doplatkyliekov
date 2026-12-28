@@ -33,7 +33,7 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku", "ockovanie",
+             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "podmienky-pouzivania", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku", "ockovanie",
              "vyhodnejsie-balenie", "prehliadky", "nove-ambulancie", "pozor-z-letaka"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
@@ -366,7 +366,7 @@ MENU = [
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
     ("Pre lekárov a médiá", [("/pre-lekarov/", "Ťahák pre ambulancie"), ("/data/", "Dáta pre novinárov"), ("/index-doplatkov/", "Index doplatkov"),
                              ("/statistiky/", "Doplatky v číslach"), ("/vlozit/", "Kalkulačka na váš web"), ("/na-vytlacenie/", "Plagát a letáky na vytlačenie")], "fold"),
-    ("O webe", [("/o-nas/", "O nás"), ("/ako-pocitame/", "Ako počítame"), ("/kontakt/", "Kontakt"), ("/ochrana-sukromia/", "Ochrana súkromia"),
+    ("O webe", [("/o-nas/", "O nás"), ("/ako-pocitame/", "Ako počítame"), ("/kontakt/", "Kontakt"), ("/ochrana-sukromia/", "Ochrana súkromia"), ("/podmienky-pouzivania/", "Podmienky používania"),
                 ("/pristupnost/", "Vyhlásenie o prístupnosti")], "fold"),
 ]
 
@@ -3416,6 +3416,41 @@ def build():
   </section>"""
     write("/ochrana-sukromia/", page("Ochrana súkromia – doplatkyliekov.sk", "Ako doplatkyliekov.sk spracúva osobné údaje: bez sledovacích cookies, Moje lieky len v prehliadači, upozornenia e-mailom so súhlasom.", "/ochrana-sukromia/", body, breadcrumb_ld(crumb_items)))
 
+    # --- Podmienky používania (Google Play ich od obchodníka vyžaduje pri appke, text schválil majiteľ 28. 12. 2026) ---
+    crumb_items = [("Domov", "/"), ("Podmienky používania", None)]
+    body = f"""{crumbs(crumb_items)}
+  <section class="intro">
+    <h1 class="page-h1">Podmienky používania</h1>
+    <p class="page-sub">Platné od 28. decembra 2026. Čo od webu a mobilnej aplikácie môžete čakať, odkiaľ sú údaje a kto za službu zodpovedá.</p>
+  </section>
+  <section class="article">
+    <h2>Kto službu poskytuje</h2>
+    <p>Web doplatkyliekov.sk a mobilnú aplikáciu prevádzkuje <strong>{OPERATOR}</strong>, Černyševského 10, 851 01 Bratislava – Petržalka, IČO 52 966 593, zapísaná v Obchodnom registri Mestského súdu Bratislava III, oddiel Sro, vložka č. 144477/B. Napísať nám môžete na <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
+    <h2>Čo poskytujeme</h2>
+    <p>Web aj aplikácia sú bezplatné, bez registrácie, bez reklamy a bez nákupov v aplikácii. Zobrazujú verejne dostupné údaje, pri ktorých uvádzame zdroj.</p>
+    <h2>Presnosť údajov</h2>
+    <p>Údaje preberáme z úradných a verejných zdrojov a pravidelne ich aktualizujeme. Môžu obsahovať chybu alebo meškať za zdrojom. Ak sa líšia od úradného zdroja, platí úradný zdroj. Nie sme štátny orgán a nekonáme v jeho mene.</p>
+    <h2>Umelá inteligencia</h2>
+    <p>Odpovede asistenta a iné výsledky označené ako výstup umelej inteligencie môžu byť nesprávne. Dôležité údaje si overte v uvedenom zdroji.</p>
+    <h2>Nie je to zdravotná rada</h2>
+    <p>Web a aplikácia nie sú zdravotnícka pomôcka a nenahrádzajú lekára ani lekárnika. Liek nemeňte, nevysadzujte ani nenahrádzajte bez porady s nimi.</p>
+    <h2>Ceny a doplatky</h2>
+    <p>Vychádzajú z úradného zoznamu Ministerstva zdravotníctva SR platného k uvedenému dátumu. Suma v lekárni sa môže líšiť, napríklad pre zľavu alebo ochranný limit.</p>
+    <h2>Rozpoznanie z fotky</h2>
+    <p>Názov lieku číta umelá inteligencia a môže sa pomýliť. Výsledok vždy porovnajte s krabičkou alebo receptom.</p>
+    <h2>Používanie</h2>
+    <p>Službu používajte v súlade so zákonom. Nepreťažujte ju automatickými požiadavkami a neobchádzajte jej ochranu. Údaje môžete citovať s uvedením zdroja. Práva k prevzatým údajom, mapám a fotografiám patria ich autorom a riadia sa ich licenciami.</p>
+    <h2>Dostupnosť a zmeny</h2>
+    <p>Službu môžeme meniť, dočasne prerušiť alebo ukončiť. Funkcie závislé od cudzích zdrojov nemusia byť stále dostupné. Zmenu podmienok zverejníme na tejto stránke s dátumom.</p>
+    <h2>Zodpovednosť</h2>
+    <p>Za bezplatnú službu zodpovedáme v rozsahu, ktorý určuje zákon. Tieto podmienky neobmedzujú práva, ktoré vám ako spotrebiteľovi dáva zákon.</p>
+    <h2>Osobné údaje</h2>
+    <p>Ako s nimi zaobchádzame, opisuje stránka <a href="/ochrana-sukromia/">Ochrana súkromia</a>.</p>
+    <h2>Sťažnosti a právo</h2>
+    <p>S otázkou alebo sťažnosťou sa obráťte najprv na <a href="mailto:{CONTACT}">{CONTACT}</a>. Podmienky sa riadia slovenským právom. Dohľad nad ochranou spotrebiteľa vykonáva Slovenská obchodná inšpekcia.</p>
+  </section>"""
+    write("/podmienky-pouzivania/", page("Podmienky používania – doplatkyliekov.sk", "Podmienky používania webu doplatkyliekov.sk a aplikácie Doplatky liekov: kto ich prevádzkuje, odkiaľ sú údaje a za čo zodpovedáme.", "/podmienky-pouzivania/", body, breadcrumb_ld(crumb_items)))
+
     # --- články ---
     articles = [
         ("ako-usetrit-na-liekoch", "Ako ušetriť na liekoch na predpis: 6 praktických krokov",
@@ -3562,7 +3597,7 @@ def build():
   <p><a class="cta" href="/">Vyhľadať liek →</a></p>"""
         write(path, page(t, d, path, body, ld))
         urls.append((path, "0.6"))
-    urls += [("/moje-lieky/", "0.5"), ("/o-nas/", "0.3"), ("/kontakt/", "0.3"), ("/ochrana-sukromia/", "0.2")]
+    urls += [("/moje-lieky/", "0.5"), ("/o-nas/", "0.3"), ("/kontakt/", "0.3"), ("/ochrana-sukromia/", "0.2"), ("/podmienky-pouzivania/", "0.2")]
 
     # --- výhody poisťovní (overené ručne, treba pravidelne aktualizovať) ---
     VYHODY_OVERENE = "25. 10. 2026"
