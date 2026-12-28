@@ -1718,3 +1718,23 @@ h2 { letter-spacing: -0.025em; }
 @media (max-width: 560px) { .nm-dl { grid-template-columns: 1fr; gap: 2px; } .nm-dl dd { margin-bottom: 8px; } }
 .nm-dl dd small { display: block; font-size: 12.5px; color: var(--muted); }
 .nm-more summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; padding: 8px 0 4px; }
+
+/* krátke videá na úvode */
+.videa-pas { display: grid; grid-auto-flow: column; grid-auto-columns: min(62vw, 230px); gap: 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 -18px; padding: 4px 18px 18px; scroll-padding: 0 18px; }
+.videa-pas::-webkit-scrollbar { display: none; }
+.videa-pas button { all: unset; cursor: pointer; scroll-snap-align: start; display: block; border-radius: 20px; }
+.videa-pas button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.videa-pas .obal { display: block; position: relative; aspect-ratio: 9 / 16; border-radius: 20px; overflow: hidden; background: #14202c; box-shadow: 0 10px 22px -10px rgba(0, 0, 0, .55); }
+.videa-pas img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+.videa-pas button:hover img { transform: scale(1.04); }
+.videa-pas .hraj { position: absolute; left: 50%; top: 58%; width: 60px; height: 60px; margin: -30px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); transition: transform .25s ease; }
+.videa-pas button:hover .hraj { transform: scale(1.1); }
+.videa-pas .cas { position: absolute; right: 12px; bottom: 12px; padding: 6px 10px; border-radius: 99px; background: rgba(0, 0, 0, .68); color: #fff; font-size: 13px; line-height: 1; font-weight: 600; }
+.videa-pas b { display: block; margin: 12px 2px 0; font-size: 17px; line-height: 1.3; font-weight: 600; }
+.video-okno { border: 0; padding: 0; background: none; margin: auto; max-width: none; max-height: none; overflow: visible; }
+.video-okno::backdrop { background: rgba(4, 8, 16, .88); }
+.video-okno video { display: block; height: min(calc(100dvh - 32px), calc((100vw - 32px) * 16 / 9), 900px); aspect-ratio: 9 / 16; border-radius: 20px; background: #000; }
+.video-okno button { position: absolute; z-index: 1; top: 12px; right: 12px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: rgba(0, 0, 0, .68); color: #fff; cursor: pointer; display: grid; place-items: center; }
+.video-okno button:focus-visible { outline: 3px solid #fff; }
+.video-okno [role=status] { position: absolute; left: 16px; right: 16px; top: 72px; margin: 0; text-align: center; color: #fff; font-size: 16px; font-weight: 600; text-shadow: 0 1px 6px #000; }
+@media (prefers-reduced-motion: reduce) { .videa-pas img, .videa-pas .hraj { transition: none; } }
