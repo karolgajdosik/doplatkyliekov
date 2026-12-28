@@ -1771,7 +1771,7 @@ NOTES = """
 ASSET_VER = {}  # verzie štýlov a skriptov podľa obsahu, aby prehliadač ani aplikácia nepoužili starú verziu
 
 
-MINIFY = ("style.css", "assets/pages.css", "hladaj.js", "ceny.js", "ui.js", "moje.js", "limit.js", "sprava.js", "asistent.js", "foto.js", "moje2.js", "sync.js", "qr.js", "lekarne.js", "pomocky.js", "obvod.js", "telo.js")
+MINIFY = ("style.css", "assets/pages.css", "hladaj.js", "ceny.js", "ui.js", "moje.js", "limit.js", "sprava.js", "asistent.js", "foto.js", "moje2.js", "sync.js", "qr.js", "lekarne.js", "pomocky.js", "obvod.js", "telo.js", "videa.js")
 
 
 def minify_assets():
@@ -1820,10 +1820,31 @@ def inline_home_css():
 
 def compute_versions():
     import hashlib
-    for name in ("style.css", "assets/pages.css", "hladaj.js", "ceny.js", "ui.js", "moje.js", "limit.js", "sprava.js", "asistent.js", "foto.js", "moje2.js", "sync.js", "qr.js", "lekarne.js", "pomocky.js", "obvod.js", "telo.js"):
+    for name in ("style.css", "assets/pages.css", "hladaj.js", "ceny.js", "ui.js", "moje.js", "limit.js", "sprava.js", "asistent.js", "foto.js", "moje2.js", "sync.js", "qr.js", "lekarne.js", "pomocky.js", "obvod.js", "telo.js", "videa.js"):
         f = SITE / name
         if f.exists():
             ASSET_VER["/" + name] = hashlib.sha1(f.read_bytes()).hexdigest()[:10]
+
+
+def videa_html():
+    """Krátke videá na úvode (slovensky). Zoznam a súbory dopĺňa mestovcislach/socialne/kreslene/na_web.py, čas zobrazenia stráži videa.js."""
+    f = ROOT / "data" / "videa.json"
+    videa = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+    if not videa:
+        return ""
+    karty = "".join(
+        f'<button type="button" hidden data-od="{esc(v["od"])}" data-video="/videa/{esc(v["id"])}.mp4" data-nazov="{esc(v["nazov"])}" aria-label="Prehrať video: {esc(v["nazov"])}">'
+        f'<span class="obal"><img alt="" width="540" height="960" data-src="/videa/{esc(v["id"])}.jpg"><span class="hraj"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 4.5v15l12-7.5z"/></svg></span>'
+        f'<span class="cas">{v["dlzka"] // 60}:{v["dlzka"] % 60:02d}</span></span><b>{esc(v["nazov"])}</b></button>' for v in videa)
+    return f"""<section class="section" id="videa" hidden>
+    <div>
+      <p class="eyebrow">Krátke videá</p>
+      <h2>Lieky za minútu</h2>
+    </div>
+    <div class="videa-pas">{karty}</div>
+    <dialog class="video-okno" id="video-okno"><button type="button" aria-label="Zavrieť video"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><p role="status"></p><video controls playsinline preload="none"><track kind="captions" srclang="sk" label="Slovenčina"></video></dialog>
+    <script src="/videa.js" defer></script>
+  </section>"""
 
 
 def versioned(html_text):
@@ -4319,7 +4340,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
                           f'<b>{eur(t[3][0]["dop"])}</b></a></li>' for t in tops_b[:8])
         ticker_html = (f'<section class="ticker" aria-label="Najväčšie úspory: rovnaká látka, nižší doplatok"><div class="tk-track">'
                        f'<ul>{items_t}</ul><ul aria-hidden="true">{items_t.replace("<a ", "<a tabindex=\"-1\" ")}</ul></div></section>')
-    for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header("/"), "TILES": tiles_html, "BANNER": banner_html, "MAPA": mapa_html, "CONDS": conds_html,
+    for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header("/"), "VIDEA": videa_html(), "TILES": tiles_html, "BANNER": banner_html, "MAPA": mapa_html, "CONDS": conds_html,
                  "DEMO": demo_html, "TICKER": ticker_html,
                  "FRESH": (f'<p class="fresh">Doplatky podľa zoznamu ministerstva platného od {sk_date(cur_iso) if cur_iso else esc(PLATNOST)}'
                            f' · údaje sme naposledy overili {sk_date(dt.date.today().isoformat())} · <a href="/ako-pocitame/">Ako počítame</a></p>'),
@@ -4348,7 +4369,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
         tiles_l = L["tiles"](L["date"](nxt["platnostIso"]) if nxt else "", n_vyp, zero_total)
         tiles_l_html = "".join(f'<a class="tile{cls}" href="{h}">{IC[ic]}<strong>{esc(t)}</strong><span>{esc(sub)}</span></a>'
                                for h, ic, t, sub, cls in tiles_l)
-        for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header_l(L, L["root"]), "TILES": tiles_l_html, "CONDS": conds_html, "DEMO": "", "TICKER": "", "BANNER": "", "FRESH": "",
+        for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header_l(L, L["root"]), "TILES": tiles_l_html, "CONDS": conds_html, "VIDEA": "", "DEMO": "", "TICKER": "", "BANNER": "", "FRESH": "",
                      "FOOTER": site_footer_l(L, esc(PLATNOST), alt_paths("root")), "BOTTOM": bottom_nav_l(L, L["root"]),
                      "PANELS": site_panels_l(L, L["root"])}.items():
             tl = tl.replace(f"<!--{k}-->", v)
