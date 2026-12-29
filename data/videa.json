@@ -1,5 +1,23 @@
 [
   {
+    "id": "lieky-cez-internet",
+    "nazov": "Lieky cez internet",
+    "od": "2027-01-22T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
+    "id": "co-musi-povedat-lekarnik",
+    "nazov": "Čo ti musí lekárnik povedať",
+    "od": "2027-01-20T15:30:00+01:00",
+    "dlzka": 21
+  },
+  {
+    "id": "kam-so-starymi-liekmi",
+    "nazov": "Kam patria staré lieky?",
+    "od": "2027-01-18T15:30:00+01:00",
+    "dlzka": 24
+  },
+  {
     "id": "kto-plati-liek",
     "nazov": "Kto zaplatí tvoj liek?",
     "od": "2027-01-15T15:30:00+01:00",
