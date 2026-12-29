@@ -1,74 +1,74 @@
 [
   {
-    "id": "datum-na-krabicke",
-    "nazov": "Dokedy platí liek z krabičky",
-    "od": "2027-01-29T15:30:00+01:00",
+    "id": "recept-na-rok",
+    "nazov": "Recept, ktorý platí rok",
+    "od": "2027-01-13T15:30:00+01:00",
     "dlzka": 27
   },
   {
-    "id": "kolko-stoji-pohotovost",
-    "nazov": "Koľko sa platí na pohotovosti",
-    "od": "2027-01-27T15:30:00+01:00",
+    "id": "kto-plati-liek",
+    "nazov": "Kto zaplatí tvoj liek?",
+    "od": "2027-01-12T15:30:00+01:00",
     "dlzka": 23
   },
   {
-    "id": "recept-na-rok",
-    "nazov": "Recept, ktorý platí rok",
-    "od": "2027-01-25T15:30:00+01:00",
+    "id": "datum-na-krabicke",
+    "nazov": "Dokedy platí liek z krabičky",
+    "od": "2027-01-11T15:30:00+01:00",
     "dlzka": 27
   },
   {
     "id": "lieky-cez-internet",
     "nazov": "Lieky cez internet",
-    "od": "2027-01-22T15:30:00+01:00",
-    "dlzka": 23
-  },
-  {
-    "id": "co-musi-povedat-lekarnik",
-    "nazov": "Čo ti musí lekárnik povedať",
-    "od": "2027-01-20T15:30:00+01:00",
-    "dlzka": 21
-  },
-  {
-    "id": "kam-so-starymi-liekmi",
-    "nazov": "Kam patria staré lieky?",
-    "od": "2027-01-18T15:30:00+01:00",
-    "dlzka": 24
-  },
-  {
-    "id": "kto-plati-liek",
-    "nazov": "Kto zaplatí tvoj liek?",
-    "od": "2027-01-15T15:30:00+01:00",
+    "od": "2027-01-10T15:30:00+01:00",
     "dlzka": 23
   },
   {
     "id": "vacsie-balenie",
     "nazov": "Malé alebo veľké balenie?",
-    "od": "2027-01-13T15:30:00+01:00",
+    "od": "2027-01-09T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
+    "id": "kolko-stoji-pohotovost",
+    "nazov": "Koľko sa platí na pohotovosti",
+    "od": "2027-01-08T15:30:00+01:00",
     "dlzka": 23
   },
   {
     "id": "ako-dlho-plati-recept",
     "nazov": "Ako dlho platí recept?",
-    "od": "2027-01-11T15:30:00+01:00",
+    "od": "2027-01-07T15:30:00+01:00",
     "dlzka": 19
+  },
+  {
+    "id": "dve-krabicky",
+    "nazov": "Rovnaká látka, iný doplatok",
+    "od": "2027-01-06T15:30:00+01:00",
+    "dlzka": 27
   },
   {
     "id": "lekaren-v-nedelu",
     "nazov": "Kde kúpiš liek v nedeľu",
-    "od": "2027-01-08T15:30:00+01:00",
+    "od": "2027-01-05T15:30:00+01:00",
     "dlzka": 18
   },
   {
     "id": "strop-na-doplatky",
     "nazov": "Majú doplatky strop?",
-    "od": "2027-01-06T15:30:00+01:00",
+    "od": "2027-01-04T15:30:00+01:00",
     "dlzka": 22
   },
   {
-    "id": "dve-krabicky",
-    "nazov": "Rovnaká látka, iný doplatok",
-    "od": "2027-01-04T15:30:00+01:00",
-    "dlzka": 27
+    "id": "kam-so-starymi-liekmi",
+    "nazov": "Kam patria staré lieky?",
+    "od": "2027-01-03T15:30:00+01:00",
+    "dlzka": 24
+  },
+  {
+    "id": "co-musi-povedat-lekarnik",
+    "nazov": "Čo ti musí lekárnik povedať",
+    "od": "2027-01-02T15:30:00+01:00",
+    "dlzka": 21
   }
 ]
