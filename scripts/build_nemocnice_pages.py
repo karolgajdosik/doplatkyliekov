@@ -130,6 +130,15 @@ def num(x):
     return (f"{x:.1f}".rstrip("0").rstrip(".")).replace(".", ",")
 
 
+def chyba_txt(x):
+    """„chýba 1 ambulancia“, „chýbajú 3 ambulancie“, „chýba 13 ambulancií“, „chýba 2,5 ambulancie“."""
+    if x is None:
+        return "počet chýbajúcich ambulancií neuvedený"
+    if x != int(x):
+        return f"chýba {num(x)} ambulancie"
+    return f"chýba {num(x)} ambulancia" if x == 1 else f"chýbajú {num(x)} ambulancie" if 2 <= x <= 4 else f"chýba {num(x)} ambulancií"
+
+
 def lvl(x):
     """CSS trieda podľa miery naplnenia (len vizuálne odlíšenie úradného čísla, nie hodnotenie)."""
     if x is None:
@@ -612,6 +621,7 @@ def build_nemocnice_pages(c):
         h["kval"] = kvp.match(KV, (ev_ or {}).get("ico"), ([h["mz"]["n"]] if h["mz"] else []) + [h["op"]], h["city"],
                               h.get("site") or h.get("street"), tok_match)
     # --- stránky jednotlivých nemocníc ---
+    titles = set()  # dve pracoviská s rovnakým názvom odlíši ulica
     for h in H:
         crumb_items = [("Domov", "/"), ("Nemocnice", "/nemocnice/"), (h["title"], None)]
         nav = f"https://www.google.com/maps/dir/?api=1&destination={h['lat']},{h['lon']}"
@@ -718,9 +728,15 @@ def build_nemocnice_pages(c):
             ld[1]["telephone"] = re.split(r"[,;]", _tel)[0].strip()
         if _web:
             ld[1]["sameAs"] = _web if _web.startswith("http") else "https://" + _web
-        desc = (f"{h['title']}, {h['city']}: adresa a navigácia, oddelenia"
-                f"{', ' + KAT[m['kat']][0].lower() + ' v sieti nemocníc' if m and m['kat'] in KAT else ''}, čakanie na operáciu a dostupnosť lekárov v okrese.")
-        write(h["path"], page(f"{h['title']}{'' if town_in(h) else ' – ' + h['city']}: oddelenia, adresa", desc, h["path"], body, ld))
+        title = f"{h['title']}{'' if town_in(h) else ' – ' + h['city']}"
+        if title in titles and h.get("street") and h["street"] not in title:
+            title += f", {h['street']}"
+        if title in titles:
+            title += f" ({h['addr']})"
+        titles.add(title)
+        desc = (f"{title}: adresa a navigácia, oddelenia"
+                f"{', ' + KAT[m['kat']][0][:1].lower() + KAT[m['kat']][0][1:] + ' v sieti nemocníc' if m and m['kat'] in KAT else ''}, čakanie na operáciu a dostupnosť lekárov v okrese.")
+        write(h["path"], page(f"{title}: oddelenia, adresa", desc, h["path"], body, ld))
         urls.append((h["path"], "0.4"))
         n += 1
 
@@ -912,7 +928,7 @@ def _dostupnost(c, vos, okres_slug, H, vos_src):
     </ul>
     <p class="hint">Ak vás žiadny všeobecný lekár nechce prijať, poisťovňa vám musí pomôcť nájsť lekára. Kontakty nájdete na stránke svojej poisťovne.</p>
   </section>"""
-    write("/dostupnost-lekarov/", page("Dostupnosť lekárov v okresoch – chýbajúci všeobecní lekári, pediatri, gynekológovia",
+    write("/dostupnost-lekarov/", page("Dostupnosť lekárov v okresoch: kde chýbajú lekári",
                                        f"Miera naplnenia siete ambulancií v {len(vld)} okresoch podľa ÚDZS (k {k}): koľko chýba všeobecných lekárov, pediatrov, gynekológov a špecialistov.",
                                        "/dostupnost-lekarov/", body, breadcrumb_ld(crumb_items)))
     urls.append(("/dostupnost-lekarov/", "0.6"))
@@ -979,7 +995,7 @@ def _dostupnost(c, vos, okres_slug, H, vos_src):
         dv = d0
         write(f"/dostupnost-lekarov/{okres_slug[o]}/", page(
             f"Dostupnosť lekárov – {title_o}: chýbajúci lekári podľa ÚDZS",
-            f"{title_o[0].upper() + title_o[1:]}: sieť všeobecných lekárov pre dospelých naplnená na {pct(dv.get('miera'))}, chýba {num(dv.get('chyba'))} ambulancií. Pediatri, gynekológovia a špecialisti podľa ÚDZS k {k}.",
+            f"{title_o[0].upper() + title_o[1:]}: sieť všeobecných lekárov pre dospelých naplnená na {pct(dv.get('miera'))}, {chyba_txt(dv.get('chyba'))}. Pediatri, gynekológovia a špecialisti podľa ÚDZS k {k}.",
             f"/dostupnost-lekarov/{okres_slug[o]}/", body, breadcrumb_ld(crumb_items)))
         urls.append((f"/dostupnost-lekarov/{okres_slug[o]}/", "0.4"))
         n += 1

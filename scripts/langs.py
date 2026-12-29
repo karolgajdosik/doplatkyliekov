@@ -162,10 +162,10 @@ HU = {
     "home": {
         "Nájdite lacnejší liek s rovnakou účinnou látkou. Porovnanie doplatkov za lieky na predpis podľa úradného zoznamu Ministerstva zdravotníctva SR.":
             "Találjon olcsóbb gyógyszert azonos hatóanyaggal. A vényköteles gyógyszerek térítési díjainak összehasonlítása a Szlovák Egészségügyi Minisztérium hivatalos listája alapján.",
-        '<meta property="og:title" content="Doplatky liekov – nájdite lacnejší liek">': '<meta property="og:title" content="Gyógyszerek térítési díja – találjon olcsóbbat">',
+        '<meta property="og:title" content="Doplatky za lieky: nájdite lacnejší liek s rovnakou látkou">': '<meta property="og:title" content="Gyógyszerek térítési díja – találjon olcsóbbat">',
         "Rovnaká účinná látka, nižší doplatok. Porovnajte doplatky za lieky na predpis.": "Azonos hatóanyag, alacsonyabb térítési díj. Hasonlítsa össze a vényköteles gyógyszerek térítési díját.",
         "Porovnanie doplatkov za lieky hradené zdravotnou poisťovňou podľa údajov MZ SR.": "A szlovákiai egészségbiztosító által támogatott gyógyszerek térítési díjainak összehasonlítása.",
-        "<title>Doplatky liekov – nájdite lacnejší liek</title>": "<title>Gyógyszerek térítési díja Szlovákiában – találjon olcsóbbat</title>",
+        "<title>Doplatky za lieky: nájdite lacnejší liek s rovnakou látkou</title>": "<title>Gyógyszerek térítési díja Szlovákiában – találjon olcsóbbat</title>",
         "<h1>Rovnaká účinná látka, <em>nižší doplatok.</em></h1>": "<h1>Azonos hatóanyag, <em>alacsonyabb térítési díj.</em></h1>",
         "Zadajte názov lieku z balenia alebo receptu. Ukážeme lieky s rovnakou látkou, ktoré poisťovňa hradí rovnako, a koľko za ne doplatíte.":
             "Írja be a gyógyszer nevét a dobozról vagy a receptről. Megmutatjuk az azonos hatóanyagú gyógyszereket, amelyeket a biztosító egyformán térít, és hogy mennyit fizet értük a gyógyszertárban.",
@@ -372,10 +372,10 @@ UK = {
     "home": {
         "Nájdite lacnejší liek s rovnakou účinnou látkou. Porovnanie doplatkov za lieky na predpis podľa úradného zoznamu Ministerstva zdravotníctva SR.":
             "Знайдіть дешевші ліки з тією ж діючою речовиною. Порівняння доплат за рецептурні ліки у Словаччині за офіційним переліком Міністерства охорони здоров'я.",
-        '<meta property="og:title" content="Doplatky liekov – nájdite lacnejší liek">': '<meta property="og:title" content="Доплати за ліки у Словаччині – знайдіть дешевші">',
+        '<meta property="og:title" content="Doplatky za lieky: nájdite lacnejší liek s rovnakou látkou">': '<meta property="og:title" content="Доплати за ліки у Словаччині – знайдіть дешевші">',
         "Rovnaká účinná látka, nižší doplatok. Porovnajte doplatky za lieky na predpis.": "Та сама діюча речовина, менша доплата. Порівняйте доплати за рецептурні ліки.",
         "Porovnanie doplatkov za lieky hradené zdravotnou poisťovňou podľa údajov MZ SR.": "Порівняння доплат за ліки, які компенсує словацька медична страхова компанія.",
-        "<title>Doplatky liekov – nájdite lacnejší liek</title>": "<title>Доплати за ліки у Словаччині – знайдіть дешевші</title>",
+        "<title>Doplatky za lieky: nájdite lacnejší liek s rovnakou látkou</title>": "<title>Доплати за ліки у Словаччині – знайдіть дешевші</title>",
         "<h1>Rovnaká účinná látka, <em>nižší doplatok.</em></h1>": "<h1>Та сама діюча речовина, <em>менша доплата.</em></h1>",
         "Zadajte názov lieku z balenia alebo receptu. Ukážeme lieky s rovnakou látkou, ktoré poisťovňa hradí rovnako, a koľko za ne doplatíte.":
             "Введіть назву ліків з упаковки або рецепта латиницею. Покажемо ліки з тією ж речовиною, які страхова компанія компенсує однаково, і скільки ви за них доплатите в аптеці.",

@@ -3,7 +3,9 @@
 Zdroj: data/zp.json zo scripts/build_zp.py (zoznam kategorizovaných zdravotníckych pomôcok MZ SR, štvrťročný).
 """
 import json
+import os
 import re
+from collections import Counter
 
 UNIT = {"ks": "za kus", "bal": "za balenie", "pár": "za pár", "par": "za pár", "set": "za set"}
 # krátke názvy hlavných skupín (plný názov je v zozname ministerstva)
@@ -72,27 +74,39 @@ def build_zp_pages(c):
                 f'<span class="mono">{price}</span><small>{sub1}</small><small>{sub2}</small></div></li>')
 
     # --- stránky podskupín ---
+    name_n, titles = Counter(g["name"].lower() for g in groups), set()
+
+    def full_name(g):
+        """Rovnaký názov má viac skupín (napr. kompresná trieda pri lýtkových a stehenných pančuchách): doplní sa nadradená skupina."""
+        nm = g["name"]
+        if name_n[nm.lower()] < 2:
+            return nm
+        up = next((c[1] for c in reversed(g["chain"]) if c[1].lower().replace(" ", "") != nm.lower().replace(" ", "")), zp["skupiny"].get(g["k"][0], ""))
+        return f"{up}, {nm[:1].lower() + nm[1:]}".replace("kOMPRESNÁ TRIEDA", "kompresná trieda")
+
     for g in groups:
+        nm = full_name(g)
         items = g["i"]
         n0 = sum(1 for x in items if x["dop"] is not None and x["dop"] < 0.005)
         vals = [x["dop"] for x in items if x["dop"] is not None]
         letter = g["k"][0]
         parent = g["chain"][-2][1] if len(g["chain"]) >= 2 else zp["skupiny"].get(letter, "")
-        crumb_items = [("Domov", "/"), ("Zdravotnícke pomôcky", "/pomocky/"), (g["name"], None)]
+        crumb_items = [("Domov", "/"), ("Zdravotnícke pomôcky", "/pomocky/"), (nm, None)]
         lim = ""
         if g.get("lim"):
             lim = ('<section class="card"><h2>Koľko uhradí poisťovňa</h2><ul class="plain">'
                    + "".join(f"<li>{esc(l)}</li>" for l in g["lim"][:12])
                    + '</ul><p class="hint">Množstvové limity a indikačné obmedzenia podľa časti 2 zoznamu ministerstva. '
                      'Nad limit pomôcku poisťovňa neuhradí.</p></section>')
-        summary = (f"V zozname je {len(items)} {'pomôcka' if len(items) == 1 else 'pomôcky' if 2 <= len(items) <= 4 else 'pomôcok'}"
+        summary = (f"V zozname {'sú' if 2 <= len(items) <= 4 else 'je'} {len(items)} {'pomôcka' if len(items) == 1 else 'pomôcky' if 2 <= len(items) <= 4 else 'pomôcok'}"
                    f"{f', z toho {n0} bez doplatku' if n0 else ''}.")
         if vals and max(vals) > 0.005:
-            summary += f" Doplatok je od {eur(min(vals))} do {eur(max(vals))} {UNIT.get(items[0].get('mj', ''), '')}."
+            rng = f"od {eur(min(vals))} do {eur(max(vals))}" if max(vals) - min(vals) > 0.005 else eur(vals[0])
+            summary += f" Doplatok je {rng} {UNIT.get(items[0].get('mj', ''), '')}."
         body = f"""{crumbs(crumb_items)}
   <section class="intro">
     <p class="eyebrow">{esc(parent)}</p>
-    <h1 class="page-h1">{esc(g["name"])}: doplatky</h1>
+    <h1 class="page-h1">{esc(nm)}: doplatky</h1>
     <p class="page-sub">{esc(summary)} Zoradené od najnižšieho doplatku.</p>
   </section>
   <section class="card"><h2>Pomôcky a doplatky</h2><ul class="glist">{''.join(item_li(x) for x in items)}</ul>
@@ -101,8 +115,17 @@ def build_zp_pages(c):
   <section class="card"><h2>Ako pomôcku dostať</h2><p>Pomôcku predpisuje lekár s odbornosťou uvedenou pri pomôcke, zvyčajne na poukaz. Vydá ju lekáreň alebo výdajňa zdravotníckych pomôcok. Ak doplácate, opýtajte sa na pomôcku z rovnakej skupiny bez doplatku, poisťovňa na ne prispieva rovnako.</p>
   <p><a href="/lekarne/?typ={'optiky' if letter in ('N', 'O') else 'pomocky'}">Kde ju vydajú: {'optiky a načúvacie prístroje' if letter in ('N', 'O') else 'výdajne pomôcok'} v okolí</a> · <a href="/lekarne/">lekárne v okolí</a>{'' if not g.get('lim') else ' · schválenie nad limit vybavíte na <a href="/lekarne/?typ=poistovne">pobočke poisťovne</a>'}</p></section>
   <p class="hint">Zdroj: {esc(platnost)}. <a href="/pomocky/">Všetky skupiny pomôcok</a></p>"""
-        desc = f"{g['name']}: {summary} Podľa zoznamu ministerstva zdravotníctva platného od {od}."
-        write(f"/pomocky/{g['slug']}/", page(f"{g['name']} – doplatky za zdravotnícke pomôcky", desc,
+        title = f"{nm}: doplatky a ceny"
+        if title in titles:
+            title = f"{nm} ({g['k']}): doplatky a ceny"
+        titles.add(title)
+        near = [x for x in groups if x is not g and x["k"][0] == letter]
+        near.sort(key=lambda x: (-len(os.path.commonprefix([x["k"], g["k"]])), x["k"]))
+        if near:
+            body += ('<section class="card"><h2>Podobné skupiny pomôcok</h2><ul class="plain">' + "".join(
+                f'<li><a href="/pomocky/{x["slug"]}/">{esc(full_name(x))}</a></li>' for x in near[:6]) + "</ul></section>")
+        desc = f"{nm}: {summary} Zoznam ministerstva od {od}."
+        write(f"/pomocky/{g['slug']}/", page(title, desc,
                                              f"/pomocky/{g['slug']}/", body, breadcrumb_ld(crumb_items)))
         urls.append((f"/pomocky/{g['slug']}/", "0.5"))
 
