@@ -1,5 +1,23 @@
 [
   {
+    "id": "datum-na-krabicke",
+    "nazov": "Dokedy platí liek z krabičky",
+    "od": "2027-01-29T15:30:00+01:00",
+    "dlzka": 27
+  },
+  {
+    "id": "kolko-stoji-pohotovost",
+    "nazov": "Koľko sa platí na pohotovosti",
+    "od": "2027-01-27T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
+    "id": "recept-na-rok",
+    "nazov": "Recept, ktorý platí rok",
+    "od": "2027-01-25T15:30:00+01:00",
+    "dlzka": 27
+  },
+  {
     "id": "lieky-cez-internet",
     "nazov": "Lieky cez internet",
     "od": "2027-01-22T15:30:00+01:00",
