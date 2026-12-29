@@ -3,6 +3,7 @@
 Zdroj: data/dp.json zo scripts/build_dp.py (zoznam kategorizovaných dietetických potravín MZ SR, štvrťročný).
 """
 import json
+import os
 import re
 
 BASE = "/dieteticke-potraviny/"
@@ -63,6 +64,7 @@ def build_dp_pages(c):
         return (f'<li id="{esc(x["kod"])}"><div class="gline"><span class="zn">{esc(x["n"])} {"".join(tags)}</span>'
                 f'<span class="mono">{price}</span><small>{sub1}</small><small>{sub2}</small></div></li>')
 
+    titles = set()
     for g in groups:
         items = g["i"]
         n0 = sum(1 for x in items if x["dop"] is not None and x["dop"] < 0.005)
@@ -70,9 +72,10 @@ def build_dp_pages(c):
         parent = g["chain"][1][1] if len(g["chain"]) > 1 else dp["skupiny"].get(g["k"][:4], "")
         crumb_items = [("Domov", "/"), ("Dietetické potraviny", BASE), (g["name"][:60], None)]
         word = "potravina" if len(items) == 1 else "potraviny" if 2 <= len(items) <= 4 else "potravín"
-        summary = f"V zozname je {len(items)} {word}{f', z toho {n0} bez doplatku' if n0 else ''}."
+        summary = f"V zozname {'sú' if 2 <= len(items) <= 4 else 'je'} {len(items)} {word}{f', z toho {n0} bez doplatku' if n0 else ''}."
         if vals and max(vals) > 0.005:
-            summary += f" Doplatok je od {eur(min(vals))} do {eur(max(vals))} za balenie."
+            rng = f"od {eur(min(vals))} do {eur(max(vals))}" if max(vals) - min(vals) > 0.005 else eur(vals[0])
+            summary += f" Doplatok je {rng} za balenie."
         body = f"""{crumbs(crumb_items)}
   <section class="intro">
     <p class="eyebrow">{esc(parent)}</p>
@@ -84,8 +87,20 @@ def build_dp_pages(c):
   <section class="card"><h2>Ako ju dostať</h2><p>Dietetickú potravinu predpisuje lekár so špecializáciou uvedenou pri potravine, často len pri určenej diagnóze a v obmedzenom množstve za mesiac. Vydá ju lekáreň. Ak doplácate, opýtajte sa lekára na potravinu z rovnakej skupiny bez doplatku.</p>
   <p><a href="/lekarne/">Lekárne v okolí</a> · <a href="/vyhody-poistovni/">výhody poisťovní na doplatky</a></p></section>
   <p class="hint">Zdroj: {esc(platnost)}. <a href="{BASE}">Všetky skupiny dietetických potravín</a></p>"""
-        desc = f"{g['name']}: {summary} Podľa zoznamu ministerstva zdravotníctva platného od {od}."
-        write(f"{BASE}{g['slug']}/", page(f"{g['name'][:70]} – doplatky", desc, f"{BASE}{g['slug']}/", body, breadcrumb_ld(crumb_items)))
+        nm = re.sub(r"\s*\(p\.\s*o\..*?\)\s*$", "", g["name"]).strip()  # bez skratky liekovej formy na konci
+        title = f"{nm}: doplatky"
+        if title in titles:
+            title = f"{g['name']}: doplatky"
+        if title in titles:
+            title = f"{g['name']} ({g['k']}): doplatky"
+        titles.add(title)
+        near = [x for x in groups if x is not g and x["k"][:4] == g["k"][:4]]
+        near.sort(key=lambda x: (-len(os.path.commonprefix([x["k"], g["k"]])), x["k"]))
+        if near:
+            body += ('<section class="card"><h2>Podobné skupiny potravín</h2><ul class="plain">' + "".join(
+                f'<li><a href="{BASE}{x["slug"]}/">{esc(x["name"])}</a></li>' for x in near[:6]) + "</ul></section>")
+        desc = f"{nm}: {summary} Zoznam ministerstva od {od}."
+        write(f"{BASE}{g['slug']}/", page(title, desc, f"{BASE}{g['slug']}/", body, breadcrumb_ld(crumb_items)))
         urls.append((f"{BASE}{g['slug']}/", "0.4"))
 
     secs = []

@@ -599,7 +599,9 @@ def hreflang_links(alts):
 def lang_links(alts, skip):
     """Odkazy na ostatné jazykové verzie do pätičky."""
     names = {"sk": "Slovenská verzia tejto stránky", **{c: L["self"] for c, L in LANGS.items()}}
-    return " · ".join(f'<a href="{esc(u)}" hreflang="{c}" lang="{c}">{esc(names[c])}</a>' for c, u in alts.items() if c != skip)
+    # preložené stránky liekov (vyše 9 tisíc) sú noindex; nofollow, aby Google nemíňal čas na ne namiesto slovenských
+    nf = lambda u: ' rel="nofollow"' if re.match(r"^/(hu/gyogyszer|uk/liky)/.+", u) else ""
+    return " · ".join(f'<a href="{esc(u)}" hreflang="{c}" lang="{c}"{nf(u)}>{esc(names[c])}</a>' for c, u in alts.items() if c != skip)
 
 
 def site_header_l(L, path):
@@ -1467,6 +1469,9 @@ BUILD_ISO = dt.date.today().isoformat()  # dátum zostavenia = posledná aktuali
 # dôchodok do 60 % a štvrťročný príjem do 180 % priemernej mesačnej mzdy v hospodárstve SR (ŠÚ SR) za rok, ktorý dva roky predchádza.
 # Na nový rok stačí doplniť jeden riadok (priemerná mzda vychádza začiatkom marca). scripts/kontrola_zoznamov.py upozorní, keď chýba,
 # a skontroluje, že tabuľka PMMZ vo functions/api/asistent.js má rovnaké čísla.
+# deň poslednej úpravy textov alebo šablóny na všetkých stránkach (lastmod v mape stránok); pri väčšej úprave posunúť
+STRANKY_UPRAVENE = "2026-12-29"
+
 PMMZ = {
     2026: 1524.00,  # priemerná mzda za rok 2024
     2027: 1620.00,  # priemerná mzda za rok 2025 (ŠÚ SR 3. 3. 2026); hranice 972,00 € a 2 916,00 €
@@ -1923,6 +1928,9 @@ def history_chart(points, next_point=None, unit=" €", aria="Vývoj doplatku", 
 
 # ---------- generovanie ----------
 
+MESIACE_SLUG = ["januar", "februar", "marec", "april", "maj", "jun", "jul", "august", "september", "oktober", "november", "december"]
+
+
 def build():
     global PLATNOST
     full = load("full.json")
@@ -1985,6 +1993,7 @@ def build():
             products.append((g, p))
         by_subst[g["s"]].append(g)
     by_kod = {p["kod"]: (g, p) for g, p in products}
+    drug_titles = set()  # aby dva lieky nemali vo výsledkoch Googlu rovnaký titulok
     # oznamy ŠÚKL: stiahnutia z trhu a bezpečnostné oznamy (scripts/build_sukl.py → data/sukl_oznamy.json)
     import build_oznamy
     sukl_oz = load("sukl_oznamy.json", {}) or {}
@@ -2432,6 +2441,11 @@ def build():
   <p><a class="cta" href="{s_url}">Všetky sily a balenia: {esc(g['s'])} →</a></p>
 {NOTES}"""
         title = drug_title(p, pk, cheapest, saving)
+        if title in drug_titles:  # rovnaká sila aj počet, iná lieková forma (pero a striekačka): celý názov, prípadne kód ŠÚKL
+            title = f"{p['name']}: doplatok {eur(p['dop'])}"
+            if title in drug_titles:
+                title = f"{p['name']} ({p['kod']}): doplatok {eur(p['dop'])}"
+        drug_titles.add(title)
         # MedicalWebPage, nie Drug: Drug je pre Google druh produktu (Product) a vyžaduje offers/review/aggregateRating
         # (Search Console 4. 11. 2026); web lieky nepredáva, preto stránka opisuje liek ako zdravotnícku tému
         drug_ld = {"@context": "https://schema.org", "@type": "MedicalWebPage", "name": title, "url": BASE + path,
@@ -2453,6 +2467,24 @@ def build():
         urls.append((path, "0.8"))
 
     # --- stránky látok ---
+    subst_atc = {s: gs[0]["a"] for s, gs in by_subst.items()}
+
+    def latka_related(s, gs, chain):
+        """Odkazy na ochorenia a na najbližšie látky podľa ATC (vnútorné prepojenie, bez tvrdenia o zameniteľnosti)."""
+        a = gs[0]["a"]
+        near = []
+        for n_ in (5, 4, 3):
+            near += [x for x in sorted(subst_atc, key=norm) if x != s and x not in near and len(a) >= n_ and subst_atc[x][:n_] == a[:n_]]
+        out = ""
+        conds = conditions_for(a)
+        if conds:
+            out += "<h2>Ochorenia</h2><ul class=\"plain\">" + "".join(
+                f'<li><a href="/choroby/{esc(c[0])}/">{esc(c[2])}</a></li>' for c in conds) + "</ul>"
+        if near and chain:
+            out += (f"<h2>Ďalšie látky v skupine {esc(chain[-1][1])}</h2><ul class=\"cols\">" + "".join(
+                f'<li><a href="/latka/{esc(subst_slug[x])}/">{esc(x)}</a></li>' for x in near[:10]) + "</ul>")
+        return f'  <section class="card">{out}</section>' if out else ""
+
     for s, gs in by_subst.items():
         path = f"/latka/{subst_slug[s]}/"
         gs_sorted = sorted(gs, key=lambda g: norm(g["f"]))
@@ -2488,10 +2520,16 @@ def build():
                        f"Áno. V rámci rovnakej sily a balenia je rozdiel v doplatku až {eur(best_saving)}. Lekárnik vám môže vydať "
                        "lacnejšiu verziu, ak lekár na recepte nevyznačil, že liek sa nesmie zamieňať."))
         faq_html, faq_ld = faq_block(qa) if qa else ("", None)
-        desc = (f"Doplatky za lieky s účinnou látkou {s}: {plural_lieky(n_items)} v {len(gs)} "
-                f"{'sile a balení' if len(gs) == 1 else 'silách a baleniach'}."
-                + (f" Pri výbere lacnejšej verzie ušetríte až {eur(best_saving)} na balení." if best_saving > 0.005 else "")
-                + (f" Skupina: {chain[-1][1]}." if chain else ""))
+        # obchodné názvy: ľudia hľadajú skôr názov z krabičky než účinnú látku
+        brands = []
+        for x in sorted(allit, key=lambda x: (x["dop"], norm(x["name"]))):
+            b_ = brand_of(x["name"])
+            if norm(b_) not in {norm(v) for v in brands}:
+                brands.append(b_)
+        br_txt = ", ".join(brands[:4]) + (" a ďalšie" if len(brands) > 4 else "")
+        desc = (f"{s}: {plural_lieky(n_items)} v zozname poisťovní" + (f" ({br_txt})" if brands else "") + "."
+                + (f" Doplatok {eur(lo['dop'])}." if allit and hi - lo["dop"] < 0.005 else f" Doplatok od {eur(lo['dop'])} do {eur(hi)}." if allit else "")
+                + (f" Pri rovnakej sile a balení ušetríte až {eur(best_saving)}." if best_saving > 0.005 else ""))
         crumb_items = [("Domov", "/")]
         if chain:
             crumb_items.append((chain[-1][1], f"/skupina/{chain[-1][0].lower()}/"))
@@ -2511,10 +2549,12 @@ def build():
   </section>
   <ul class="glist">{''.join(lis)}</ul>
 {faq_html}
+{latka_related(s, gs, chain)}
 {NOTES}"""
         # titulok s číslom (najnižší doplatok) – vo výsledkoch Googlu vyčnieva viac ako všeobecný text
         _od = "0 €" if allit and lo["dop"] < 0.005 else (eur(lo["dop"]) if allit else "")
-        s_title = f"{s}: doplatok od {_od}, lacnejšie náhrady" if allit else f"{s} – doplatky za lieky"
+        s_title = ((f"{s}: doplatok od {_od}, lacnejšie náhrady" if best_saving > 0.005 else f"{s}: lieky a doplatok od {_od}")
+                   if allit else f"{s} – doplatky za lieky")
         if len(s_title) > 65:
             s_title = f"{s}: doplatok od {_od}" if allit else s
         write(path, page(s_title, desc, path, body, [breadcrumb_ld(crumb_items)] + ([faq_ld] if faq_ld else []), og=f"/og/latka/{subst_slug[s]}.jpg"))
@@ -2611,6 +2651,12 @@ def build():
     crumb_items = [("Domov", "/"), ("Zmeny doplatkov", None)]
     zm_counts = None
     zm_ups = zm_downs = zm_gone = []
+    zm_file = DATA / "zmeny_posledne.json"
+    zm_last = load("zmeny_posledne.json")
+    pri_l = lambda n: f"{n} {'lieku' if n == 1 else 'liekoch'}"
+    _zi = (nxt or {}).get("platnostIso") or cur_iso
+    zm_article = (f'<p><a href="/clanky/zmeny-doplatkov-{MESIACE_SLUG[int(_zi[5:7]) - 1]}-{_zi[:4]}/">Zhrnutie: zmeny doplatkov od '
+                  f'{sk_date_long(_zi)}</a> · <a href="/clanky/">Zmeny v predošlých mesiacoch</a></p>') if _zi else ""
     if nxt:
         nd = sk_date_long(nxt["platnostIso"])
         ups, downs, gone = [], [], []
@@ -2646,10 +2692,44 @@ def build():
   {('<p><a class="btn-ghost" href="/co-sa-meni-od-1-januara-' + nxt["platnostIso"][:4] + '/">Čo sa mení od 1. januára ' + nxt["platnostIso"][:4] + ': lieky, pomôcky, limit →</a></p>') if nxt["platnostIso"][5:7] == "01" else ""}
   <section class="card"><h2>Doplatok stúpne ({len(ups)})</h2><ul class="glist">{change_list(ups, "up") or "<li>Žiadne zvýšenia.</li>"}</ul>{'<p class="hint">Zobrazených 150 najväčších zmien.</p>' if len(ups) > 150 else ''}</section>
   <section class="card"><h2>Doplatok klesne ({len(downs)})</h2><ul class="glist">{change_list(downs, "down") or "<li>Žiadne zníženia.</li>"}</ul>{'<p class="hint">Zobrazených 150 najväčších zmien.</p>' if len(downs) > 150 else ''}</section>
-  <section class="card"><h2>Vypadnú zo zoznamu ({len(gone)})</h2><p class="hint">Tieto lieky poisťovňa od {nd} nemusí hradiť. Nové lieky v zozname: {len(new_kods)}.</p><ul class="glist">{gone_html or "<li>Žiadne.</li>"}</ul></section>"""
+  <section class="card"><h2>Vypadnú zo zoznamu ({len(gone)})</h2><p class="hint">Tieto lieky poisťovňa od {nd} nemusí hradiť. Nové lieky v zozname: {len(new_kods)}.</p><ul class="glist">{gone_html or "<li>Žiadne.</li>"}</ul></section>
+  {zm_article}"""
         desc = (f"Zmeny doplatkov za lieky od {nd}: vyšší doplatok {plural_lieky(len(ups))}, nižší {plural_lieky(len(downs))}, "
                 f"zo zoznamu vypadne {plural_lieky(len(gone))}. Podľa nového zoznamu ministerstva.")
         write("/zmeny/", page(f"Zmeny doplatkov za lieky od {nd}", desc, "/zmeny/", body, breadcrumb_ld(crumb_items)))
+        # uloží sa celý zoznam zmien: keď nový zoznam začne platiť, predošlé doplatky a vyradené lieky už v dátach nie sú
+        _r = lambda g, p, c=None: [p["slug"], p["name"], short_pack(p["pack"]), g["s"], p["dop"], c["dop"] if c else None]
+        zm_file.write_text(json.dumps({"platnost": nxt["platnostIso"], "nove": len(new_kods),
+                                       "up": [_r(g, p, c) for _, g, p, c in ups], "down": [_r(g, p, c) for _, g, p, c in downs],
+                                       "gone": [_r(g, p) for g, p in gone]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    elif zm_last and zm_last["platnost"] == cur_iso:
+        nd = sk_date_long(cur_iso)
+        n_u, n_d, n_g = len(zm_last["up"]), len(zm_last["down"]), len(zm_last["gone"])
+
+        def past_list(rows, cls):
+            return "".join(
+                f'<li><div class="gline"><a href="/liek/{esc(sl)}/">{esc(nm)}</a>'
+                f'<span class="mono {cls}">{"+" if b > a else "−"}{eur(abs(round(b - a, 2)))}</span>'
+                f'<small>{esc(pk_)} · {eur(a)} → {eur(b)}</small></div></li>' for sl, nm, pk_, _, a, b in rows[:150])
+        gone_html = "".join(f'<li><div class="gline"><a href="/liek/{esc(sl)}/">{esc(nm)}</a><small>{esc(pk_)} · {esc(s_)}</small></div></li>'
+                            for sl, nm, pk_, s_, _, _ in zm_last["gone"][:200])
+        ny_link = (f'<p><a class="btn-ghost" href="/co-sa-meni-od-1-januara-{cur_iso[:4]}/">Čo sa zmenilo od 1. januára {cur_iso[:4]}: '
+                   'lieky, pomôcky, limit →</a></p>') if cur_iso[5:7] == "01" else ""
+        more = '<p class="hint">Zobrazených 150 najväčších zmien.</p>'
+        body = f"""{crumbs(crumb_items)}
+  <section class="intro">
+    <p class="eyebrow">Zoznam platný od {nd}</p>
+    <h1 class="page-h1">Zmeny doplatkov od {nd}</h1>
+    <p class="page-sub">Porovnali sme aktuálny zoznam hradených liekov s predchádzajúcim mesiacom. Vyšší doplatok: {plural_lieky(n_u)}, nižší doplatok: {plural_lieky(n_d)}, zo zoznamu vypadlo: {plural_lieky(n_g)}. Zmeny na ďalší mesiac doplníme, keď ministerstvo zverejní nový zoznam.</p>
+  </section>
+  {ny_link}
+  <section class="card"><h2>Doplatok stúpol ({n_u})</h2><ul class="glist">{past_list(zm_last["up"], "up") or "<li>Žiadne zvýšenia.</li>"}</ul>{more if n_u > 150 else ""}</section>
+  <section class="card"><h2>Doplatok klesol ({n_d})</h2><ul class="glist">{past_list(zm_last["down"], "down") or "<li>Žiadne zníženia.</li>"}</ul>{more if n_d > 150 else ""}</section>
+  <section class="card"><h2>Vypadli zo zoznamu ({n_g})</h2><p class="hint">Nové lieky v zozname: {zm_last["nove"]}.</p><ul class="glist">{gone_html or "<li>Žiadne.</li>"}</ul></section>
+  {zm_article}"""
+        write("/zmeny/", page(f"Zmeny doplatkov za lieky od {nd}",
+                              f"Zmeny doplatkov za lieky od {nd}: doplatok stúpol pri {pri_l(n_u)}, klesol pri {pri_l(n_d)}, "
+                              f"zo zoznamu vypadlo {plural_lieky(n_g)}. Podľa zoznamu ministerstva.", "/zmeny/", body, breadcrumb_ld(crumb_items)))
     else:
         body = f"""{crumbs(crumb_items)}
   <section class="intro">
@@ -2689,7 +2769,9 @@ def build():
               "dp_up": sum(1 for r in dp_rows if r["do"] is not None and r["do"] > r["od"]), "dp_gone": sum(1 for r in dp_rows if r["do"] is None),
               "zp_ok": zp_ok, "vytvorene": dt.date.today().isoformat()}
         ny_file.write_text(json.dumps(ny, ensure_ascii=False, indent=1), encoding="utf-8")
-    if ny and dt.date.today().isoformat() <= f"{ny['rok']}-01-31":
+    # Stránka ostáva aj po januári (adresa sa nesmie zmeniť na chybu 404), banner na úvode len do 31. 1.
+    ny_banner = bool(ny) and dt.date.today().isoformat() <= f"{ny['rok']}-01-31"
+    if ny:
         # po 1. 1. sa súhrn už neprepočítava; pomôcky a potraviny však môžu prísť neskôr, preto stav zoznamov dopočítame
         for _k, _f in (("zp_ok", "zp.json"), ("dp_ok", "dp.json")):
             try:
@@ -2707,8 +2789,9 @@ def build():
                     f'<span class="mono {cls}">{"+" if r["d"] > 0 else "−"}{eur(abs(r["d"]))}</span>'
                     f'<small>{esc(r["pack"])} · {eur(r["od"])} → {eur(r["do"])}</small></div></li>')
         verb = "sa zmenilo" if plati else "sa mení"
-        stats = (f'<div class="stats3 ny-stats"><div><span>Zlacnie</span><b class="down">{ny["down"]}</b></div>'
-                 f'<div><span>Zdražie</span><b class="up">{ny["up"]}</b></div><div><span>Vypadne zo zoznamu</span><b>{ny["gone"]}</b></div>'
+        w_dn, w_up, w_go = ("Zlacnelo", "Zdraželo", "Vypadlo zo zoznamu") if plati else ("Zlacnie", "Zdražie", "Vypadne zo zoznamu")
+        stats = (f'<div class="stats3 ny-stats"><div><span>{w_dn}</span><b class="down">{ny["down"]}</b></div>'
+                 f'<div><span>{w_up}</span><b class="up">{ny["up"]}</b></div><div><span>{w_go}</span><b>{ny["gone"]}</b></div>'
                  f'<div><span>Nové v zozname</span><b>{ny["new"]}</b></div></div>')
         dp_txt = ('Nový zoznam dietetických potravín už platí, nájdete ho v <a href="/dieteticke-potraviny/">Dietetických potravinách</a>.'
                   if ny["dp_ok"] == "aktualny" else
@@ -2734,9 +2817,9 @@ def build():
   </section>
   {stats}
   {tip}
-  <section class="card"><h2>Lieky: najviac zlacnie</h2><ul class="glist">{"".join(_li(r, "down") for r in ny["top_down"]) or "<li>Žiadne zníženia.</li>"}</ul>
+  <section class="card"><h2>Lieky: najviac {"zlacneli" if plati else "zlacnie"}</h2><ul class="glist">{"".join(_li(r, "down") for r in ny["top_down"]) or "<li>Žiadne zníženia.</li>"}</ul>
     <p><a class="btn-ghost" href="/zmeny/">Všetky zmeny doplatkov →</a></p></section>
-  <section class="card"><h2>Lieky: najviac zdražie</h2><ul class="glist">{"".join(_li(r, "up") for r in ny["top_up"]) or "<li>Žiadne zvýšenia.</li>"}</ul></section>
+  <section class="card"><h2>Lieky: najviac {"zdraželi" if plati else "zdražie"}</h2><ul class="glist">{"".join(_li(r, "up") for r in ny["top_up"]) or "<li>Žiadne zvýšenia.</li>"}</ul></section>
   <section class="card"><h2>Dietetické potraviny</h2><p>{dp_txt}</p><p><a href="/dieteticke-potraviny/">Dietetické potraviny a doplatky →</a></p></section>
   <section class="card"><h2>Zdravotnícke pomôcky</h2><p>{zp_txt}</p></section>
   <section class="card"><h2>Ochranný limit {Y}</h2><p>{lim_txt}</p></section>
@@ -2747,6 +2830,9 @@ def build():
   </ul></section>"""
         desc = (f"Čo sa mení od 1. januára {Y}: doplatok klesne pri {plural_lieky(ny['down'])}, stúpne pri {plural_lieky(ny['up'])}, "
                 f"{plural_lieky(ny['gone'])} vypadne zo zoznamu. Dietetické potraviny, pomôcky a ochranný limit {Y}.")
+        if plati:
+            desc = (f"Čo sa zmenilo od 1. januára {Y}: doplatok klesol pri {pri_l(ny['down'])}, stúpol pri {pri_l(ny['up'])}, "
+                    f"zo zoznamu vypadlo {plural_lieky(ny['gone'])}. Dietetické potraviny, pomôcky a ochranný limit {Y}.")
         faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
             {"@type": "Question", "name": f"Ako sa menia doplatky za lieky od 1. januára {Y}?",
              "acceptedAnswer": {"@type": "Answer", "text": f"Podľa nového zoznamu ministerstva doplatok klesne pri {plural_lieky(ny['down'])}, stúpne pri {plural_lieky(ny['up'])} a {plural_lieky(ny['gone'])} vypadne zo zoznamu hradených liekov."}},
@@ -2895,8 +2981,10 @@ def build():
   calc();
 })();
 </script>"""
-    write("/ochranny-limit/", page(f"Ochranný limit doplatkov za lieky {LIMIT_ROK} – kalkulačka",
-                                   f"Koľko vám poisťovňa vráti za doplatky za lieky: limity pre dôchodcov, ŤZP a deti na rok {LIMIT_ROK}, čo sa započítava, kalkulačka a prehľad vašich doplatkov.",
+    # v decembri ľudia hľadajú už sumy na nový rok a stránka ich uvádza
+    lim_roky = f"{LIMIT_ROK} a {LIMIT_ROK + 1}" if dt.date.today().month == 12 and LIMIT_ROK + 1 in PMMZ else str(LIMIT_ROK)
+    write("/ochranny-limit/", page(f"Ochranný limit doplatkov za lieky {lim_roky} – kalkulačka",
+                                   f"Koľko vám poisťovňa vráti za doplatky za lieky: limity pre dôchodcov, ŤZP a deti na rok {lim_roky}, čo sa započítava, kalkulačka a prehľad vašich doplatkov.",
                                    "/ochranny-limit/", body, breadcrumb_ld(crumb_items), script + '<script src="/limit.js" defer></script>', alts=alt_paths("limit")))
 
     # --- lieky podľa ochorenia ---
@@ -3523,7 +3611,6 @@ def build():
     ]
     # --- mesačné články o zmenách (automaticky z histórie a nového zoznamu) ---
     MESIACE_NOM = ["január", "február", "marec", "apríl", "máj", "jún", "júl", "august", "september", "október", "november", "december"]
-    MESIACE_SLUG = ["januar", "februar", "marec", "april", "maj", "jun", "jul", "august", "september", "oktober", "november", "december"]
     month_articles = []
 
     def pri(n):
@@ -3600,6 +3687,14 @@ def build():
   <ul class="article-list">{lis_m}</ul>"""
     write("/clanky/", page("Články o liekoch a doplatkoch", "Návody, ako ušetriť na liekoch na predpis, čo sú generiká a prečo sa menia doplatky.", "/clanky/", body, breadcrumb_ld(crumb_items)))
     urls.append(("/clanky/", "0.6"))
+    def more_articles(sl):
+        """Mesačný prehľad odkazuje na susedné mesiace, návod na nasledujúce návody."""
+        src = [x[:2] for x in month_articles] if sl in article_dates else [x[:2] for x in articles]
+        i = [x[0] for x in src].index(sl)
+        pick = ([src[i - 1]] if i else []) + src[i + 1:i + 3] if sl in article_dates else [src[(i + k) % len(src)] for k in range(1, min(4, len(src)))]
+        return "".join(f'<li><a href="/clanky/{s_}/">{esc(t_)}</a></li>' for s_, t_ in pick) + \
+            '<li><a href="/zmeny/">Zmeny doplatkov podľa najnovšieho zoznamu</a></li>'
+
     for sl, t, d, html_body in articles_all:
         path = f"/clanky/{sl}/"
         crumb_items = [("Domov", "/"), ("Články", "/clanky/"), (t, None)]
@@ -3615,6 +3710,7 @@ def build():
   <section class="article">
     {html_body}
   </section>
+  <section class="card"><h2>Ďalšie články</h2><ul class="plain">{more_articles(sl)}</ul></section>
   <p><a class="cta" href="/">Vyhľadať liek →</a></p>"""
         write(path, page(t, d, path, body, ld))
         urls.append((path, "0.6"))
@@ -4247,10 +4343,10 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
             parts.append(f"{n_up} {'zdražie' if n_up == 1 else 'zdražejú' if 2 <= n_up <= 4 else 'zdražie'}")
         if n_gone:
             parts.append(f"{n_gone} {'vypadne' if n_gone == 1 else 'vypadnú' if 2 <= n_gone <= 4 else 'vypadne'} zo zoznamu")
-        banner_html = (f'<a class="change-banner" href="{ny_path or "/zmeny/"}"><strong>Od {nd_txt} sa menia doplatky</strong>'
+        banner_html = (f'<a class="change-banner" href="{ny_path if ny_path and ny_banner else "/zmeny/"}"><strong>Od {nd_txt} sa menia doplatky</strong>'
                        f'<span>{", ".join(parts) or "zmeny v zozname liekov"}. Skontrolujte, či sa týkajú vašich liekov →</span></a>')
     # prelom roka (od zverejnenia januárového zoznamu do 31. 1.): banner „Doplatky od januára RRRR“ so súhrnom aj po 1. 1.
-    if ny_path:
+    if ny_path and ny_banner:
         Yb, plati_b = ny["rok"], dt.date.today().isoformat() >= ny["platnost"]
         def _v(n, kmen):  # 1 liek zlacnie/zlacnel, 2–4 lieky zlacnejú/zlacneli, 5 liekov zlacnie/zlacnelo
             fut = {"zlacn": ("zlacnie", "zlacnejú"), "zdraž": ("zdražie", "zdražejú"), "vypad": ("vypadne", "vypadnú")}[kmen]
@@ -4619,11 +4715,30 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     print(f"Presmerovania zaniknutých stránok liekov: {len(redir) // 6}")
 
     # --- sitemap ---
-    lm = f"<lastmod>{lastmod}</lastmod>" if lastmod else ""
+    # lastmod len podľa skutočnej zmeny: pri liekoch a látkach posledný mesiac, v ktorom sa zmenila cena alebo zloženie
+    # skupiny; keby sa každý mesiac zmenil pri všetkých stránkach, Google by ho prestal brať vážne
+    grp_lm = {}
+    for g in groups:
+        kods, prev, last = [x["kod"] for x in g["i"]], None, None
+        for iso, pr in history:
+            now = [pr.get(k) for k in kods]
+            if prev is not None and now != prev:
+                last = iso
+            prev = now
+        grp_lm[id(g)] = max(last or "", STRANKY_UPRAVENE)
+    url_lm = {f"/liek/{p['slug']}/": grp_lm[id(g)] for g, p in products}
+    url_lm.update({f"/latka/{subst_slug[s]}/": max(grp_lm[id(g)] for g in gs) for s, gs in by_subst.items()})
+    url_lm.update({f"/clanky/{x[0]}/": max(min(x[4], dt.date.today().isoformat()), STRANKY_UPRAVENE) for x in month_articles})
+    url_lm["/vypadky/"] = max(vdate or "", STRANKY_UPRAVENE)
+    for u in ("/", "/zmeny/", "/lieky/", "/skupiny/", "/bez-doplatku/", "/statistiky/", "/index-doplatkov/", ny_path):
+        url_lm[u] = max(lastmod or "", STRANKY_UPRAVENE)
+
+    def lm(u):
+        return f"<lastmod>{url_lm.get(u, STRANKY_UPRAVENE)}</lastmod>"
     # maďarské a ukrajinské stránky liekov (vyše 9 tisíc) nie sú v mape stránok, aby Google najprv spracoval slovenské;
     # stránky ostávajú funkčné a Google ich nájde cez odkazy hreflang (rozhodnutie 12. 11. 2026)
     sm_urls = [(u, pr) for u, pr in urls if not re.match(r"^/(hu/gyogyszer|uk/liky)/.+", u)]
-    sm = "".join(f"<url><loc>{BASE}{esc(u)}</loc>{lm}<priority>{pr}</priority></url>\n" for u, pr in sm_urls)
+    sm = "".join(f"<url><loc>{BASE}{esc(u)}</loc>{lm(u)}<priority>{pr}</priority></url>\n" for u, pr in sm_urls)
     (SITE / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + sm + "</urlset>\n", encoding="utf-8")
