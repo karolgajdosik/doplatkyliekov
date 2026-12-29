@@ -1,5 +1,23 @@
 [
   {
+    "id": "kto-plati-liek",
+    "nazov": "Kto zaplatí tvoj liek?",
+    "od": "2027-01-15T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
+    "id": "vacsie-balenie",
+    "nazov": "Malé alebo veľké balenie?",
+    "od": "2027-01-13T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
+    "id": "ako-dlho-plati-recept",
+    "nazov": "Ako dlho platí recept?",
+    "od": "2027-01-11T15:30:00+01:00",
+    "dlzka": 19
+  },
+  {
     "id": "lekaren-v-nedelu",
     "nazov": "Kde kúpiš liek v nedeľu",
     "od": "2027-01-08T15:30:00+01:00",
