@@ -581,6 +581,7 @@ def site_footer(platnost_html, alts=None):
 # ---------- cudzojazyčné verzie (maďarská, ukrajinská) – texty v scripts/langs.py ----------
 from langs import LANGS
 from illus3d import figure as fig3d
+from build_siroke import rozdel
 
 
 def alt_paths(kind, slug=None):
@@ -698,7 +699,7 @@ def page_l(L, title, description, path, body, alts, jsonld=None, script="", og=N
     og_url = BASE + (og or "/og/default.jpg")
     url = BASE + path
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
-    body = web_hero(path, body)
+    body = rozdel(web_hero(path, body))
     return f"""<!doctype html>
 <html lang="{L["code"]}">
 <head>
@@ -1461,8 +1462,8 @@ def ai_card(p):
 def extract_css():
     from build_nemocnice_pages import CSS as NM_CSS
     from build_telo import CSS as TELO_CSS
-    import build_balenie, build_kviz, build_liek, build_nove_ambulancie, build_pozor, build_prehliadky, build_zmeny3d  # noqa: E401
-    return EXTRA_CSS + NM_CSS + TELO_CSS + build_balenie.CSS + build_prehliadky.CSS + build_nove_ambulancie.CSS + build_pozor.CSS + build_liek.CSS + build_kviz.CSS + build_zmeny3d.CSS
+    import build_balenie, build_kviz, build_liek, build_nove_ambulancie, build_pozor, build_prehliadky, build_siroke, build_zmeny3d  # noqa: E401
+    return EXTRA_CSS + NM_CSS + TELO_CSS + build_balenie.CSS + build_prehliadky.CSS + build_nove_ambulancie.CSS + build_pozor.CSS + build_liek.CSS + build_kviz.CSS + build_zmeny3d.CSS + build_siroke.CSS
 
 
 PLATNOST = ""
@@ -1766,7 +1767,7 @@ def page(title, description, path, body, jsonld=None, script="", og=None, alts=N
     og_url = BASE + (og or "/og/default.jpg")
     url = BASE + path
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
-    body = sec_hero(path, body)
+    body = rozdel(sec_hero(path, body))
     return f"""<!doctype html>
 <html lang="sk">
 <head>
