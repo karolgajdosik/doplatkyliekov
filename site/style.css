@@ -1753,3 +1753,23 @@ h2 { letter-spacing: -0.025em; }
 .zp-g > .hint { margin: 0 0 10px; }
 .zp-g > h3 { font-size: 18px; margin: 18px 0 6px; }
 .zp-g > .plain:last-child, .nm-kraj > .nm-cards { padding-bottom: 20px; }
+
+/* široké monitory (30. 12. 2026): lišta, úvod a pätička cez celú šírku; podstránky dopĺňa scripts/build_siroke.py */
+@media (min-width: 1360px) {
+  .site-head .site-head-in, .site-head.v3 .site-head-in { max-width: min(2240px, calc(100% - 28px)); }
+  .hero:not(:has(.hero-demo)) h1 { max-width: 24ch; }
+  .bento:not(:has(.mapa-promo)) { grid-template-columns: minmax(0, 1fr); }
+  .bento:not(:has(.mapa-promo)) .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wrap-home { max-width: min(2240px, calc(100% - 64px)); }
+  .wrap-home .section, .wrap-home .slip, .wrap-home > footer { max-width: none; }
+  .wrap-home .hero h1 { font-size: clamp(80px, 5.4vw, 124px); }
+  .hero:has(.hero-demo) { gap: 72px; }
+  .wrap-home .lede { font-size: 22px; }
+  .hero .search { max-width: 860px; }
+  .wrap-home .top { grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); }
+  .wrap-home .faq { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (min-width: 1700px) {
+  .hero-demo .hd-card { zoom: 1.3; }
+  .foot-cols { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
