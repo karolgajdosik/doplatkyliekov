@@ -148,8 +148,8 @@ def build_zp_pages(c):
                 lis.append(f'<li><a href="/pomocky/{esc(g["slug"])}/">{esc(g["name"])}</a> '
                            f'<small>{len(g["i"])} v zozname{f", {n0} bez doplatku" if n0 else ""}</small></li>')
             blocks.append(f'<h3>{esc(tname)}</h3><ul class="plain">{"".join(lis)}</ul>')
-        secs.append(f'<section class="card" id="skupina-{letter.lower()}"><h2>{esc(SHORT.get(letter, letter))}</h2>'
-                    f'<p class="hint">{esc(zp["skupiny"].get(letter, ""))}</p>{"".join(blocks)}</section>')
+        secs.append(f'<details class="zero-group zp-g" id="skupina-{letter.lower()}"><summary><span>{esc(SHORT.get(letter, letter))}</span><small>{sum(len(g["i"]) for g in gl)} pomôcok</small></summary>'
+                    f'<p class="hint">{esc(zp["skupiny"].get(letter, ""))}</p>{"".join(blocks)}</details>')
     pop = []
     idx = {g["k"]: g for g in groups}
     for k in POPULAR:
@@ -178,7 +178,7 @@ def build_zp_pages(c):
     write("/pomocky/", page("Zdravotnícke pomôcky – doplatky a úhrada poisťovne",
                             f"Doplatky za {n_all} zdravotníckych pomôcok: testovacie prúžky, senzory, inkontinenčné pomôcky, ortézy, vozíky. "
                             f"{n_free} bez doplatku. Podľa zoznamu ministerstva od {od}.",
-                            "/pomocky/", body, breadcrumb_ld(crumb_items), script='<script src="/pomocky.js" defer></script>'))
+                            "/pomocky/", body, breadcrumb_ld(crumb_items), script='<script src="/pomocky.js" defer></script>' + c["FILTER_JS"]))
     urls.append(("/pomocky/", "0.7"))
     # vyhľadávanie: [skupiny [slug, názov]], [položky [text, index skupiny, doplatok, kód]]
     gl = [[g["slug"], g["name"]] for g in groups]

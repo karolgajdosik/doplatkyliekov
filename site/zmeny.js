@@ -7,7 +7,7 @@
   var D = [].slice.call(root.querySelectorAll('.zm3-li li[data-a]')).map(function (li, i) {
     var t = li.closest('.zm3-b'), a = li.querySelector('a'), od = +li.getAttribute('data-od'), dd = +li.getAttribute('data-do');
     t = t.classList.contains('u') ? 'u' : t.classList.contains('d') ? 'd' : 'g';
-    return { i: i, li: li, t: t, a: li.getAttribute('data-a'), n: a.textContent, h: a.getAttribute('href'), r: t === 'g' ? 0 : dd - od, s: hol(li.textContent), p: li.querySelector('small').textContent.split(' · ').pop(), b: li.querySelector('b').textContent, vid: true };
+    return { i: i, li: li, t: t, a: li.getAttribute('data-a'), n: a.textContent, h: a.getAttribute('href'), r: t === 'g' ? 0 : dd - od, s: hol(li.textContent), p: li.getAttribute('data-p') || li.querySelector('small').textContent.split(' · ').pop(), b: li.querySelector('b').textContent, vid: true };
   });
   var vyb = null, rozloz = null, hybaj = function () {}, ti = root.querySelectorAll('.zm3-ti b'), cel = [].map.call(ti, function (x) { return x.textContent; });
   function filtruj() {
@@ -26,7 +26,7 @@
       d.li.classList.add('on');
       if (posun) $('li').scrollTop += d.li.getBoundingClientRect().top - $('li').getBoundingClientRect().top - 60;
       var b = document.createElement('b'), a = document.createElement('a'); b.textContent = d.n; a.href = d.h; a.textContent = 'Otvoriť liek'; a.tabIndex = -1;
-      $('bub').replaceChildren(b, d.t === 'g' ? d.b + ' zo zoznamu' : d.p, document.createElement('br'), a);
+      $('bub').replaceChildren(b, d.t === 'g' && !d.li.hasAttribute('data-p') ? d.b + ' zo zoznamu' : d.p, document.createElement('br'), a);
     }
     hybaj();
   }

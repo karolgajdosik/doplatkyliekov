@@ -197,6 +197,38 @@ await check('Zmeny doplatkov – hľadanie a filter', async () => {
   return `${n} zmien, „${slovo}“ ${v}`;
 });
 
+await check('Stránka látky – sila a balenie', async () => {
+  await page.goto(BASE + '/latka/atorvastatin/');
+  const sel = page.locator('#lat-s'), n = await sel.locator('option').count();
+  assert(n > 1 && await sel.isVisible(), 'chýba výber sily a balenia');
+  for (const i of [0, n - 1]) {
+    await sel.selectOption({ index: i });
+    const ceny = await page.locator('.lat-g > li').nth(i).locator('.mono').allTextContents();
+    const st = await page.locator('.mn-b').evaluateAll((l) => l.map((b) => b.dataset.dop));
+    assert(st[0] === ceny[0] && st.at(-1) === ceny.at(-1), `stĺpce skupiny ${i} nesedia so zoznamom: ${st} / ${ceny}`);
+    assert((await page.locator('[data-lk-min]').textContent()) === ceny[0], 'nesedí najnižší doplatok');
+  }
+  return `${n} skupín`;
+});
+
+await check('Výpadky a účinné látky – hľadanie', async () => {
+  await page.goto(BASE + '/vypadky/');
+  const li = page.locator('.zm3-li li[data-a]'), n = await li.count();
+  if (n > 1) {
+    await page.fill('#zm3-q', (await li.first().locator('a').first().textContent()));
+    const v = await page.locator('.zm3-li li[data-a]:visible').count();
+    assert(v >= 1 && v < n, `hľadanie vo výpadkoch ukázalo ${v} z ${n}`);
+  }
+  await page.goto(BASE + '/lieky/#p-B');
+  assert(await page.locator('#p-B').evaluate((d) => d.open), 'odkaz na písmeno neotvoril skupinu');
+  await page.fill('input[data-filter]', 'atorvastat');
+  assert(await page.locator('#p-A a[href="/latka/atorvastatin/"]').isVisible(), 'filter látok nenašiel atorvastatín');
+  await page.goto(BASE + '/nemocnice/');
+  await page.fill('#nm-q', 'zilina');
+  assert(await page.locator('.nm-cards li:visible').count() >= 1, 'hľadanie nemocnice nič neukázalo');
+  return `${n} výpadkov`;
+});
+
 await check('Index doplatkov a skutočné doplatky z lekární', async () => {
   await page.goto(BASE + '/index-doplatkov/');
   const n = await page.locator('.ix-num b').first().textContent();

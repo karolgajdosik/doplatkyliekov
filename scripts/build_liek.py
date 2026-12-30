@@ -86,6 +86,44 @@ def hlava(p, items, cheapest, eur, tlacidla, upo="", T=SK, base="/liek/"):
   </section>"""
 
 
+def latka(skupiny, eur, T=SK):
+    """Stránka látky: rovnaké stĺpce ako pri lieku, s výberom sily a balenia. Ostatné skupiny zloží site/liek.js zo zoznamu pod nimi."""
+    esc = html.escape
+    sk = [(f, its) for f, its in skupiny if its]
+    if not sk:
+        return ""
+    # na úvod skupina s najväčším výberom, pri zhode s väčším rozdielom
+    vi = max(range(len(sk)), key=lambda i: (len(sk[i][1]), sk[i][1][-1]["dop"] - sk[i][1][0]["dop"]))
+    its = sk[vi][1]
+    lo, hi = its[0], its[-1]
+    vyb, d, low = _vyber(its, hi), _dielik(hi["dop"]), lo["dop"]
+    cols = "".join(
+        f'<button type="button" class="mn-b{" min" if x["dop"] == low else ""}{" me" if x is hi else ""}" aria-pressed="{"true" if x is hi else "false"}" '
+        f'style="--n:{(k := _kusov(x["dop"], d))}" data-n="{k}" data-name="{esc(x["name"])}" data-dop="{esc(eur(x["dop"]))}" data-roz="{esc(eur(x["dop"] - low))}" '
+        f'data-href="/liek/{esc(x["slug"])}/"><b>{eur(x["dop"])}</b><i class="mn-box"></i><i class="mn-k"></i><span class="sr-only">{esc(x["name"])}</span></button>' for x in vyb)
+    leg = (T["banka"] if d >= 5 else T["minca"]).format((T["eur"] if d >= 1 else T["cent"]).format(f"{d:g}" if d >= 1 else str(round(d * 100)))) + "."
+    if hi["dop"] <= 0:
+        leg = "Všetky lieky v tejto skupine sú bez doplatku."
+    if len(vyb) < len(its):
+        leg += " " + f"Zobrazených {len(vyb)} z {len(its)} liekov, všetky sú v zozname nižšie."
+    volby = "".join(f'<option value="{i}"{" selected" if i == vi else ""}>{esc(f)}</option>' for i, (f, _) in enumerate(sk))
+    sel = f'<label class="lat-s" hidden><span>Sila a balenie</span><select id="lat-s">{volby}</select></label>' if len(sk) > 1 else f'<p class="lat-s"><span>Sila a balenie</span> {esc(sk[0][0])}</p>'
+    return f"""
+  <section class="lk lat">
+    <figure class="mn{" bank" if d >= 5 else ""}" data-j="{d:g}">
+      <div class="mn-st" role="group" aria-label="{esc(T["aria"])}">{cols}</div>
+      <figcaption>{leg}</figcaption>
+    </figure>
+    <div class="lk-karta">
+      {sel}
+      <div aria-live="polite"><span data-lk-n>{esc(hi["name"]).replace("/", "/<wbr>")}</span><b data-lk-d{' class="min"' if hi["dop"] == low else ""}>{eur(hi["dop"])}</b><small>{T["najviac"]}</small> <a data-lk-a href="/liek/{esc(hi["slug"])}/">{T["open"]}</a></div>
+      <div><span>{T["min"]}</span><b class="min" data-lk-min>{eur(low)}</b><small>{T["rovnaka"]}</small></div>
+      <p data-lk-p{" hidden" if hi["dop"] - low < 0.005 else ""}>{T["rozdiel"].replace("<b>", "<b data-lk-r>").format(eur(hi["dop"] - low))}</p>
+      <p data-lk-0{"" if hi["dop"] - low < 0.005 else " hidden"}>Toto je najnižší doplatok v skupine. O zámene rozhoduje lekár alebo lekárnik.</p>
+    </div>
+  </section>"""
+
+
 def _kusov(v, d):
     return max(1, round(v / d)) if v and v > 0 else 0
 
@@ -139,6 +177,9 @@ button.mn-b{cursor:pointer}.mn-b:focus-visible{outline:3px solid var(--violet);o
 .lk-tabs button:hover{color:var(--ink)}.lk-tabs [aria-selected=true]{color:var(--ink);border-color:var(--accent)}
 .lk-js .lk-panel:not(.on){display:none}.lk-panel>*+*{margin-top:22px}.lk-panel>:first-child{margin-top:0}
 .lk-panel .drug3d{max-width:320px}
+.lat{margin-bottom:0}@media(min-width:760px){.lat .lk-karta{grid-row:1/3}}.lat-s{grid-column:1/-1;display:grid;gap:6px;margin:0!important;padding:0 0 12px!important;border:0!important;border-bottom:1px solid var(--line)!important;font-size:18px;font-weight:600;color:var(--ink)}.lat-s[hidden]{display:none}.lat-s span{font-size:15px;font-weight:400;color:var(--muted)}
+.lat-s select{width:100%;min-height:48px;border-radius:13px;border:1px solid var(--line-strong);background:var(--raise);color:var(--ink);padding:0 14px;font:inherit;font-size:17px}
+.lat-h{font-size:26px;margin:14px 0 0}.lat-p{margin:-8px 0 0}.lat-g{align-items:start}@media(min-width:760px){.lat-g{grid-template-columns:repeat(2,minmax(0,1fr))!important}.lat-g li:only-child{grid-column:1/-1}}
 @media print{.lk-js .lk-panel:not(.on){display:block}.lk-tabs,.mn,.lk-tl{display:none!important}}
 @media(max-width:759px){
  .lk{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:12px;margin:0 0 8px}.mn{grid-row:auto}

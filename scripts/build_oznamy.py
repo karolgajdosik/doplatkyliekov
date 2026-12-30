@@ -178,8 +178,8 @@ def build_page(c, sukl, recalls, dhpc, by_kod):
     <p class="page-sub">Keď Štátny ústav pre kontrolu liečiv stiahne liek alebo jeho šaržu z trhu, nájdete to tu aj na stránke lieku. Ak máte liek uložený v Moje lieky so zapnutými upozorneniami, dáme vám vedieť.</p>
   </section>
   <div class="alert"><strong>Máte doma liek zo zoznamu?</strong><p>Pozrite číslo šarže na krabičke (označené „Lot“ alebo „č. š.“). Liečbu neprerušujte bez porady s lekárom alebo lekárnikom; v lekárni vám liek vymenia.</p></div>
-  <section class="card"><h2>Stiahnutia z trhu za posledné dva roky ({len(rows)})</h2><ul class="glist">{''.join(rows) or '<li>Žiadne.</li>'}</ul></section>
-  <section class="card"><h2>Bezpečnostné oznamy výrobcov (DHPC)</h2><p class="hint">Dôležité informácie o rizikách liekov, ktoré výrobcovia posielajú lekárom a lekárnikom so súhlasom ŠÚKL.</p><ul class="glist">{''.join(rows_d) or '<li>Žiadne.</li>'}</ul></section>
+  <section class="card"><h2>Stiahnutia z trhu za posledné dva roky ({len(rows)})</h2>{c["zvysok"](rows or ["<li>Žiadne.</li>"])}</section>
+  <section class="card"><h2>Bezpečnostné oznamy výrobcov (DHPC)</h2><p class="hint">Dôležité informácie o rizikách liekov, ktoré výrobcovia posielajú lekárom a lekárnikom so súhlasom ŠÚKL.</p>{c["zvysok"](rows_d or ["<li>Žiadne.</li>"])}</section>
   <p class="hint">Zdroj: <a href="https://www.sukl.sk/pre-odbornikov-a-firmy/dostupnost-a-kvalita-liekov/kvalita-liekov/oznamy-o-stiahnuti-liekov" rel="nofollow">Oznamy o stiahnutí liekov</a> a <a href="https://www.sukl.sk/pre-odbornikov-a-firmy/bezpecnost-liekov/oznamy-drzitelov-dhpc" rel="nofollow">oznamy držiteľov (DHPC)</a>, ŠÚKL. Priradenie k liekom robíme automaticky podľa kódu ŠÚKL alebo názvu; pri rozpore platí oznam ŠÚKL.</p>"""
     write("/upozornenia-sukl/", page("Stiahnuté lieky z trhu a bezpečnostné oznamy ŠÚKL",
                                      f"Lieky a šarže, ktoré ŠÚKL stiahol z trhu za posledné dva roky ({len(rows)}), a bezpečnostné oznamy výrobcov. Aktualizované denne.",

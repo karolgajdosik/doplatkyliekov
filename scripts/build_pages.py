@@ -698,6 +698,7 @@ def page_l(L, title, description, path, body, alts, jsonld=None, script="", og=N
     og_url = BASE + (og or "/og/default.jpg")
     url = BASE + path
     ld = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ""
+    body = web_hero(path, body)
     return f"""<!doctype html>
 <html lang="{L["code"]}">
 <head>
@@ -1641,6 +1642,26 @@ SEC_ART.update({
 HOSP_MENU = ("Nemocnice a lekári", [("/nemocnice/", "Nemocnice", "", "hosp", ""), ("/dostupnost-lekarov/", "Dostupnosť lekárov", "", "steth", ""),
                                     ("/cakacie-lehoty/", "Čakanie na operáciu", "", "clock", ""), ("/kvalita-nemocnic/", "Kvalita nemocníc", "", "grid", ""), ("/kto-je-moj-lekar/", "Obvodný lekár", "", "home", ""),
                                     ("/zubar/", "Zubár", "", "tooth", ""), ("/ockovanie/", "Očkovanie", "", "aid", ""), ("/prehliadky/", "Prehliadky podľa veku", "", "shield", ""), ("/nove-ambulancie/", "Nové ambulancie", "", "steth", ""), ("/kupele/", "Kúpele", "", "drop", ""), ("/lekarne/?typ=nemocnice", "Nemocnice na mape", "", "map", "")])
+SEC_ART.update({"/asistent/": (("sachet-V", "capsule-N"), "", ""), "/kvalita-nemocnic/": (("other-V", "vial-G"), "", ""),
+                "/prehliadky/": (("bottle-L", "other-A"), "", ""), "/pozor-z-letaka/": (("tablet-V", "bottle-P"), "", "")})
+# Stránky mimo sekcií Lieky a Nemocnice (30. 12. 2026): rovnaká úvodná karta, užšia kvôli čítaniu.
+# adresa → (dva 3D obrázky, farba g1 – g4, skupina navigácie z WEB_MENU alebo None)
+WEB_MENU = {
+    "cisla": ("Čísla a články", [("/index-doplatkov/", "Index doplatkov", "trend"), ("/statistiky/", "Štatistiky", "grid"), ("/clanky/", "Články", "tag")]),
+    "tlac": ("Na stiahnutie", [("/pre-lekarov/", "Ťahák pre ambulancie", "steth"), ("/na-vytlacenie/", "Plagát a letáky", "tag"),
+                               ("/vlozit/", "Kalkulačka na váš web", "grid"), ("/data/", "Dáta pre novinárov", "box")]),
+    "web": ("O webe", [("/o-nas/", "O nás", "heart"), ("/ako-pocitame/", "Ako počítame", "grid"), ("/kontakt/", "Kontakt", "bell"),
+                       ("/ochrana-sukromia/", "Súkromie", "shield"), ("/podmienky-pouzivania/", "Podmienky", "tag"), ("/pristupnost/", "Prístupnosť", "aid")]),
+}
+WEB_ART = {
+    "/index-doplatkov/": (("other-A", "capsule-A"), 1, "cisla"), "/statistiky/": (("tablet-C", "bottle-J"), 1, "cisla"), "/clanky/": (("sachet-J", "tablet-J"), 1, "cisla"),
+    "/pre-lekarov/": (("other-V", "vial-B"), 4, "tlac"), "/na-vytlacenie/": (("other-G", "tablet-G"), 4, "tlac"), "/vlozit/": (("other-M", "capsule-M"), 4, "tlac"), "/data/": (("bottle-N", "capsule-N"), 4, "tlac"),
+    "/o-nas/": (("capsule-A", "tablet-A"), 1, "web"), "/ako-pocitame/": (("other-D", "tablet-D"), 1, "web"), "/kontakt/": (("inhaler-R", "drops-R"), 1, "web"),
+    "/ochrana-sukromia/": (("vial-C", "tablet-C"), 1, "web"), "/podmienky-pouzivania/": (("sachet-A", "tablet-A"), 1, "web"), "/pristupnost/": (("eye-S", "bottle-B"), 1, "web"),
+    "/moje-lieky/": (("bottle-A", "tablet-R"), 1, None), "/upozornenia/": (("other-V", "patch-G"), 3, None), "/404": (("capsule-C", "tablet-N"), 2, None),
+    "/co-sa-meni-od-1-januara": (("other-A", "tablet-R"), 2, None),
+    "/hu/": (("capsule-A", "tablet-A"), 1, None), "/uk/": (("capsule-A", "tablet-A"), 1, None),
+}
 SEC_ALIAS = {"/skupina/": "/skupiny/", "/nemocnica/": "/nemocnice/"}
 CUR_ATTR = ' aria-current="page"'
 COND_ART = {"cukrovka": "/img3d/pen-A.webp", "astma-chochp": "/img3d/inhaler-R.webp", "alergia": "/img3d/nasal-R.webp", "glaukom": "/img3d/eye-S.webp",
@@ -1655,11 +1676,58 @@ def art3d(letter, kinds=("tablet", "capsule", "vial", "bottle", "pen", "sachet")
     return "/img3d/tablet-A.webp"
 
 
+FILTER_JS = """<script>
+(function () {
+  var inp = document.querySelector('input[data-filter]');
+  function otvor() { var d = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (d && d.tagName === 'DETAILS') { d.open = true; d.scrollIntoView(); } }
+  window.addEventListener('hashchange', otvor); otvor();
+  document.addEventListener('click', function (e) { var a = e.target.closest('a[href^="#"]'); if (a && a.hash === location.hash) otvor(); });
+  if (!inp) return;
+  function n(s) { return s.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase(); }
+  inp.addEventListener('input', function () {
+    var q = n(inp.value.trim());
+    document.querySelectorAll('.zero-group').forEach(function (d) {
+      var any = false;
+      d.querySelectorAll('li').forEach(function (li) { var ok = !q || n(li.textContent).indexOf(q) >= 0; li.hidden = !ok; any = any || ok; });
+      d.hidden = !any; if (q) d.open = any;
+    });
+  });
+})();
+</script>"""
+
+
+def zvysok(rows, n=10):
+    """Dlhý zoznam: prvých n riadkov, ostatné po ťuknutí (v HTML sú všetky)."""
+    if len(rows) <= n + 3:
+        return f'<ul class="glist">{"".join(rows)}</ul>'
+    return (f'<ul class="glist">{"".join(rows[:n])}</ul><details class="zvysok"><summary>Zobraziť ďalších {len(rows) - n}</summary>'
+            f'<ul class="glist">{"".join(rows[n:])}</ul></details>')
+
+
+def web_hero(path, body):
+    """Úvodná karta pre ostatné stránky (WEB_ART); stránky lieku, látky a kvízu majú vlastný úvod."""
+    key = next((k for k in WEB_ART if path.startswith(k)), None)
+    m = re.search(r'<section class="intro( no-print)?">(.*?)</section>', body, re.S)
+    if not key or not m or "page-h1" not in m.group(2):
+        return body
+    imgs, gi, menu = WEB_ART[key]
+    art = "".join(f'<img src="/img3d/{x}.webp" alt="" width="{w}" height="{h}" decoding="async">' for x, w, h in zip(imgs, (240, 180), (180, 135)))
+    nav = ""
+    if menu:
+        nazov, items = WEB_MENU[menu]
+        nav = (f'<nav class="sec-nav g{gi}{m.group(1) or ""}" aria-label="{esc(nazov)}">'
+               + "".join(f'<a href="{h}"{CUR_ATTR if h == path else ""}>{IC[ic]}<span>{esc(t)}</span></a>' for h, t, ic in items) + "</nav>")
+    hero = f'<section class="intro sec-hero sub web g{gi}{m.group(1) or ""}"><div class="sh-tx">{m.group(2)}</div><div class="sh-art" aria-hidden="true">{art}</div></section>{nav}'
+    return body[:m.start()] + hero + body[m.end():]
+
+
 def sec_hero(path, body):
     key = next((k for k in sorted(SEC_ART, key=len, reverse=True) if path.startswith(k)), None)
     if not key:
         key = next((v for a, v in SEC_ALIAS.items() if path.startswith(a)), None)
-    if not key or '<section class="intro">' not in body:
+    if not key:
+        return web_hero(path, body)
+    if '<section class="intro">' not in body:
         return body
     groups = LIEKY_MENU + [HOSP_MENU]
     gi, item = next(((gi, it) for gi, (_, its) in enumerate(groups) for it in its if it[0] == key), (0, None))
@@ -2543,13 +2611,14 @@ def build():
             purpose = ('<div class="purpose"><span class="eyebrow">Skupina</span>' +
                        "".join(f'<a href="/skupina/{esc(k.lower())}/">{esc(v)}</a>' for k, v in chain) + "</div>")
         body = f"""{crumbs(crumb_items)}
-  <section class="intro">
-    <p class="eyebrow">Účinná látka · ATC {esc(gs[0]['a'])}</p>
+  <section class="intro lk-h">
     <h1 class="page-h1">{esc(s)}: doplatky za lieky</h1>
-    <p class="page-sub">Lieky sú rozdelené podľa sily a veľkosti balenia. V rámci jednej skupiny ich poisťovňa hradí rovnako, líšia sa doplatkom.</p>
-    {purpose}
-  </section>
-  <ul class="glist">{''.join(lis)}</ul>
+    <p class="page-sub">{plural_lieky(n_items)} s touto účinnou látkou <small>(ATC {esc(gs[0]['a'])})</small></p>
+  </section>{bl.latka([(g["f"], sorted_items(g)) for g in gs_sorted], eur)}
+  <h2 class="lat-h">Všetky sily a balenia</h2>
+  <p class="page-sub lat-p">Lieky v jednej skupine hradí poisťovňa rovnako, líšia sa doplatkom.</p>
+  <ul class="glist lat-g">{''.join(lis)}</ul>
+  {purpose}
 {faq_html}
 {latka_related(s, gs, chain)}
 {NOTES}"""
@@ -2559,7 +2628,7 @@ def build():
                    if allit else f"{s} – doplatky za lieky")
         if len(s_title) > 65:
             s_title = f"{s}: doplatok od {_od}" if allit else s
-        write(path, page(s_title, desc, path, body, [breadcrumb_ld(crumb_items)] + ([faq_ld] if faq_ld else []), og=f"/og/latka/{subst_slug[s]}.jpg"))
+        write(path, page(s_title, desc, path, body, [breadcrumb_ld(crumb_items)] + ([faq_ld] if faq_ld else []), script=bl.SKRIPTY, og=f"/og/latka/{subst_slug[s]}.jpg"))
         urls.append((path, "0.7"))
 
     # --- ATC skupiny ---
@@ -2635,7 +2704,7 @@ def build():
         lis = "".join(
             f'<li><a href="/latka/{esc(subst_slug[s])}/">{esc(s)}</a> <small>{sum(len(g["i"]) for g in by_subst[s])}</small></li>'
             for s in ss)
-        blocks.append(f'<section class="letter" id="p-{esc(k)}"><h2>{esc(k)}</h2><ul class="cols">{lis}</ul></section>')
+        blocks.append(f'<details class="zero-group" id="p-{esc(k)}"><summary><span>{esc(k)}</span><small>{len(ss)} {"látka" if len(ss) == 1 else "látky" if len(ss) < 5 else "látok"}</small></summary><ul class="cols">{lis}</ul></details>')
     crumb_items = [("Domov", "/"), ("Účinné látky", None)]
     body = f"""{crumbs(crumb_items)}
   <section class="intro">
@@ -2643,11 +2712,12 @@ def build():
     <h1 class="page-h1">Zoznam účinných látok</h1>
     <p class="page-sub">Všetky lieky hradené zdravotnými poisťovňami podľa účinnej látky. Číslo udáva počet balení v zozname. Lieky môžete prehliadať aj <a href="/skupiny/">podľa skupín</a>.</p>
   </section>
+  <input class="filter" type="search" placeholder="Filtrovať podľa názvu látky" aria-label="Filtrovať" data-filter=".zero-group">
   <nav class="az" aria-label="Písmená">{az}</nav>
   {''.join(blocks)}"""
     write("/lieky/", page("Zoznam účinných látok – doplatky za lieky",
                           f"Abecedný zoznam {len(by_subst)} účinných látok liekov hradených poisťovňou s doplatkami a lacnejšími alternatívami.",
-                          "/lieky/", body, breadcrumb_ld(crumb_items)))
+                          "/lieky/", body, breadcrumb_ld(crumb_items), FILTER_JS))
 
     # --- zmeny od budúceho mesiaca ---
     crumb_items = [("Domov", "/"), ("Zmeny doplatkov", None)]
@@ -2839,12 +2909,8 @@ def build():
         if not st:
             continue
         alts = [x for x in sorted_items(g) if x is not p and vyp.get(x["kod"], {}).get("stav") not in ("R", "Z")]
-        alt = (f'Alternatíva: <a href="/liek/{esc(alts[0]["slug"])}/">{esc(alts[0]["name"])}</a> ({eur(alts[0]["dop"])})'
-               if alts else "Bez dostupnej alternatívy s rovnakou silou a balením")
-        li = (f'<li><div class="gline"><a href="/liek/{esc(p["slug"])}/">{esc(p["name"])}</a>'
-              f'<span class="mono">od {sk_date(st["od"])}</span>'
-              f'<small>{esc(short_pack(p["pack"]))} · {esc(g["s"])}</small><small>{alt}</small></div></li>')
-        (rows_r if st["stav"] == "R" else rows_p if st["stav"] in ("PR", "PZ") else []).append((st["od"], li))
+        (rows_r if st["stav"] == "R" else rows_p if st["stav"] in ("PR", "PZ") else []).append(
+            (st["od"], p["slug"], p["name"], short_pack(p["pack"]), g["s"], (alts[0]["slug"], alts[0]["name"], eur(alts[0]["dop"])) if alts else None, g["a"][:1]))
     rows_r.sort(reverse=True)
     rows_p.sort()
     vdate = vyp_all.get("datum")
@@ -2854,12 +2920,11 @@ def build():
     <h1 class="page-h1">Výpadky liekov hradených poisťovňou</h1>
     <p class="page-sub">Lieky, pri ktorých držiteľ registrácie ohlásil Štátnemu ústavu pre kontrolu liečiv prerušenie dodávok. Pri každom uvádzame dostupnú alternatívu s rovnakou látkou, silou a balením.</p>
   </section>
-  <section class="card"><h2>Prerušené dodávky ({len(rows_r)})</h2><ul class="glist">{''.join(li for _, li in rows_r) or '<li>Žiadne hlásené prerušenia.</li>'}</ul></section>
-  <section class="card"><h2>Ohlásené do budúcna ({len(rows_p)})</h2><ul class="glist">{''.join(li for _, li in rows_p) or '<li>Žiadne.</li>'}</ul></section>
+{bz.vypadky(rows_r, rows_p, sk_date)}
   <p class="hint">Zdroj: <a href="{SUKL_VYPADKY}" rel="nofollow">Hlásenia o prerušení, ukončení a obnovení dodávok, ŠÚKL</a>. Dostupnosť v konkrétnej lekárni sa môže líšiť.</p>"""
     write("/vypadky/", page("Výpadky liekov – prerušené dodávky a alternatívy",
                             f"Aktuálny zoznam {plural_lieky(len(rows_r))} hradených poisťovňou s prerušenými dodávkami podľa ŠÚKL a ich dostupné alternatívy.",
-                            "/vypadky/", body, breadcrumb_ld(crumb_items)))
+                            "/vypadky/", body, breadcrumb_ld(crumb_items), bz.SKRIPTY))
 
     # --- ochranný limit ---
     crumb_items = [("Domov", "/"), ("Ochranný limit", None)]
@@ -3094,20 +3159,7 @@ def build():
   <input class="filter" type="search" placeholder="Filtrovať podľa názvu alebo látky" aria-label="Filtrovať" data-filter=".zero-group">
   {''.join(blocks)}
   <p class="hint">Na lieky na predpis bez doplatku stále potrebujete recept. Niektoré majú preskripčné alebo indikačné obmedzenie, podrobnosti nájdete na stránke lieku.</p>"""
-    script = """<script>
-(function () {
-  var inp = document.querySelector('input[data-filter]'); if (!inp) return;
-  function n(s) { return s.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase(); }
-  inp.addEventListener('input', function () {
-    var q = n(inp.value.trim());
-    document.querySelectorAll('.zero-group').forEach(function (d) {
-      var any = false;
-      d.querySelectorAll('li').forEach(function (li) { var ok = !q || n(li.textContent).indexOf(q) >= 0; li.hidden = !ok; any = any || ok; });
-      d.hidden = !any; if (q) d.open = any;
-    });
-  });
-})();
-</script>"""
+    script = FILTER_JS
     write("/bez-doplatku/", page(f"Lieky bez doplatku ({zero_total}) – plne hradené poisťovňou",
                                  f"Zoznam {plural_lieky(zero_total)} bez doplatku, ktoré zdravotná poisťovňa hradí v plnej výške, rozdelený podľa skupín a účinných látok.",
                                  "/bez-doplatku/", body, breadcrumb_ld(crumb_items), script))
@@ -4084,10 +4136,10 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
                   "segno": segno, "sk_date": sk_date, "type_label": type_label, "versioned": versioned, "og_jobs": og_jobs})
 
     # --- stiahnuté lieky a bezpečnostné oznamy ŠÚKL, zdravotnícke pomôcky ---
-    build_oznamy.build_page({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
+    build_oznamy.build_page({"zvysok": zvysok, "esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                              "urls": urls, "SITE": SITE}, sukl_oz, oz_recalls, oz_dhpc, by_kod)
     from build_zp_pages import build_zp_pages
-    build_zp_pages({"esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
+    build_zp_pages({"FILTER_JS": FILTER_JS, "esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                     "urls": urls, "SITE": SITE, "DATA": DATA, "slugify": slugify, "plural": plural, "odb": odb})
     from build_info_pages import build_info_pages
     build_info_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
@@ -4113,12 +4165,12 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     from build_hladanie import build_hladanie
     build_hladanie({"SITE": SITE, "CONDITIONS": CONDITIONS})
     from build_nemocnice_pages import build_nemocnice_pages, EXTRA_ROWS as NM_EXTRA_ROWS, ZZS_ROWS as NM_ZZS_ROWS
-    nem_paths, _ = build_nemocnice_pages({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
+    nem_paths, _ = build_nemocnice_pages({"FILTER_JS": FILTER_JS, "esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                                           "urls": urls, "DATA": DATA, "slugify": slugify, "BASE": BASE})
     from build_telo import build_telo
     build_telo({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls})
     from build_dp_pages import build_dp_pages
-    build_dp_pages({"esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
+    build_dp_pages({"FILTER_JS": FILTER_JS, "esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
                     "urls": urls, "SITE": SITE, "DATA": DATA, "slugify": slugify, "odb": odb})
 
     # --- lekárne v okolí (OpenStreetMap) ---

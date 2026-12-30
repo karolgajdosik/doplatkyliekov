@@ -1738,3 +1738,18 @@ h2 { letter-spacing: -0.025em; }
 .video-okno button:focus-visible { outline: 3px solid #fff; }
 .video-okno [role=status] { position: absolute; left: 16px; right: 16px; top: 72px; margin: 0; text-align: center; color: #fff; font-size: 16px; font-weight: 600; text-shadow: 0 1px 6px #000; }
 @media (prefers-reduced-motion: reduce) { .videa-pas img, .videa-pas .hraj { transition: none; } }
+
+/* jednotný vzhľad podstránok (30. 12. 2026): úvodná karta aj mimo sekcií, zbalené dlhé zoznamy */
+.wrap:has(.sec-hero.web) { max-width: 860px; }
+.sec-hero.web .page-h1 { font-size: clamp(32px, 5.4vw, 48px); }
+.sec-hero.web .page-sub { font-size: 18px; }
+.sec-hero.web + .sec-nav { margin-top: -18px; }
+.zvysok > summary { cursor: pointer; margin-top: 12px; min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-strong); border-radius: 14px; font-weight: 600; list-style: none; }
+.zvysok > summary::-webkit-details-marker { display: none; }
+.zvysok[open] > summary { display: none; }
+.zvysok > .glist { margin-top: 10px; }
+.zero-group { scroll-margin-top: 90px; }
+.zero-group > .cols { padding: 4px 0 20px; }
+.zp-g > .hint { margin: 0 0 10px; }
+.zp-g > h3 { font-size: 18px; margin: 18px 0 6px; }
+.zp-g > .plain:last-child, .nm-kraj > .nm-cards { padding-bottom: 20px; }
