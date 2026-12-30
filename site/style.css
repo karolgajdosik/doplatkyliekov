@@ -1144,7 +1144,7 @@ h2 { letter-spacing: -0.025em; }
 /* ---------- Nočný pulz: podstránky (29. 11. 2026) ---------- */
 .wrap:not(.wrap-home) { max-width: 860px; }
 .wrap .intro { padding-top: 18px; }
-.wrap .page-h1 { font-size: clamp(36px, 6.2vw, 60px); line-height: 1.02; letter-spacing: -0.04em; font-weight: 600; }
+.wrap .page-h1 { font-size: clamp(36px, 6.2vw, 60px); line-height: 1.1; padding-top: .08em; letter-spacing: -0.04em; font-weight: 600; }
 .wrap .page-sub { font-size: 19px; }
 
 :root[data-eff="dark"]:not([data-contrast]) .page-h1 { background: linear-gradient(92deg, #f2f5f7 0%, #f2f5f7 45%, #9ff7d3 80%, #c9c1ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
@@ -1214,7 +1214,7 @@ h2 { letter-spacing: -0.025em; }
 :root[data-eff="dark"]:not([data-contrast]) main a { text-decoration-color: rgba(61, 245, 176, .45); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 :root[data-eff="dark"]:not([data-contrast]) main a:hover { text-decoration-color: currentColor; }
 :root[data-eff="dark"]:not([data-contrast]) .chips a { background: rgba(255, 255, 255, .04); border-color: var(--line-strong); }
-.mapa-h1 { font-family: var(--font-display); letter-spacing: -0.04em; font-weight: 600; font-size: clamp(34px, 5.6vw, 56px); line-height: 1.03; }
+.mapa-h1 { font-family: var(--font-display); letter-spacing: -0.04em; font-weight: 600; font-size: clamp(34px, 5.6vw, 56px); line-height: 1.1; padding-top: .08em; }
 :root[data-eff="dark"]:not([data-contrast]) .mapa-h1 { background: linear-gradient(92deg, #f2f5f7 0%, #f2f5f7 45%, #9ff7d3 80%, #c9c1ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .06em; }
 
 /* Výhody poisťovní: porovnanie ako karty na mobile (4. 12. 2026) */
@@ -1738,3 +1738,18 @@ h2 { letter-spacing: -0.025em; }
 .video-okno button:focus-visible { outline: 3px solid #fff; }
 .video-okno [role=status] { position: absolute; left: 16px; right: 16px; top: 72px; margin: 0; text-align: center; color: #fff; font-size: 16px; font-weight: 600; text-shadow: 0 1px 6px #000; }
 @media (prefers-reduced-motion: reduce) { .videa-pas img, .videa-pas .hraj { transition: none; } }
+
+/* jednotný vzhľad podstránok (30. 12. 2026): úvodná karta aj mimo sekcií, zbalené dlhé zoznamy */
+.wrap:has(.sec-hero.web) { max-width: 860px; }
+.sec-hero.web .page-h1 { font-size: clamp(32px, 5.4vw, 48px); }
+.sec-hero.web .page-sub { font-size: 18px; }
+.sec-hero.web + .sec-nav { margin-top: -18px; }
+.zvysok > summary { cursor: pointer; margin-top: 12px; min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line-strong); border-radius: 14px; font-weight: 600; list-style: none; }
+.zvysok > summary::-webkit-details-marker { display: none; }
+.zvysok[open] > summary { display: none; }
+.zvysok > .glist { margin-top: 10px; }
+.zero-group { scroll-margin-top: 90px; }
+.zero-group > .cols { padding: 4px 0 20px; }
+.zp-g > .hint { margin: 0 0 10px; }
+.zp-g > h3 { font-size: 18px; margin: 18px 0 6px; }
+.zp-g > .plain:last-child, .nm-kraj > .nm-cards { padding-bottom: 20px; }

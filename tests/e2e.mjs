@@ -20,7 +20,7 @@ function log(ok, name, info = '') {
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ ...devices['Pixel 7'], locale: 'sk-SK', timezoneId: 'Europe/Bratislava', serviceWorkers: 'block' });
 // testy sa nemajú započítať do návštevnosti (Cloudflare Web Analytics)
-await ctx.route(/cloudflareinsights\.com|\/cdn-cgi\/rum|\/api\/nenajdene|\/api\/hodnotenie/, (r) => r.abort());
+await ctx.route(/cloudflareinsights\.com|\/cdn-cgi\/rum|\/api\/nenajdene|\/api\/hodnotenie|\/api\/kviz/, (r) => r.abort());
 ctx.setDefaultTimeout(35000);
 const jsErrors = [];
 ctx.on('page', (p) => {
@@ -67,7 +67,23 @@ await check('Stránka lieku', async () => {
   await page.goto(BASE + (drugUrl || '/liek/'));
   const h1 = await page.locator('h1').first().textContent();
   assert(/\S/.test(h1 || ''), 'chýba nadpis');
-  const img = page.locator('figure.drug3d img').first();
+  // doplatok ako stĺpce mincí: výber iného lieku prepíše kartu
+  const st = page.locator('button.mn-b');
+  if (await st.count() > 1) {
+    const iny = page.locator('button.mn-b:not(.me)').first();
+    await iny.click();
+    assert((await page.locator('[data-lk-d]').textContent()) === (await iny.getAttribute('data-dop')), 'výber stĺpca neprepísal doplatok');
+    await page.locator('button.mn-b.me').click();
+  } else assert(await page.locator('.mn-b').count(), 'chýbajú stĺpce mincí');
+  // každá záložka ukáže svoj obsah
+  const zal = page.locator('.lk-tabs [role="tab"]');
+  assert(await zal.count() >= 2, 'chýbajú záložky');
+  for (const t of await zal.all()) {
+    await t.click();
+    assert(await page.locator('#' + await t.getAttribute('aria-controls')).isVisible(), 'záložka ' + await t.textContent() + ' nič neukázala');
+    assert(await page.locator('.lk-panel:visible').count() === 1, 'viditeľných je viac záložiek naraz');
+  }
+  const img = page.locator('figure.drug3d img').first(); // je v poslednej záložke O lieku
   if (await img.count()) {
     await img.scrollIntoViewIfNeeded();
     await page.waitForFunction((el) => el.complete && el.naturalWidth > 0, await img.elementHandle());
@@ -148,6 +164,69 @@ await check('Ťahák pre ambulancie a dáta pre novinárov', async () => {
   const rss = await page.request.get(BASE + '/rss.xml');
   assert(rss.ok() && (await rss.text()).includes('<item>'), 'RSS bez položiek');
   return `${rows} látok, ${links.length} súbory`;
+});
+
+await check('Kvíz Nočná lekáreň', async () => {
+  await page.goto(BASE + '/kviz/');
+  const data = JSON.parse(await page.locator('#kv-data').textContent());
+  assert(data.length >= 35, `kvíz má len ${data.length} otázok`);
+  for (let i = 0; i < 8; i++) { // vždy správna odpoveď
+    const nadpis = await page.locator('#kv-k h2').textContent();
+    const q = data.find((x) => x.q === nadpis);
+    assert(q, `otázka „${nadpis}“ nie je v údajoch`);
+    if (q.s) { await page.locator('#kv-r').fill(String(q.s[2])); await page.locator('.kv-cta').click(); } else await page.locator('.kv-od button').nth(q.a).click();
+    assert(/Správne/.test(await page.locator('.kv-vy').textContent()), `správna odpoveď neuznaná: ${nadpis}`);
+    await page.locator('.kv-cta').click();
+  }
+  assert(/Celá lekáreň svieti/.test(await page.locator('#kv-k h2').textContent()), 'po ôsmich správnych nesvieti celá lekáreň');
+  assert(await page.locator('.kv-2d i.on').count() === 8, 'nesvieti osem regálov');
+  return `${data.length} otázok`;
+});
+
+await check('Zmeny doplatkov – hľadanie a filter', async () => {
+  await page.goto(BASE + '/zmeny/');
+  const li = page.locator('.zm3-li li[data-a]');
+  const n = await li.count();
+  if (!n) return 'bez zmien v zozname';
+  const slovo = (await li.first().locator('a').textContent()).split(' ')[0];
+  await page.fill('#zm3-q', slovo);
+  const v = await page.locator('.zm3-li li[data-a]:visible').count();
+  assert(v >= 1 && v < n || n === 1, `hľadanie „${slovo}“ ukázalo ${v} z ${n}`);
+  await page.fill('#zm3-q', 'xxneexistuje');
+  assert(await page.locator('#zm3-nic').isVisible(), 'chýba správa pri hľadaní bez výsledku');
+  return `${n} zmien, „${slovo}“ ${v}`;
+});
+
+await check('Stránka látky – sila a balenie', async () => {
+  await page.goto(BASE + '/latka/atorvastatin/');
+  const sel = page.locator('#lat-s'), n = await sel.locator('option').count();
+  assert(n > 1 && await sel.isVisible(), 'chýba výber sily a balenia');
+  for (const i of [0, n - 1]) {
+    await sel.selectOption({ index: i });
+    const ceny = await page.locator('.lat-g > li').nth(i).locator('.mono').allTextContents();
+    const st = await page.locator('.mn-b').evaluateAll((l) => l.map((b) => b.dataset.dop));
+    assert(st[0] === ceny[0] && st.at(-1) === ceny.at(-1), `stĺpce skupiny ${i} nesedia so zoznamom: ${st} / ${ceny}`);
+    assert((await page.locator('[data-lk-min]').textContent()) === ceny[0], 'nesedí najnižší doplatok');
+  }
+  return `${n} skupín`;
+});
+
+await check('Výpadky a účinné látky – hľadanie', async () => {
+  await page.goto(BASE + '/vypadky/');
+  const li = page.locator('.zm3-li li[data-a]'), n = await li.count();
+  if (n > 1) {
+    await page.fill('#zm3-q', (await li.first().locator('a').first().textContent()));
+    const v = await page.locator('.zm3-li li[data-a]:visible').count();
+    assert(v >= 1 && v < n, `hľadanie vo výpadkoch ukázalo ${v} z ${n}`);
+  }
+  await page.goto(BASE + '/lieky/#p-B');
+  assert(await page.locator('#p-B').evaluate((d) => d.open), 'odkaz na písmeno neotvoril skupinu');
+  await page.fill('input[data-filter]', 'atorvastat');
+  assert(await page.locator('#p-A a[href="/latka/atorvastatin/"]').isVisible(), 'filter látok nenašiel atorvastatín');
+  await page.goto(BASE + '/nemocnice/');
+  await page.fill('#nm-q', 'zilina');
+  assert(await page.locator('.nm-cards li:visible').count() >= 1, 'hľadanie nemocnice nič neukázalo');
+  return `${n} výpadkov`;
 });
 
 await check('Index doplatkov a skutočné doplatky z lekární', async () => {

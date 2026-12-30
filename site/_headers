@@ -82,6 +82,18 @@
 /lekarne.js
   Cache-Control: public, max-age=31536000, immutable
 
+/scena.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/liek.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/kviz.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/zmeny.js
+  Cache-Control: public, max-age=31536000, immutable
+
 /videa.js
   Cache-Control: public, max-age=31536000, immutable
 

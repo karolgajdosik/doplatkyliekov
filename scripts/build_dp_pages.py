@@ -122,8 +122,8 @@ def build_dp_pages(c):
                 lis.append(f'<li><a href="{BASE}{esc(g["slug"])}/">{esc(g["name"])}</a> '
                            f'<small>{len(g["i"])} v zozname{f", {n0} bez doplatku" if n0 else ""}</small></li>')
             blocks.append(f'<h3>{esc(tname)}</h3><ul class="plain">{"".join(lis)}</ul>')
-        secs.append(f'<section class="card" id="skupina-{top.lower()}"><h2>{esc(SHORT.get(top, top))}</h2>'
-                    f'<p class="hint">{esc(INTRO.get(top, ""))}</p>{"".join(blocks)}</section>')
+        secs.append(f'<details class="zero-group zp-g" id="skupina-{top.lower()}"><summary><span>{esc(SHORT.get(top, top))}</span><small>{sum(len(g["i"]) for _, gs in sub.values() for g in gs)} potravín</small></summary>'
+                    f'<p class="hint">{esc(INTRO.get(top, ""))}</p>{"".join(blocks)}</details>')
     nav = "".join(f'<a class="chip" href="#skupina-{t.lower()}">{esc(SHORT[t])}</a>' for t in sorted(dp["skupiny"]) if t in SHORT)
     n_all = dp.get("pocet") or sum(len(g["i"]) for g in groups)
     n_free = sum(1 for g in groups for x in g["i"] if x["dop"] is not None and x["dop"] < 0.005)
@@ -145,7 +145,7 @@ def build_dp_pages(c):
     write(BASE, page("Dietetické potraviny – doplatky a úhrada poisťovne",
                      f"Doplatky za {n_all} dietetických potravín: enterálna výživa, dojčenská výživa, potraviny pri fenylketonúrii. "
                      f"{n_free} bez doplatku. Podľa zoznamu ministerstva od {od}.",
-                     BASE, body, breadcrumb_ld(crumb_items), script='<script src="/pomocky.js" defer></script>'))
+                     BASE, body, breadcrumb_ld(crumb_items), script='<script src="/pomocky.js" defer></script>' + c["FILTER_JS"]))
     urls.append((BASE, "0.6"))
     gl = [[g["slug"], g["name"]] for g in groups]
     il = [[(x["n"] + " " + (x.get("d") or "")).strip(), gi, x["dop"], x["kod"]] for gi, g in enumerate(groups) for x in g["i"]]

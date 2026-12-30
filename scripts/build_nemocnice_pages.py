@@ -157,7 +157,7 @@ FIND_JS = """<script>
   q.addEventListener('input', function () {
     var t = n(q.value.trim()).split(/\\s+/).filter(Boolean), c = 0;
     items.forEach(function (x) { var ok = t.every(function (w) { return x[1].indexOf(w) >= 0; }); x[0].hidden = !ok; if (ok) c++; });
-    document.querySelectorAll('.nm-kraj').forEach(function (s) { s.hidden = t.length && !s.querySelector('li:not([hidden])'); });
+    document.querySelectorAll('.nm-kraj').forEach(function (s) { s.hidden = t.length && !s.querySelector('li:not([hidden])'); if (t.length) s.open = !s.hidden; });
     res.textContent = t.length ? (c ? 'Nájdené: ' + c : 'Nič sme nenašli – skúste iné slovo.') : '';
   });
 })();
@@ -772,7 +772,7 @@ def build_nemocnice_pages(c):
                     f'<span class="nm-ct"><b>{esc(h["title"])}</b><small>{esc(h["city"])}</small>'
                     f'<span class="nm-tags">{tag}{extra_tags}{odd_tag}{"<em>intenzívna starostlivosť</em>" if jis else ""}</span></span></a></li>')
         rows = "".join(li(h) for h in hs)
-        sections.append(f'<section class="nm-kraj" id="kraj-{k.lower()}"><h2>{kn} <small class="nm-cnt">{len(hs)}</small></h2><ul class="nm-cards">{rows}</ul></section>')
+        sections.append(f'<details class="zero-group nm-kraj" id="kraj-{k.lower()}"><summary><span>{kn}</span><small>{len(hs)}</small></summary><ul class="nm-cards">{rows}</ul></details>')
     rest = ""
     if mz_rest:
         rr = "".join(f'<li>{esc(m["n"])} <small>{esc(KAT.get(m["kat"], (m["kat"],))[0])}</small> · <a href="{esc(m["pdf"])}" rel="nofollow">rozhodnutie (PDF)</a></li>'
@@ -826,7 +826,7 @@ def build_nemocnice_pages(c):
   {links_box}"""
     write("/nemocnice/", page("Nemocnice na Slovensku – oddelenia, sieť nemocníc, čakanie na operáciu",
                               f"Zoznam {len(H)} nemocníc podľa krajov: oddelenia, adresa, úroveň v sieti nemocníc MZ SR a čakanie na plánované operácie podľa ÚDZS.",
-                              "/nemocnice/", body, breadcrumb_ld([("Domov", "/"), ("Nemocnice", None)]), script=FIND_JS))
+                              "/nemocnice/", body, breadcrumb_ld([("Domov", "/"), ("Nemocnice", None)]), script=FIND_JS + c["FILTER_JS"]))
     urls.append(("/nemocnice/", "0.6"))
     n += 1
 
