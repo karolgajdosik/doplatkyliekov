@@ -70,5 +70,11 @@
     "nazov": "Čo ti musí lekárnik povedať",
     "od": "2027-01-02T15:30:00+01:00",
     "dlzka": 21
+  },
+  {
+    "id": "rok-s-doplatkami",
+    "nazov": "Čo urobil rok s doplatkami",
+    "od": "2027-01-01T15:30:00+01:00",
+    "dlzka": 34
   }
 ]
