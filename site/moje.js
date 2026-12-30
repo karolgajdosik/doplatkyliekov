@@ -105,6 +105,7 @@
     var t = b.querySelector('.mine-label');
     var lg = document.documentElement.lang;
     var lbl = { hu: ['Elmentve a Gyógyszereim közé', 'Mentés a Gyógyszereim közé'], uk: ['Збережено в Моїх ліках', 'Зберегти в Мої ліки'] }[lg] || ['Uložené v Mojich liekoch', 'Pridať do Mojich liekov'];
+    if (b.closest('.lk-tl')) lbl = { hu: ['Gyógyszereim között', 'Gyógyszereim közé'], uk: ['У Моїх ліках', 'До Моїх ліків'] }[lg] || ['V Mojich liekoch', 'Do Mojich liekov'];
     var who = profiles().list.length > 1 ? ' (' + curProfile().name + ')' : '';
     if (t) t.textContent = (on ? lbl[0] : lbl[1]) + who;
   }

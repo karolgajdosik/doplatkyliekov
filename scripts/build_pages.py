@@ -34,7 +34,7 @@ DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
              "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "podmienky-pouzivania", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku", "ockovanie",
-             "vyhodnejsie-balenie", "prehliadky", "nove-ambulancie", "pozor-z-letaka"]
+             "vyhodnejsie-balenie", "prehliadky", "nove-ambulancie", "pozor-z-letaka", "kviz"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
 # odborný garant obsahu (farmaceut): ("Meno Priezvisko", "PharmDr., farmaceut v lekárni …") – zatiaľ nie je
@@ -244,7 +244,7 @@ def year_calc(p, cheapest):
     <label class="yc-dose">Koľko {esc(many)} užívate denne
       <span class="yc-input"><button type="button" data-step="-0.5" aria-label="Menej">−</button><input type="number" inputmode="decimal" min="0.25" max="20" step="0.25" value="1" aria-label="Počet denne"><button type="button" data-step="0.5" aria-label="Viac">+</button></span>
     </label>
-    <p class="yc-out">Balenie ({ks} {esc(many if ks >= 5 else one)}) vám vydrží <b data-yc="days">{ks} dní</b>. Za rok spotrebujete približne <b data-yc="packs">{packs:.1f}</b> balenia a doplatíte <b class="big-num" data-yc="year">{eur(year)}</b>.</p>
+    <p class="yc-out">Balenie ({ks} {esc(many if ks >= 5 else one)}) vám vydrží <b data-yc="days">{ks} dní</b>. Za rok spotrebujete približne <b data-yc="packs">{str(round(packs, 1)).removesuffix(".0").replace(".", ",")}</b> balenia a doplatíte <b class="big-num" data-yc="year">{eur(year)}</b>.</p>
     {best_html}
     <p class="hint">Orientačný výpočet pri nepretržitom užívaní 365 dní a dnešnom doplatku. Dávkovanie vždy určuje lekár.</p>
   </section>"""
@@ -360,7 +360,7 @@ MENU = [
                       ("/lekarne/", "Mapa: lekárne, lekári, pohotovosti"), ("/nemocnice/", "Nemocnice"), ("/telo/", "3D telo")], "top"),
     ("Lieky a pomôcky", [("/choroby/", "Lieky podľa ochorenia"), ("/lieky/", "Účinné látky"), ("/skupiny/", "Lieky podľa skupín"),
                          ("/zmeny/", "Zmeny doplatkov"), ("/vyhodnejsie-balenie/", "Výhodnejšie balenie"), ("/pozor-z-letaka/", "Šoférovanie a alkohol pri liekoch"), ("/ochranny-limit/", "Ochranný limit – vrátenie doplatkov"), ("/liek-na-vynimku/", "Liek na výnimku"), ("/vyhody-poistovni/", "Výhody poisťovní"), ("/vypadky/", "Výpadky liekov"), ("/upozornenia-sukl/", "Stiahnuté lieky a oznamy ŠÚKL"),
-                         ("/pomocky/", "Zdravotnícke pomôcky"), ("/dieteticke-potraviny/", "Dietetické potraviny"), ("/asistent/", "AI asistent")], "list"),
+                         ("/pomocky/", "Zdravotnícke pomôcky"), ("/dieteticke-potraviny/", "Dietetické potraviny"), ("/asistent/", "AI asistent"), ("/kviz/", "Kvíz Nočná lekáreň")], "list"),
     ("Lekári a zdravotníctvo", [("/kto-je-moj-lekar/", "Kto je môj obvodný lekár"), ("/nemocnice/", "Nemocnice"), ("/cakacie-lehoty/", "Čakanie na operáciu"), ("/kvalita-nemocnic/", "Kvalita nemocníc"),
                                 ("/dostupnost-lekarov/", "Dostupnosť lekárov v okresoch"), ("/nove-ambulancie/", "Nové ambulancie"), ("/prehliadky/", "Prehliadky zadarmo podľa veku"), ("/zubar/", "Zubár: čo je hradené"), ("/ockovanie/", "Očkovanie"), ("/kupele/", "Kúpele"),
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
@@ -402,7 +402,8 @@ LIEKY_MENU = [
                         ("/dieteticke-potraviny/", "Dietetické potraviny", "dojčenská a enterálna výživa", "bottle", "dp"),
                         ("/pozor-z-letaka/", "Šoférovanie a alkohol", "čo píše príbalový leták", "alert", ""),
                         ("/upozornenia/sprava/", "Upozornenia e-mailom", "keď sa zmení cena vášho lieku", "bell", "free"),
-                        ("/asistent/", "Opýtať sa AI", "vlastnými slovami", "spark", "ai")]),
+                        ("/asistent/", "Opýtať sa AI", "vlastnými slovami", "spark", "ai"),
+                        ("/kviz/", "Kvíz Nočná lekáreň", "rozsvieťte osem regálov", "pill", "")]),
 ]
 LP_CONDS = [("vysoky-krvny-tlak", "Tlak"), ("cholesterol", "Cholesterol"), ("cukrovka", "Cukrovka"), ("riedenie-krvi", "Riedenie krvi"),
             ("bolest-zapal", "Bolesť"), ("alergia", "Alergia"), ("astma-chochp", "Astma")]
@@ -747,6 +748,7 @@ def crumbs_l(L, items):
 
 def drug_page_l(L, c):
     """Stránka lieku v jazyku L; c = údaje pripravené pre slovenskú stránku."""
+    import build_liek as bl
     p, g, items, cheapest, saving, pk = c["p"], c["g"], c["items"], c["cheapest"], c["saving"], c["pk"]
     D = L["drug"]
     rows = []
@@ -772,27 +774,26 @@ def drug_page_l(L, c):
         clink = f'<a href="{D}{esc(cheapest["slug"])}/">{esc(cheapest["name"])}</a>'
         verdict = (f'<div class="verdict"><p>{L["verdict_save"].format(name=esc(p["name"]), dop=eur(p["dop"]), clink=clink, cdop=eur(cheapest["dop"]))}</p>'
                    f'<div class="big">−{eur(saving)}<small>{L["per_pack"]}</small></div>'
-                   f'<p class="pharm-row">{pharm_button(p, cheapest, L["pharm_btn"])}<small>{L["pharm_hint"]}</small></p></div>')
+                   f'<p class="pharm-row"><small>{L["pharm_hint"]}</small></p></div>')
     elif len(items) > 1:
         desc = L["desc_cheap"].format(name=p["name"], pk=pk, dop=eur(p["dop"]), s=g["s"])
         verdict = f'<div class="verdict none"><p>{L["verdict_cheap"].format(name=esc(p["name"]), dop=eur(p["dop"]))}</p></div>'
     else:
         desc = L["desc_single"].format(name=p["name"], pk=pk, dop=eur(p["dop"]), konc=eur(p["konc"]), s=g["s"])
         verdict = f'<div class="verdict none"><p>{L["verdict_single"].format(name=esc(p["name"]))}</p></div>'
-    alerts = []
+    upo = ""
     vstate, nxt, change = c["vstate"], c["nxt"], c["change"]
     if vstate and vstate.get("stav") in ("R", "Z", "PR", "PZ"):
         alts_av = [x for x in c["available"] if x is not p]
         extra = L["vyp_alt"].format(link=f'<a href="{D}{esc(alts_av[0]["slug"])}/">{esc(alts_av[0]["name"])}</a>', dop=eur(alts_av[0]["dop"])) if alts_av else ""
-        alerts.append(f'<div class="alert warn"><strong>{L["vyp"][vstate["stav"]]}</strong><p>{L["vyp_text"].format(od=L["date"](vstate["od"]), extra=extra)}</p></div>')
+        upo += bl.skratka(L["vyp"][vstate["stav"]], L["vyp_text"].format(od=L["date"](vstate["od"]), extra=extra))
     if change and nxt:
         nd = L["date"](nxt["platnostIso"])
         if change["gone"]:
-            alerts.append(f'<div class="alert warn"><strong>{L["gone_title"].format(nd=nd)}</strong><p>{L["gone_text"]}</p></div>')
+            upo += bl.skratka(L["gone_title"].format(nd=nd), L["gone_text"])
         elif change["diff"] is not None and abs(change["diff"]) >= 0.01:
             up = change["diff"] > 0
-            alerts.append(f'<div class="alert {"warn" if up else "good"}"><strong>{L["change_title"].format(nd=nd, verb=L["up"] if up else L["down"], dop=eur(change["dop"]))}</strong>'
-                          f'<p>{L["change_now"].format(dop=eur(p["dop"]))}</p></div>')
+            upo += bl.skratka(L["change_title"].format(nd=nd, verb=L["up"] if up else L["down"], dop=eur(change["dop"])), L["change_now"].format(dop=eur(p["dop"])))
     hist = ""
     if c["chart"]:
         vals = [v for _, v in c["points"]]
@@ -824,15 +825,9 @@ def drug_page_l(L, c):
     from urllib.parse import quote as _q
     ai = "".join(f'<a rel="nofollow" href="{L["ai"]}?kod={esc(p["kod"])}&amp;q={_q(q)}">{esc(q)}</a>' for q in L["qs"])
     notes = "".join(f'<div class="note"><h3>{esc(h)}</h3><p>{esc(t)}</p></div>' for h, t in L["notes"])
-    body = f"""{crumbs_l(L, [(L["home_lbl"], L["root"]), (g["s"], None)])}
-  <section class="intro has-3d">
-    <p class="eyebrow">{L["eyebrow"]}</p>
-    <h1 class="page-h1">{esc(p['name'])}</h1>
-    <p class="page-sub">{esc(p['pack'])}</p>
-    {fig3d(p['pack'], g['a'], eager=True, note=L["illus_note"], alt=L["illus_note"] + " – " + p["name"])}
-    {mine_button(p).replace("Pridať do Mojich liekov", L["mine_add"])}
-  </section>
-    {"".join(alerts)}
+    tlac = ((pharm_button(p, cheapest, L["pharm_btn"]) if saving > 0.005 else "")
+            + mine_button(p).replace("Pridať do Mojich liekov", L["mine_short"]))
+    porovnanie = f"""
   <section class="slip">
     <div class="slip-head">
       <p class="eyebrow">{L["subst_eyebrow"]}</p>
@@ -847,12 +842,20 @@ def drug_page_l(L, c):
     {verdict}
     <ul class="rows">{''.join(rows)}</ul>
     <p class="slip-foot">{L["slip_foot"].format(n=len(items))}</p>
-  </section>
-{hist}
+  </section>"""
+    o_lieku = f"""
   <section class="card">
     <h2>{L["about_h"]}</h2>
     <dl class="facts-dl">{"".join(f"<dt>{esc(k)}</dt><dd>{v}</dd>" for k, v in facts)}</dl>
+  </section>"""
+    o_lieku += fig3d(p['pack'], g['a'], note=L["illus_note"], alt=L["illus_note"] + " – " + p["name"])
+    body = f"""{crumbs_l(L, [(L["home_lbl"], L["root"]), (g["s"], None)])}
+  <section class="intro lk-h">
+    <h1 class="page-h1">{esc(p['name'])}</h1>
+    <p class="page-sub">{esc(g['s'])} <small>({esc(short_pack(p['pack']))})</small></p>
   </section>
+{bl.hlava(p, items, cheapest, eur, tlac, upo, L["lk"], D)}
+{bl.zalozky([("porovnanie", L["zal"][0], porovnanie), ("rok", L["zal"][1], hist), ("liek", L["zal"][2], o_lieku)], L["zal_aria"])}
   <section class="card ai-card">
     <h2>{IC["spark"]}{L["ai_h"]}</h2>
     <nav class="cond-chips" aria-label="{esc(L["ai_aria"])}">{ai}</nav>
@@ -864,7 +867,7 @@ def drug_page_l(L, c):
     path = D + p["slug"] + "/"
     # noindex (8. 12. 2026): ~9 tisíc preložených šablónových stránok liekov po novembrovom core update ťahalo dole kvalitu webu;
     # stránky ostávajú pre ľudí (prepínač jazyka), Google indexuje len slovenské
-    write(path, page_l(L, L["drug_title"].format(name=p["name"], pk=pk), desc, path, body, alt_paths("drug", p["slug"]), og=c["og"], noindex=True))
+    write(path, page_l(L, L["drug_title"].format(name=p["name"], pk=pk), desc, path, body, alt_paths("drug", p["slug"]), script=bl.SKRIPTY, og=c["og"], noindex=True))
     return path
 
 
@@ -1457,8 +1460,8 @@ def ai_card(p):
 def extract_css():
     from build_nemocnice_pages import CSS as NM_CSS
     from build_telo import CSS as TELO_CSS
-    import build_balenie, build_nove_ambulancie, build_pozor, build_prehliadky  # noqa: E401
-    return EXTRA_CSS + NM_CSS + TELO_CSS + build_balenie.CSS + build_prehliadky.CSS + build_nove_ambulancie.CSS + build_pozor.CSS
+    import build_balenie, build_kviz, build_liek, build_nove_ambulancie, build_pozor, build_prehliadky, build_zmeny3d  # noqa: E401
+    return EXTRA_CSS + NM_CSS + TELO_CSS + build_balenie.CSS + build_prehliadky.CSS + build_nove_ambulancie.CSS + build_pozor.CSS + build_liek.CSS + build_kviz.CSS + build_zmeny3d.CSS
 
 
 PLATNOST = ""
@@ -1470,7 +1473,7 @@ BUILD_ISO = dt.date.today().isoformat()  # dátum zostavenia = posledná aktuali
 # Na nový rok stačí doplniť jeden riadok (priemerná mzda vychádza začiatkom marca). scripts/kontrola_zoznamov.py upozorní, keď chýba,
 # a skontroluje, že tabuľka PMMZ vo functions/api/asistent.js má rovnaké čísla.
 # deň poslednej úpravy textov alebo šablóny na všetkých stránkach (lastmod v mape stránok); pri väčšej úprave posunúť
-STRANKY_UPRAVENE = "2026-12-29"
+STRANKY_UPRAVENE = "2026-12-30"
 
 PMMZ = {
     2026: 1524.00,  # priemerná mzda za rok 2024
@@ -1776,7 +1779,7 @@ NOTES = """
 ASSET_VER = {}  # verzie štýlov a skriptov podľa obsahu, aby prehliadač ani aplikácia nepoužili starú verziu
 
 
-MINIFY = ("style.css", "assets/pages.css", "hladaj.js", "ceny.js", "ui.js", "moje.js", "limit.js", "sprava.js", "asistent.js", "foto.js", "moje2.js", "sync.js", "qr.js", "lekarne.js", "pomocky.js", "obvod.js", "telo.js", "videa.js")
+MINIFY = ("style.css", "assets/pages.css", "hladaj.js", "ceny.js", "ui.js", "moje.js", "limit.js", "sprava.js", "asistent.js", "foto.js", "moje2.js", "sync.js", "qr.js", "lekarne.js", "pomocky.js", "obvod.js", "telo.js", "videa.js", "scena.js", "liek.js", "kviz.js", "zmeny.js")
 
 
 def minify_assets():
@@ -1825,7 +1828,7 @@ def inline_home_css():
 
 def compute_versions():
     import hashlib
-    for name in ("style.css", "assets/pages.css", "hladaj.js", "ceny.js", "ui.js", "moje.js", "limit.js", "sprava.js", "asistent.js", "foto.js", "moje2.js", "sync.js", "qr.js", "lekarne.js", "pomocky.js", "obvod.js", "telo.js", "videa.js"):
+    for name in ("style.css", "assets/pages.css", "hladaj.js", "ceny.js", "ui.js", "moje.js", "limit.js", "sprava.js", "asistent.js", "foto.js", "moje2.js", "sync.js", "qr.js", "lekarne.js", "pomocky.js", "obvod.js", "telo.js", "videa.js", "scena.js", "liek.js", "kviz.js", "zmeny.js"):
         f = SITE / name
         if f.exists():
             ASSET_VER["/" + name] = hashlib.sha1(f.read_bytes()).hexdigest()[:10]
@@ -2138,6 +2141,7 @@ def build():
                 "PZ": ("Ohlásené ukončenie dodávok", f"Držiteľ registrácie ohlásil ukončenie dodávok od {od}.")}.get(s)
 
     import build_balenie as bb
+    import build_liek as bl
     import build_pozor as bp
     bal_rows = bb.porovnania(groups, vyp, is_chronic)
     bal_kod = {k: r_ for r_ in bal_rows for k in r_["kody"]}
@@ -2166,7 +2170,6 @@ def build():
                        f'<strong><a href="/liek/{esc(cheapest["slug"])}/">{esc(cheapest["name"])}</a></strong> za {eur(cheapest["dop"])}.</p>'
                        f'<div class="big">−{eur(saving)}<small>na jednom balení</small></div>'
                        + (year_save(saving) if is_chronic(g) else "")
-                       + f'<p class="pharm-row">{pharm_button(p, cheapest)}<small>Ukážte lekárnikovi na mobile, o ktorý liek ide.</small></p>'
                        + share_row(p, cheapest, saving) + '</div>')
         elif len(items) > 1:
             desc = (f"{p['name']} ({pk}): cena {eur(p['konc'])}, doplatok {eur(p['dop'])}. Patrí medzi najlacnejšie lieky s látkou "
@@ -2184,7 +2187,7 @@ def build():
         # nový zoznam už zverejnený: verdikt aj na ďalší mesiac (najlacnejšia náhrada sa môže zmeniť)
         nv_html, nv_qa = next_verdict(p, g, change)
         if nv_html:
-            cut = next((verdict.find(m) for m in ('<div class="year-save"', '<p class="pharm-row">') if m in verdict), -1)
+            cut = next((verdict.find(m) for m in ('<div class="year-save"', '<div class="share-row"') if m in verdict), -1)
             verdict = verdict[:cut] + nv_html + verdict[cut:] if cut > 0 else verdict[:-len("</div>")] + nv_html + "</div>"
 
         # časté otázky: odpovedajú presne na dopyty „<liek> cena“, „<liek> doplatok“, „<liek> náhrada“
@@ -2233,7 +2236,7 @@ def build():
                 f'<div class="track"><i style="width:{width}%"></i></div></li>')
 
         # upozornenia
-        alerts = []
+        alerts, upo = [], ""
         if vt:
             extra = ""
             alts = [x for x in available if x is not p]
@@ -2241,19 +2244,16 @@ def build():
                 a0 = alts[0]
                 extra = (f' Dostupná alternatíva s rovnakou látkou: <a href="/liek/{esc(a0["slug"])}/">{esc(a0["name"])}</a> '
                          f'(doplatok {eur(a0["dop"])}).')
-            alerts.append(f'<div class="alert warn"><strong>{vt[0]}</strong><p>{esc(vt[1])}{extra} '
-                          f'Zdroj: <a href="{SUKL_VYPADKY}" rel="nofollow">hlásenia ŠÚKL</a>.</p></div>')
+            upo += bl.skratka(f'{vt[0]} od {sk_date(vstate["od"])}', f'{esc(vt[1])}{extra} Zdroj: <a href="{SUKL_VYPADKY}" rel="nofollow">hlásenia ŠÚKL</a>.')
         if change and nxt:
             nd = sk_date_long(nxt["platnostIso"])
             if change["gone"]:
-                alerts.append(f'<div class="alert warn"><strong>Od {nd} liek v zozname hradených liekov nie je</strong>'
-                              f'<p>Poisťovňa ho od tohto dátumu nemusí hradiť. Poraďte sa s lekárom o náhrade.</p></div>')
+                upo += bl.skratka(f'Od {nd} liek v zozname hradených liekov nie je', 'Poisťovňa ho od tohto dátumu nemusí hradiť. Poraďte sa s lekárom o náhrade.')
             elif change["diff"] is not None and abs(change["diff"]) >= 0.01:
                 up = change["diff"] > 0
-                alerts.append(f'<div class="alert {"warn" if up else "good"}"><strong>Od {nd} doplatok '
-                              f'{"stúpne" if up else "klesne"} na {eur(change["dop"])}</strong>'
-                              f'<p>Dnes {eur(p["dop"])}, {"o " + eur(abs(change["diff"])) + (" viac" if up else " menej")} na balení. '
-                              f'Údaj je z nového zoznamu ministerstva, ktorý už bol zverejnený.</p></div>')
+                upo += bl.skratka(f'Od {nd} doplatok {"stúpne" if up else "klesne"} na {eur(change["dop"])}',
+                                  f'Dnes {eur(p["dop"])}, {"o " + eur(abs(change["diff"])) + (" viac" if up else " menej")} na balení. '
+                                  f'Údaj je z nového zoznamu ministerstva, ktorý už bol zverejnený.')
         for r in oz_recalls.get(p["kod"], [])[:2]:
             alerts.insert(0, build_oznamy.recall_alert(r, esc))
         for d_ in oz_dhpc.get(p["kod"], [])[:2]:
@@ -2396,15 +2396,12 @@ def build():
         if chain:
             crumb_items.append((chain[-1][1], f"/skupina/{chain[-1][0].lower()}/"))
         crumb_items += [(g["s"], s_url), (p["name"], None)]
-        body = f"""{crumbs(crumb_items)}
-  <section class="intro has-3d">
-    {fig3d(p['pack'], g['a'], alt_name=p['name'], eager=True)}
-    <p class="eyebrow">Cena a doplatok</p>
-    <h1 class="page-h1">{esc(p['name'])}</h1>
-    <p class="page-sub">{esc(p['pack'])}</p>
-    {mine_button(p)}
-  </section>
-    {alerts_html}
+        ks = pack_count(p["pack"])
+        kusy = f"{ks} {unit_words(p['pack'])[1] if ks >= 5 else 'ks'}, " if ks else ""
+        tlac = (pharm_button(p, cheapest) if saving > 0.005 else "") + mine_button(p).replace("Pridať do Mojich liekov", "Do Mojich liekov")
+        if saving <= 0.005:
+            tlac += '<a class="btn-ghost" href="#upozornenie">Upozorniť na zmenu</a>'
+        porovnanie = f"""
   <section class="slip">
     <div class="prices prices-top{' has-ring' if price_ring(p) else ''}">{price_ring(p)}
       <div><span>Cena v lekárni</span><b>{eur(p['konc'])}</b></div>
@@ -2421,20 +2418,25 @@ def build():
     <p class="slip-foot">Porovnanie liekov s rovnakou účinnou látkou, silou a veľkosťou balenia ({plural_lieky(len(items))}). Doplatok je maximálna suma v lekárni.</p>
     <p class="slip-foot src-line">Zdroj: Zoznam kategorizovaných liekov MZ SR platný od {esc(PLATNOST)} · Aktualizované {sk_date(BUILD_ISO)} · <a href="/ako-pocitame/">Ako počítame</a></p>
   </section>
-{alert_form(p["kod"], heading="Upozorníme vás, keď sa doplatok zmení", compact=True)}
-{print_doc(p, g, items, PLATNOST) if saving > 0.005 else ""}
-  {f'<section class="purpose-wrap">{purpose}</section>' if purpose else ''}
-{year_calc(p, cheapest)}
-{bb.karta_balenia(p, bal_kod[p["kod"]], esc, eur, {"tbl": "tablete", "cps": "kapsule"}.get(p["pack"][:3], "dávke")) if p["kod"] in bal_kod else ""}
-{hist_html}
-{presc_html}
-{about_html}
-{bp.karta_pozor(pozor.get(pil_map.get(p["kod"], "")), esc, sukl_url(p["kod"]))}
-{letak_card(p) if p["kod"] in pil_map else ""}
   <section class="card ceny-card" data-ceny="{esc(p['kod'])}" data-max="{'' if p['dop'] is None else p['dop']}" hidden>
     <h2>Koľko ľudia naozaj zaplatili</h2>
     <div class="ceny-out"><p class="hint">Načítavam…</p></div>
+  </section>"""
+        yc_html = year_calc(p, cheapest)
+        bal_html = bb.karta_balenia(p, bal_kod[p["kod"]], esc, eur, {"tbl": "tablete", "cps": "kapsule"}.get(p["pack"][:3], "dávke")) if p["kod"] in bal_kod else ""
+        pil_html = ((bp.karta_pozor(pozor.get(pil_map.get(p["kod"], "")), esc, sukl_url(p["kod"])) or "")
+                    + (letak_card(p) if p["kod"] in pil_map else ""))
+        body = f"""{crumbs(crumb_items)}
+  <section class="intro lk-h">
+    <h1 class="page-h1">{esc(p['name'])}</h1>
+    <p class="page-sub">{kusy}{esc(g['s'][:1].lower() + g['s'][1:])} <small>({esc(short_pack(p['pack']))})</small></p>
   </section>
+    {alerts_html}
+{bl.hlava(p, items, cheapest, eur, tlac, upo)}
+{bl.zalozky([("porovnanie", "Porovnanie", porovnanie), ("rok", "Za rok" if yc_html else "Vývoj", yc_html + bal_html + hist_html), ("letak", "Leták", pil_html),
+             ("liek", "O lieku", presc_html + about_html + (f'<section class="purpose-wrap">{purpose}</section>' if purpose else "") + fig3d(p['pack'], g['a'], alt_name=p['name']))])}
+{print_doc(p, g, items, PLATNOST) if saving > 0.005 else ""}
+{alert_form(p["kod"], heading="Upozorníme vás, keď sa doplatok zmení", compact=True)}
 {faq_html}
 {ai_card(p)}
 {feedback_box(p["kod"])}
@@ -2456,7 +2458,7 @@ def build():
                              "code": {"@type": "MedicalCode", "codeValue": g["a"], "codingSystem": "ATC"}}}
         if chain:
             drug_ld["keywords"] = ", ".join([g["s"], chain[-1][1]])
-        write(path, page(title, desc, path, body, [breadcrumb_ld(crumb_items), drug_ld, faq_ld], script='<script src="/ceny.js" defer></script>', og=f"/og/latka/{subst_slug[g['s']]}.jpg", alts=alt_paths("drug", p["slug"]), hreflang=False))
+        write(path, page(title, desc, path, body, [breadcrumb_ld(crumb_items), drug_ld, faq_ld], script='<script src="/ceny.js" defer></script>' + bl.SKRIPTY, og=f"/og/latka/{subst_slug[g['s']]}.jpg", alts=alt_paths("drug", p["slug"]), hreflang=False))
         # --- cudzojazyčné verzie stránky lieku ---
         ctx = {"p": p, "g": g, "items": items, "cheapest": cheapest, "saving": saving, "pk": pk, "vyp": vyp, "max_dop": max_dop,
                "vstate": vstate, "nxt": nxt, "change": change, "available": available, "chart": chart, "points": points,
@@ -2650,6 +2652,7 @@ def build():
     # --- zmeny od budúceho mesiaca ---
     crumb_items = [("Domov", "/"), ("Zmeny doplatkov", None)]
     zm_counts = None
+    import build_zmeny3d as bz
     zm_ups = zm_downs = zm_gone = []
     zm_file = DATA / "zmeny_posledne.json"
     zm_last = load("zmeny_posledne.json")
@@ -2674,15 +2677,10 @@ def build():
         zm_counts = (len(ups), len(downs), len(gone), sk_date(nxt["platnostIso"]))
         zm_ups, zm_downs, zm_gone = ups, downs, gone
 
-        def change_list(lst, cls):
-            return "".join(
-                f'<li><div class="gline"><a href="/liek/{esc(p["slug"])}/">{esc(p["name"])}</a>'
-                f'<span class="mono {cls}">{"+" if d > 0 else "−"}{eur(abs(d))}</span>'
-                f'<small>{esc(short_pack(p["pack"]))} · {eur(p["dop"])} → {eur(c["dop"])}</small></div></li>'
-                for d, g, p, c in lst[:150])
-        gone_html = "".join(
-            f'<li><div class="gline"><a href="/liek/{esc(p["slug"])}/">{esc(p["name"])}</a><span class="mono">{eur(p["dop"])}</span>'
-            f'<small>{esc(short_pack(p["pack"]))} · {esc(g["s"])}</small></div></li>' for g, p in gone[:200])
+        _z = lambda g, p, c=None: (p["slug"], p["name"], short_pack(p["pack"]), g["s"], p["dop"], c["dop"] if c else None, g["a"][:1])
+        zm_sekcia = bz.sekcia([_z(g, p, c) for _, g, p, c in ups], [_z(g, p, c) for _, g, p, c in downs], [_z(g, p) for g, p in gone], eur,
+                              ("Doplatok stúpne", "Doplatok klesne", "Vypadnú zo zoznamu"),
+                              f"Tieto lieky poisťovňa od {nd} nemusí hradiť. Nové lieky v zozname: {len(new_kods)}.")
         body = f"""{crumbs(crumb_items)}
   <section class="intro">
     <p class="eyebrow">Nový zoznam platí od {nd}</p>
@@ -2690,15 +2688,13 @@ def build():
     <p class="page-sub">Ministerstvo zverejňuje zoznam hradených liekov vopred. Porovnali sme ho s aktuálnym zoznamom. Vyšší doplatok: {plural_lieky(len(ups))}, nižší doplatok: {plural_lieky(len(downs))}, vypadne zo zoznamu: {plural_lieky(len(gone))}.</p>
   </section>
   {('<p><a class="btn-ghost" href="/co-sa-meni-od-1-januara-' + nxt["platnostIso"][:4] + '/">Čo sa mení od 1. januára ' + nxt["platnostIso"][:4] + ': lieky, pomôcky, limit →</a></p>') if nxt["platnostIso"][5:7] == "01" else ""}
-  <section class="card"><h2>Doplatok stúpne ({len(ups)})</h2><ul class="glist">{change_list(ups, "up") or "<li>Žiadne zvýšenia.</li>"}</ul>{'<p class="hint">Zobrazených 150 najväčších zmien.</p>' if len(ups) > 150 else ''}</section>
-  <section class="card"><h2>Doplatok klesne ({len(downs)})</h2><ul class="glist">{change_list(downs, "down") or "<li>Žiadne zníženia.</li>"}</ul>{'<p class="hint">Zobrazených 150 najväčších zmien.</p>' if len(downs) > 150 else ''}</section>
-  <section class="card"><h2>Vypadnú zo zoznamu ({len(gone)})</h2><p class="hint">Tieto lieky poisťovňa od {nd} nemusí hradiť. Nové lieky v zozname: {len(new_kods)}.</p><ul class="glist">{gone_html or "<li>Žiadne.</li>"}</ul></section>
+  {zm_sekcia}
   {zm_article}"""
         desc = (f"Zmeny doplatkov za lieky od {nd}: vyšší doplatok {plural_lieky(len(ups))}, nižší {plural_lieky(len(downs))}, "
                 f"zo zoznamu vypadne {plural_lieky(len(gone))}. Podľa nového zoznamu ministerstva.")
-        write("/zmeny/", page(f"Zmeny doplatkov za lieky od {nd}", desc, "/zmeny/", body, breadcrumb_ld(crumb_items)))
+        write("/zmeny/", page(f"Zmeny doplatkov za lieky od {nd}", desc, "/zmeny/", body, breadcrumb_ld(crumb_items), script=bz.SKRIPTY))
         # uloží sa celý zoznam zmien: keď nový zoznam začne platiť, predošlé doplatky a vyradené lieky už v dátach nie sú
-        _r = lambda g, p, c=None: [p["slug"], p["name"], short_pack(p["pack"]), g["s"], p["dop"], c["dop"] if c else None]
+        _r = lambda g, p, c=None: [p["slug"], p["name"], short_pack(p["pack"]), g["s"], p["dop"], c["dop"] if c else None, g["a"][:1]]
         zm_file.write_text(json.dumps({"platnost": nxt["platnostIso"], "nove": len(new_kods),
                                        "up": [_r(g, p, c) for _, g, p, c in ups], "down": [_r(g, p, c) for _, g, p, c in downs],
                                        "gone": [_r(g, p) for g, p in gone]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -2706,16 +2702,11 @@ def build():
         nd = sk_date_long(cur_iso)
         n_u, n_d, n_g = len(zm_last["up"]), len(zm_last["down"]), len(zm_last["gone"])
 
-        def past_list(rows, cls):
-            return "".join(
-                f'<li><div class="gline"><a href="/liek/{esc(sl)}/">{esc(nm)}</a>'
-                f'<span class="mono {cls}">{"+" if b > a else "−"}{eur(abs(round(b - a, 2)))}</span>'
-                f'<small>{esc(pk_)} · {eur(a)} → {eur(b)}</small></div></li>' for sl, nm, pk_, _, a, b in rows[:150])
-        gone_html = "".join(f'<li><div class="gline"><a href="/liek/{esc(sl)}/">{esc(nm)}</a><small>{esc(pk_)} · {esc(s_)}</small></div></li>'
-                            for sl, nm, pk_, s_, _, _ in zm_last["gone"][:200])
+        _atc = {g["s"]: g["a"][:1] for g in groups}  # staršie uložené zmeny nemajú skupinu ATC
+        zm_sekcia = bz.sekcia(*([(*x[:6], x[6] if len(x) > 6 else _atc.get(x[3], "")) for x in zm_last[k]] for k in ("up", "down", "gone")), eur,
+                              ("Doplatok stúpol", "Doplatok klesol", "Vypadli zo zoznamu"), f"Nové lieky v zozname: {zm_last['nove']}.")
         ny_link = (f'<p><a class="btn-ghost" href="/co-sa-meni-od-1-januara-{cur_iso[:4]}/">Čo sa zmenilo od 1. januára {cur_iso[:4]}: '
                    'lieky, pomôcky, limit →</a></p>') if cur_iso[5:7] == "01" else ""
-        more = '<p class="hint">Zobrazených 150 najväčších zmien.</p>'
         body = f"""{crumbs(crumb_items)}
   <section class="intro">
     <p class="eyebrow">Zoznam platný od {nd}</p>
@@ -2723,13 +2714,11 @@ def build():
     <p class="page-sub">Porovnali sme aktuálny zoznam hradených liekov s predchádzajúcim mesiacom. Vyšší doplatok: {plural_lieky(n_u)}, nižší doplatok: {plural_lieky(n_d)}, zo zoznamu vypadlo: {plural_lieky(n_g)}. Zmeny na ďalší mesiac doplníme, keď ministerstvo zverejní nový zoznam.</p>
   </section>
   {ny_link}
-  <section class="card"><h2>Doplatok stúpol ({n_u})</h2><ul class="glist">{past_list(zm_last["up"], "up") or "<li>Žiadne zvýšenia.</li>"}</ul>{more if n_u > 150 else ""}</section>
-  <section class="card"><h2>Doplatok klesol ({n_d})</h2><ul class="glist">{past_list(zm_last["down"], "down") or "<li>Žiadne zníženia.</li>"}</ul>{more if n_d > 150 else ""}</section>
-  <section class="card"><h2>Vypadli zo zoznamu ({n_g})</h2><p class="hint">Nové lieky v zozname: {zm_last["nove"]}.</p><ul class="glist">{gone_html or "<li>Žiadne.</li>"}</ul></section>
+  {zm_sekcia}
   {zm_article}"""
         write("/zmeny/", page(f"Zmeny doplatkov za lieky od {nd}",
                               f"Zmeny doplatkov za lieky od {nd}: doplatok stúpol pri {pri_l(n_u)}, klesol pri {pri_l(n_d)}, "
-                              f"zo zoznamu vypadlo {plural_lieky(n_g)}. Podľa zoznamu ministerstva.", "/zmeny/", body, breadcrumb_ld(crumb_items)))
+                              f"zo zoznamu vypadlo {plural_lieky(n_g)}. Podľa zoznamu ministerstva.", "/zmeny/", body, breadcrumb_ld(crumb_items), script=bz.SKRIPTY))
     else:
         body = f"""{crumbs(crumb_items)}
   <section class="intro">
@@ -3466,7 +3455,7 @@ def build():
     <h2>Kto spracúva údaje</h2>
     <p>Prevádzkovateľom webu doplatkyliekov.sk a prevádzkovateľom osobných údajov je {esc(OPERATOR + OPERATOR_INFO)}, kontakt: <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>
     <h2>Prehliadanie webu</h2>
-    <p>Web nepoužíva cookies ani iné nástroje na sledovanie alebo reklamu. Návštevnosť meriame službou Cloudflare Web Analytics, ktorá nepoužíva cookies, neukladá nič do vášho zariadenia, nevytvára profily návštevníkov a poskytuje nám len súhrnné údaje (napríklad počet zobrazení stránok). Keď vyhľadávanie lieku, pomôcky alebo potraviny nič nenájde, uložíme anonymne len hľadaný výraz a počet za mesiac (bez IP adresy, času či iného údaju o vás), aby sme vedeli doplniť, čo na webe chýba; výrazy podobné e-mailu alebo dlhému číslu sa neukladajú. Rovnako anonymne počítame odpovede na otázku „Pomohla vám táto stránka?“ (len kód lieku a áno/nie). Hosting zabezpečuje Cloudflare, Inc., ktorý pri doručovaní stránok technicky spracúva IP adresy na zabezpečenie a ochranu pred útokmi.</p>
+    <p>Web nepoužíva cookies ani iné nástroje na sledovanie alebo reklamu. Návštevnosť meriame službou Cloudflare Web Analytics, ktorá nepoužíva cookies, neukladá nič do vášho zariadenia, nevytvára profily návštevníkov a poskytuje nám len súhrnné údaje (napríklad počet zobrazení stránok). Keď vyhľadávanie lieku, pomôcky alebo potraviny nič nenájde, uložíme anonymne len hľadaný výraz a počet za mesiac (bez IP adresy, času či iného údaju o vás), aby sme vedeli doplniť, čo na webe chýba; výrazy podobné e-mailu alebo dlhému číslu sa neukladajú. Rovnako anonymne počítame odpovede na otázku „Pomohla vám táto stránka?“ (len kód lieku a áno/nie). Hosting zabezpečuje Cloudflare, Inc., ktorý pri doručovaní stránok technicky spracúva IP adresy na zabezpečenie a ochranu pred útokmi. V kvíze Nočná lekáreň počítame len to, koľko hier sa za mesiac spustilo a dohralo, bez odpovedí a bez údajov o vás.</p>
     <h2>Údaje uložené vo vašom zariadení</h2>
     <p>Niektoré funkcie, o ktoré sami požiadate, si ukladajú údaje do úložiska vášho prehliadača (localStorage). Ide o ukladanie nevyhnutné na poskytnutie funkcie, ktorú výslovne požadujete, preto podľa § 109 ods. 8 zákona č. 452/2021 Z. z. o elektronických komunikáciách nevyžaduje súhlas. Tieto údaje zostávajú vo vašom zariadení, neodosielame ich a nemáme k nim prístup.</p>
     <div class="scroll"><table class="ltable">
@@ -4117,6 +4106,8 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     build_prehliadky(nov)
     build_nove_ambulancie(nov)
     bp.build_pozor(nov, products, pil_map, pozor)
+    from build_kviz import build_kviz
+    build_kviz(nov, products, groups, bal_rows, vyp, load("zmeny_posledne.json"), sk_date_long, og_jobs)
     from build_vynimky import build_vynimky
     build_vynimky({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls})
     from build_hladanie import build_hladanie
