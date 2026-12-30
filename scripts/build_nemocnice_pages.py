@@ -697,7 +697,7 @@ def build_nemocnice_pages(c):
     <p class="eyebrow">{esc(eyebrow)}</p>
     <h1 class="page-h1">{esc(h['title'])}</h1>
     <p class="page-sub">{esc(h['addr'] or h['city'])}</p>
-    <p class="nm-acts"><a class="cta nm-btn" href="{nav}" target="_blank" rel="noopener">Navigovať</a> <a class="btn-ghost nm-btn" href="/lekarne/?typ=nemocnice">Na mape</a>{reg_btn}</p>
+    <p class="nm-acts"><a class="cta nm-btn" href="{nav}" target="_blank" rel="noopener">Navigovať</a> <a class="btn-ghost nm-btn" href="/lekarne/?typ=nemocnice&amp;n={h['slug']}">Na mape</a>{reg_btn}</p>
     <!--art-->{aerial(h['lat'], h['lon'])}<!--/art-->
   </section>
   {facts}

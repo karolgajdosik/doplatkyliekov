@@ -38,6 +38,14 @@
   var openOnly = false, ins = '', here = null, selected = null, map = null, layer = null, meMarker = null;
   var cache = {}, miesta = null, lek = null, places = null, lekari = null, odb = '', duty = /[?&]sluzba=1/.test(location.search);
   var dutyBtn = $('lek-duty'), zzsBtn = $('lek-zzs'), zzsOn = /[?&]zzs=1/.test(location.search);
+  /* ?typ=nemocnice&n=<adresa stránky> – odkaz „Na mape“ zo stránky nemocnice: na mape je len táto nemocnica, kým návštevník nehľadá inde */
+  var only = typ === 'nemocnice' && !zzsOn && (/[?&]n=([a-z0-9-]+)/.exec(location.search) || [])[1] || '';
+  if (only) only = '/nemocnica/' + only + '/';
+  function dropOnly() {
+    if (!only) return;
+    only = '';
+    try { history.replaceState(null, '', '?typ=' + typ); } catch (e) { /* bez histórie */ }
+  }
   var ZZS_T = { 'AŠP': 'Ambulancia špecializovanej prepravy', 'RLP': 'Rýchla lekárska pomoc', 'RLP/MIJ': 'Rýchla lekárska pomoc / mobilná intenzívna jednotka', 'RV': 'Rýchla lekárska pomoc (stretávací režim)', 'RLZP': 'Rýchla lekárska a zdravotná pomoc', 'RZP': 'Rýchla zdravotná pomoc', 'RZP „S“': 'Rýchla zdravotná pomoc „S“', 'VZZS': 'Letecká záchranná služba' };
   var today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
@@ -217,6 +225,7 @@
   });
   function setTyp(t) {
     if (t === typ) return;
+    if (only) { only = ''; place = null; showCtx(); if (map) map.fitBounds(SK, pad()); }
     typ = t; selected = null; ins = ''; if (TYP[t].src) openOnly = false;
     insBox.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-ins') === '' ? 'true' : 'false'); });
     try { history.replaceState(null, '', typ === 'lekarne' ? location.pathname : '?typ=' + typ); } catch (e) { /* bez histórie */ }
@@ -227,6 +236,7 @@
     syncCats(); refresh();
   });
   if (zzsBtn) zzsBtn.addEventListener('click', function () {
+    if (only) { dropOnly(); clearPlace(); }
     zzsOn = !zzsOn; selected = null; syncCats(); refresh();
   });
   openBtn.addEventListener('click', function () {
@@ -242,6 +252,7 @@
   if (odbSel) odbSel.addEventListener('change', function () { odb = odbSel.value; selected = null; refresh(); });
   function filtered(l) {
     return l.filter(function (x) {
+      if (only && x.page !== only) return false;
       if (ins && x[7] !== ins) return false;
       if (typ === 'lekari' && odb !== '' && String(x.odb) !== odb) return false;
       if (openOnly) { var s = stx(x); if (!s || !s.open) return false; }
@@ -482,12 +493,13 @@
   function showCtx() {
     if (!place) { ctxBox.hidden = true; return; }
     ctxBox.hidden = false;
-    ctxLab.textContent = place.sel ? 'Najbližšie k:' : 'Okolie:';
+    ctxLab.textContent = only ? '' : place.sel ? 'Najbližšie k:' : 'Okolie:';
     ctxName.textContent = place.n;
-    ctxBtn.textContent = place.sel && place.prev ? 'Späť: ' + place.prev.n : 'Zmeniť miesto';
+    ctxBtn.textContent = only ? 'Všetky nemocnice' : place.sel && place.prev ? 'Späť: ' + place.prev.n : 'Zmeniť miesto';
     ctxBox.classList.toggle('is-sel', !!place.sel);
   }
   function setPlace(n, ll, z, bb, noMove) {
+    dropOnly();
     place = { n: n, ll: ll };
     showCtx(); hereBtn.hidden = true; selected = null;
     if (!desktop.matches) setSheet('half');
@@ -501,6 +513,7 @@
     refresh();
   }
   function clearPlace() {
+    dropOnly();
     place = null; here = null; selected = null; rank = {}; ctxBox.hidden = true; hereBtn.hidden = true; q.value = '';
     if (map) map.fitBounds(SK, pad());
     refresh();
@@ -579,6 +592,7 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
     top.forEach(function (x) { if (x.id !== selected && k < 20) rank[x.id] = ++k; });
     draw(items);
     if (!sorted.length) say(openOnly ? 'Teraz nie je otvorené nič z tejto kategórie.' : 'V tejto kategórii nič nie je.');
+    else if (only) say('Na mape je len táto nemocnica');
     else if (place.sel) say(n > 0 ? n + ' ' + plural(n, F) + ' do 2 km od vybranej' : 'Do 2 km nič ďalšie – najbližšie ' + F[2] + ':');
     else if (n) say(n + ' ' + plural(n, F) + (openOnly ? ' otvorených' : '') + ' do ' + R + ' km');
     else say('Do ' + R + ' km nič – najbližšie ' + F[2] + ':');
@@ -781,6 +795,7 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
   }
   function lekariOdb(x) { var d = lekari && lekari._d; return d && x.odb >= 0 ? d.o[x.odb] : ''; }
   function select(x, fromMap) {
+    if (only && x.page !== only) dropOnly();
     selected = x.id;
     var prev = place ? (place.sel ? place.prev : place) : null;
     place = { n: listName(x), ll: [x[0], x[1]], sel: true, prev: prev };
@@ -791,7 +806,7 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
       var rr = root.getBoundingClientRect(); if (rr.top < 0 || rr.bottom > innerHeight) root.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' });
     }
     listEl.scrollTop = 0;
-    if (!fromMap && map) focusOn([x[0], x[1]], Math.max(map.getZoom(), 15));
+    if (!fromMap && map) focusOn([x[0], x[1]], Math.max(map.getZoom(), only ? 16 : 15));
     refresh();
     if (x.t === 'lekarne' && !sluzbaRaw) getSluzba().then(refresh).catch(function () {});
     setTimeout(function () {
@@ -907,9 +922,14 @@ if (typ === 'nemocnice' && zzsOn) T = { forms: ['stanica záchrannej služby', '
   syncPeek();
   if (window.ResizeObserver) new ResizeObserver(syncPeek).observe($('lek-sheet-head'));
   setSheet('peek');
-  refresh();
+  if (only) {
+    load().then(function (l) {
+      var x = l.filter(function (h) { return h.page === only; })[0];
+      if (x) { select(x, false); if (desktop.matches) root.scrollIntoView({ block: 'center' }); } else { dropOnly(); refresh(); }
+    }).catch(refresh);
+  } else refresh();
   var start = function () {
-    leaflet().then(function () { initMap(); refresh(); })
+    leaflet().then(function () { initMap(); if (only && place) focusOn(place.ll, 16); refresh(); })
       .catch(function () { mapEl.classList.add('fail'); say('Mapu sa nepodarilo načítať, zoznam funguje aj bez nej.'); });
   };
   start();

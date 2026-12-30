@@ -274,6 +274,20 @@ await check('Lekárne a pobočky v okolí – hľadanie obce', async () => {
   return out + `, ${pins} značiek`;
 });
 
+await check('Nemocnica – odkaz Na mape ukáže len ju', async () => {
+  await page.goto(BASE + '/nemocnice/');
+  const url = await page.$eval('a[href^="/nemocnica/"]', (a) => a.getAttribute('href'));
+  await page.goto(BASE + url);
+  await page.click('a[href^="/lekarne/?typ=nemocnice&n="]');
+  await page.waitForFunction(() => /len táto nemocnica/.test(document.querySelector('#lek-msg')?.textContent || '') && document.querySelector('.mapa-pin.sel'), null, { timeout: 20000 });
+  const n = await page.locator('#lek-list .mapa-item').count(), pins = await page.locator('.mapa-pin, .mapa-cl, .mapa-num').count();
+  assert(n === 1 && pins === 1, `v zozname ${n}, na mape ${pins} značiek namiesto jednej`);
+  assert(await page.locator(`#lek-list a[href="${url}"]`).count(), 'na mape je iná nemocnica');
+  await page.click('#lek-ctx-x');
+  await page.waitForFunction(() => document.querySelectorAll('.mapa-pin, .mapa-cl').length > 3, null, { timeout: 15000 });
+  return url;
+});
+
 await check('Zdravotnícke pomôcky a oznamy ŠÚKL', async () => {
   await page.goto(BASE + '/pomocky/');
   await page.fill('#zp-q', 'prúžky');
