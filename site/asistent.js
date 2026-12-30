@@ -276,5 +276,11 @@
   }
   paint();
   var q0 = params.get('q');
-  if (q0) { history.replaceState(null, '', location.pathname + (kod ? '?kod=' + kod : '')); ask(q0); }
+  if (q0) { 
+    history.replaceState(null, '', location.pathname + (kod ? '?kod=' + kod : ''));
+    /* bez kliknutia na odkaz (robot, nová karta) sa otázka len predvyplní a odošle ju človek tlačidlom */
+    var klik = 0;
+    try { klik = +sessionStorage.getItem('asistent.klik') || 0; sessionStorage.removeItem('asistent.klik'); } catch (e) { /* nič */ }
+    if (Date.now() - klik < 60000) ask(q0); else { inp.value = q0.slice(0, 600); autosize(); inp.focus(); }
+  }
 })();

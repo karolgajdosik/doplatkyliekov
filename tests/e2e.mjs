@@ -382,6 +382,21 @@ await check('Aktuálnosť údajov', async () => {
   return `${d.groups.length} skupín, platnosť ${d.platnost}`;
 });
 
+await check('Odkaz s otázkou neminie AI bez kliknutia', async () => {
+  const p = await ctx.newPage();
+  let volania = 0;
+  await p.route('**/api/asistent', (r) => { volania++; return r.fulfill({ json: { answer: 'Skúšobná odpoveď', refs: [] } }); });
+  await p.goto(BASE + '/asistent/?kod=94586&q=' + encodeURIComponent('Je k tomuto lieku lacnejšia alternatíva?'));
+  await p.waitForTimeout(1500);
+  assert(volania === 0 && (await p.inputValue('#ai-q')).startsWith('Je k tomuto'), `volaní ${volania}, otázka má byť len predvyplnená`);
+  await p.goto(BASE + drugUrl);
+  await p.locator('.ai-card nav a').first().click();
+  await p.waitForSelector('.ai-msg.bot .ai-md');
+  assert(volania === 1, `po kliknutí volaní ${volania}`);
+  await p.close();
+  return 'bez kliknutia 0, po kliknutí 1';
+});
+
 if (LIVE) {
   await check('AI asistent odpovedá', async () => {
     const r = await page.request.post(BASE + '/api/asistent', { data: { q: 'Aký je doplatok na Concor 10 mg a existuje lacnejšia náhrada?', history: [] }, timeout: 60000 });
