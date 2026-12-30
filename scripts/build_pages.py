@@ -4165,16 +4165,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
     build_vynimky({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls})
     from build_hladanie import build_hladanie
     build_hladanie({"SITE": SITE, "CONDITIONS": CONDITIONS})
-    from build_nemocnice_pages import build_nemocnice_pages, EXTRA_ROWS as NM_EXTRA_ROWS, ZZS_ROWS as NM_ZZS_ROWS
-    nem_paths, _ = build_nemocnice_pages({"FILTER_JS": FILTER_JS, "esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
-                                          "urls": urls, "DATA": DATA, "slugify": slugify, "BASE": BASE})
-    from build_telo import build_telo
-    build_telo({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls})
-    from build_dp_pages import build_dp_pages
-    build_dp_pages({"FILTER_JS": FILTER_JS, "esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
-                    "urls": urls, "SITE": SITE, "DATA": DATA, "slugify": slugify, "odb": odb})
-
-    # --- lekárne v okolí (OpenStreetMap) ---
+    # spojené lekárne musia byť hotové pred nemocnicami (najbližšie lekárne a mapa Slovenska v úvode)
     lek_src = DATA / "lekarne.json"
     if lek_src.exists():
         reg_src = DATA / "lekarne_reg.json"
@@ -4191,6 +4182,17 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
             print(f"lekárne: {n_match} spárovaných s registrom, {n_new} pridaných z registra, spolu {len(rows_m)}")
         else:
             shutil.copyfile(lek_src, SITE / "lekarne.json")
+    from build_nemocnice_pages import build_nemocnice_pages, EXTRA_ROWS as NM_EXTRA_ROWS, ZZS_ROWS as NM_ZZS_ROWS
+    nem_paths, _ = build_nemocnice_pages({"FILTER_JS": FILTER_JS, "esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
+                                          "urls": urls, "DATA": DATA, "slugify": slugify, "BASE": BASE})
+    from build_telo import build_telo
+    build_telo({"esc": esc, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld, "urls": urls})
+    from build_dp_pages import build_dp_pages
+    build_dp_pages({"FILTER_JS": FILTER_JS, "esc": esc, "eur": eur, "page": page, "write": write, "crumbs": crumbs, "breadcrumb_ld": breadcrumb_ld,
+                    "urls": urls, "SITE": SITE, "DATA": DATA, "slugify": slugify, "odb": odb})
+
+    # --- lekárne v okolí (OpenStreetMap) ---
+    if lek_src.exists():
         # výdajne pomôcok a optiky (OSM, build_lekarne.py) + pobočky poisťovní (build_pobocky.py) → /miesta.json
         miesta, n_vyd, n_pob = [], 0, 0
         if (DATA / "vydajne.json").exists():
