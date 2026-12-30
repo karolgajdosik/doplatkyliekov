@@ -1,5 +1,77 @@
 [
   {
+    "id": "doplnok-nie-je-liek",
+    "nazov": "Výživový doplnok nie je liek",
+    "od": "2027-02-12T15:30:00+01:00",
+    "dlzka": 32
+  },
+  {
+    "id": "kod-na-krabicke",
+    "nazov": "Tajný kód na krabičke lieku",
+    "od": "2027-02-10T15:30:00+01:00",
+    "dlzka": 28
+  },
+  {
+    "id": "lekarske-tajomstvo",
+    "nazov": "Môže lekár povedať tvoju diagnózu rodine?",
+    "od": "2027-02-08T15:30:00+01:00",
+    "dlzka": 25
+  },
+  {
+    "id": "darca-organov",
+    "nazov": "Si darcom orgánov? Zákon hovorí áno",
+    "od": "2027-02-05T15:30:00+01:00",
+    "dlzka": 25
+  },
+  {
+    "id": "kto-povoli-liek",
+    "nazov": "Kto povolí nový liek",
+    "od": "2027-02-03T15:30:00+01:00",
+    "dlzka": 31
+  },
+  {
+    "id": "vysetrenie-krcka",
+    "nazov": "Vyšetrenie, ktoré vie zabrániť rakovine",
+    "od": "2027-02-01T15:30:00+01:00",
+    "dlzka": 26
+  },
+  {
+    "id": "lekar-musi-vysvetlit",
+    "nazov": "Lekár musí vysvetliť, čo ide robiť",
+    "od": "2027-01-29T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
+    "id": "bez-poistenia",
+    "nazov": "Čo ak nemáš zdravotné poistenie",
+    "od": "2027-01-27T15:30:00+01:00",
+    "dlzka": 26
+  },
+  {
+    "id": "kvapka-z-paticky",
+    "nazov": "Kvapka z pätičky",
+    "od": "2027-01-25T15:30:00+01:00",
+    "dlzka": 26
+  },
+  {
+    "id": "ked-lekar-pochybil",
+    "nazov": "Keď si myslíš, že lekár pochybil",
+    "od": "2027-01-22T15:30:00+01:00",
+    "dlzka": 24
+  },
+  {
+    "id": "bodky-na-krabicke",
+    "nazov": "Prečo sú na krabičke lieku bodky",
+    "od": "2027-01-20T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
+    "id": "cesta-kvapky-krvi",
+    "nazov": "Cesta jednej kvapky krvi",
+    "od": "2027-01-18T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
     "id": "recept-na-rok",
     "nazov": "Recept, ktorý platí rok",
     "od": "2027-01-13T15:30:00+01:00",
