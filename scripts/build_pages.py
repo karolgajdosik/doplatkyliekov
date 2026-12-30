@@ -33,7 +33,7 @@ SITE = ROOT / "site"
 DATA = ROOT / "data"
 BASE = "https://doplatkyliekov.sk"
 GENERATED = ["hu", "uk", "lekarne", "hist", "na-vytlacenie", "vyhody-poistovni", "og", "ai", "asistent", "pristupnost", "choroby", "bez-doplatku", "statistiky", "liek", "latka", "lieky", "skupina", "skupiny", "zmeny", "vypadky", "ochranny-limit", "assets",
-             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "ochrana-sukromia", "podmienky-pouzivania", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku", "ockovanie",
+             "moje-lieky", "o-nas", "ako-pocitame", "kontakt", "podnet", "ochrana-sukromia", "podmienky-pouzivania", "clanky", "upozornenia", "data", "pre-lekarov", "vlozit", "index-doplatkov", "upozornenia-sukl", "pomocky", "dieteticke-potraviny", "kto-je-moj-lekar", "kupele", "cakacie-lehoty", "nemocnice", "nemocnica", "dostupnost-lekarov", "telo", "zubar", "kvalita-nemocnic", "liek-na-vynimku", "ockovanie",
              "vyhodnejsie-balenie", "prehliadky", "nove-ambulancie", "pozor-z-letaka", "kviz"]
 OPERATOR = "IT Future s. r. o."      # prevádzkovateľ webu (od 27. 11. 2026), obchodné meno podľa registra
 OPERATOR_INFO = ", so sídlom Černyševského 10, 851 01 Bratislava-Petržalka, IČO: 52966593"
@@ -366,7 +366,7 @@ MENU = [
                                 ("/upozornenia/sprava/", "Upozornenia e-mailom"), ("/clanky/", "Články a návody")], "list"),
     ("Pre lekárov a médiá", [("/pre-lekarov/", "Ťahák pre ambulancie"), ("/data/", "Dáta pre novinárov"), ("/index-doplatkov/", "Index doplatkov"),
                              ("/statistiky/", "Doplatky v číslach"), ("/vlozit/", "Kalkulačka na váš web"), ("/na-vytlacenie/", "Plagát a letáky na vytlačenie")], "fold"),
-    ("O webe", [("/o-nas/", "O nás"), ("/ako-pocitame/", "Ako počítame"), ("/kontakt/", "Kontakt"), ("/ochrana-sukromia/", "Ochrana súkromia"), ("/podmienky-pouzivania/", "Podmienky používania"),
+    ("O webe", [("/o-nas/", "O nás"), ("/ako-pocitame/", "Ako počítame"), ("/podnet/", "Nahlásiť podnet"), ("/kontakt/", "Kontakt"), ("/ochrana-sukromia/", "Ochrana súkromia"), ("/podmienky-pouzivania/", "Podmienky používania"),
                 ("/pristupnost/", "Vyhlásenie o prístupnosti")], "fold"),
 ]
 
@@ -563,6 +563,37 @@ def social_icons():
     """Len ikonky sociálnych sietí do hlavičky, hneď za logo."""
     links = "".join(f'<a href="{u}" rel="me noopener" target="_blank" title="{n}" aria-label="{n}">{ic}</a>' for n, u, ic in SOCIAL)
     return f'<div class="head-social">{links}</div>'
+
+
+PODNET_JS = """<script>
+(function () {
+  var f = document.getElementById('pf'), stav = f.querySelector('.pf-stav'), tl = f.querySelector('.pf-tl'), text = document.getElementById('pf-text'), z = f.querySelector('.pf-z');
+  var stranka = new URLSearchParams(location.hash.slice(1)).get('z') || '';
+  if (/^\\/[\\w\\-./%]{1,200}$/.test(stranka)) { z.querySelector('b').textContent = stranka; z.hidden = false; }
+  else if (stranka !== 'appka') stranka = '';
+  z.querySelector('button').addEventListener('click', function () { stranka = ''; z.hidden = true; text.focus(); });
+  f.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    var d = Object.fromEntries([...new FormData(f)].map(function (x) { return [x[0], String(x[1]).trim()]; }));
+    if (d.text.length < 5) { stav.textContent = 'Napíšte, prosím, aspoň pár slov.'; text.focus(); return; }
+    tl.disabled = true; stav.textContent = 'Odosielam…';
+    try {
+      var r = await fetch('https://mestovcislach.sk/api/podnet', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign(d, { stranka: stranka })) });
+      stav.textContent = (await r.json()).sprava;
+      if (r.ok) f.reset();
+    } catch (x) { stav.textContent = 'Podnet sa neodoslal. Skúste to, prosím, neskôr alebo nám napíšte e-mail.'; }
+    tl.disabled = false;
+  });
+})();
+</script>"""
+
+
+def podnet_pas(path):
+    """Výzva na podnet na konci každej slovenskej stránky; #z= povie, ktorej stránky sa podnet týka."""
+    if path == "/podnet/":
+        return ""
+    return (f'<aside class="podnet-pas" aria-label="Podnet na zlepšenie"><p><b>Čo máme zlepšiť?</b> Chýba tu niečo alebo niečo nesedí?</p>'
+            f'<a class="btn-ghost" href="/podnet/#z={esc(path)}">Nahlásiť podnet</a></aside>')
 
 
 def site_footer(platnost_html, alts=None):
@@ -1651,13 +1682,13 @@ WEB_MENU = {
     "cisla": ("Čísla a články", [("/index-doplatkov/", "Index doplatkov", "trend"), ("/statistiky/", "Štatistiky", "grid"), ("/clanky/", "Články", "tag")]),
     "tlac": ("Na stiahnutie", [("/pre-lekarov/", "Ťahák pre ambulancie", "steth"), ("/na-vytlacenie/", "Plagát a letáky", "tag"),
                                ("/vlozit/", "Kalkulačka na váš web", "grid"), ("/data/", "Dáta pre novinárov", "box")]),
-    "web": ("O webe", [("/o-nas/", "O nás", "heart"), ("/ako-pocitame/", "Ako počítame", "grid"), ("/kontakt/", "Kontakt", "bell"),
+    "web": ("O webe", [("/o-nas/", "O nás", "heart"), ("/ako-pocitame/", "Ako počítame", "grid"), ("/kontakt/", "Kontakt", "bell"), ("/podnet/", "Podnet", "spark"),
                        ("/ochrana-sukromia/", "Súkromie", "shield"), ("/podmienky-pouzivania/", "Podmienky", "tag"), ("/pristupnost/", "Prístupnosť", "aid")]),
 }
 WEB_ART = {
     "/index-doplatkov/": (("other-A", "capsule-A"), 1, "cisla"), "/statistiky/": (("tablet-C", "bottle-J"), 1, "cisla"), "/clanky/": (("sachet-J", "tablet-J"), 1, "cisla"),
     "/pre-lekarov/": (("other-V", "vial-B"), 4, "tlac"), "/na-vytlacenie/": (("other-G", "tablet-G"), 4, "tlac"), "/vlozit/": (("other-M", "capsule-M"), 4, "tlac"), "/data/": (("bottle-N", "capsule-N"), 4, "tlac"),
-    "/o-nas/": (("capsule-A", "tablet-A"), 1, "web"), "/ako-pocitame/": (("other-D", "tablet-D"), 1, "web"), "/kontakt/": (("inhaler-R", "drops-R"), 1, "web"),
+    "/o-nas/": (("capsule-A", "tablet-A"), 1, "web"), "/ako-pocitame/": (("other-D", "tablet-D"), 1, "web"), "/kontakt/": (("inhaler-R", "drops-R"), 1, "web"), "/podnet/": (("bottle-R", "capsule-R"), 1, "web"),
     "/ochrana-sukromia/": (("vial-C", "tablet-C"), 1, "web"), "/podmienky-pouzivania/": (("sachet-A", "tablet-A"), 1, "web"), "/pristupnost/": (("eye-S", "bottle-B"), 1, "web"),
     "/moje-lieky/": (("bottle-A", "tablet-R"), 1, None), "/upozornenia/": (("other-V", "patch-G"), 3, None), "/404": (("capsule-C", "tablet-N"), 2, None),
     "/co-sa-meni-od-1-januara": (("other-A", "tablet-R"), 2, None),
@@ -1800,6 +1831,7 @@ def page(title, description, path, body, jsonld=None, script="", og=None, alts=N
 <main id="obsah">
 {body}
 </main>
+  {podnet_pas(path)}
   {site_footer(esc(PLATNOST), alts)}
 </div>
 {bottom_nav(path)}
@@ -3484,7 +3516,7 @@ def build():
   <section class="intro">
     <p class="eyebrow">Kontakt</p>
     <h1 class="page-h1">Napíšte nám</h1>
-    <p class="page-sub">Našli ste chybu v údajoch, máte nápad na zlepšenie alebo otázku k webu? Ozvite sa.</p>
+    <p class="page-sub">Našli ste chybu v údajoch, máte nápad na zlepšenie alebo otázku k webu? Ozvite sa. Podnet pošlete aj <a href="/podnet/">anonymným formulárom</a>.</p>
   </section>
   <section class="card">
     <dl class="facts-dl">
@@ -3494,6 +3526,30 @@ def build():
     <p class="hint">Na otázky o vašej liečbe, dávkovaní či vhodnosti lieku nevieme odpovedať. S tými sa obráťte na svojho lekára alebo lekárnika.</p>
   </section>"""
     write("/kontakt/", page("Kontakt – doplatkyliekov.sk", "Kontakt na prevádzkovateľa webu doplatkyliekov.sk.", "/kontakt/", body, breadcrumb_ld(crumb_items)))
+
+    # --- Podnet na zlepšenie (web aj appka) ---
+    # odosiela sa na spoločnú adresu mestovcislach.sk/api/podnet, tam je kľúč na e-maily aj ochrana pred zneužitím
+    crumb_items = [("Domov", "/"), ("Nahlásiť podnet", None)]
+    druhy = "".join(f'<label><input type="radio" name="druh" value="{d}"{" checked" if i == 0 else ""}><span>{d}</span></label>'
+                    for i, d in enumerate(["Nápad na zlepšenie", "Niečo nefunguje", "Nesprávny údaj", "Niečo iné"]))
+    body = f"""{crumbs(crumb_items)}
+  <section class="intro">
+    <p class="eyebrow">Web aj aplikácia</p>
+    <h1 class="page-h1">Čo máme zlepšiť?</h1>
+    <p class="page-sub">Chýba vám liek alebo funkcia, niečo nefunguje alebo máte nápad? Napíšte nám. Čítame každý podnet.</p>
+  </section>
+  <form class="card pf" id="pf" novalidate>
+    <fieldset><legend>O čo ide</legend><div class="pf-druhy">{druhy}</div></fieldset>
+    <div><label class="pf-l" for="pf-text">Váš podnet</label>
+    <textarea id="pf-text" name="text" rows="6" maxlength="1500" required aria-describedby="pf-pozn" placeholder="Napríklad: v Mojich liekoch by som chcel zoradiť lieky podľa ceny."></textarea></div>
+    <p class="pf-z" hidden>Podnet sa týka stránky <b></b> <button type="button">Netýka sa jej</button></p>
+    <label class="pf-pasca" aria-hidden="true">Web <input name="web" tabindex="-1" autocomplete="off"></label>
+    <button class="pf-tl" type="submit">Odoslať podnet</button>
+    <p class="pf-stav" role="status" aria-live="polite"></p>
+    <p class="hint" id="pf-pozn">Podnet je anonymný. Nepíšte doň, prosím, mená, kontakty ani údaje o svojom zdraví. Na otázky o liečbe nevieme odpovedať, s tými sa obráťte na lekára alebo lekárnika. Ak chcete odpoveď, napíšte nám na <a href="mailto:{CONTACT}">{CONTACT}</a>. <a href="/ochrana-sukromia/#podnet">Čo sa s podnetom stane</a>.</p>
+  </form>"""
+    write("/podnet/", page("Nahlásiť podnet – doplatkyliekov.sk", "Čo máme na webe alebo v aplikácii Doplatky liekov zlepšiť? Pošlite nám nápad, chybu alebo nesprávny údaj. Bez registrácie a anonymne.",
+                           "/podnet/", body, breadcrumb_ld(crumb_items), script=PODNET_JS))
 
     # --- Ochrana súkromia ---
     crumb_items = [("Domov", "/"), ("Ochrana súkromia", None)]
@@ -3562,6 +3618,9 @@ def build():
     <p>Polohu aplikácia zistí len po vašom povolení, o ktoré požiada až po ťuknutí na tlačidlo polohy na mape, v záložke Lekári alebo pri nemocniciach. Ak ste ju už povolili, mapa sa pri ďalšom otvorení zobrazí rovno vo vašom okolí. Použije ju na zobrazenie okolia a vzdialeností priamo v telefóne, nikam ju neposielame ani neukladáme. Mapové podklady načítava aplikácia zo serverov služby OpenFreeMap, ktoré pritom vidia vašu IP adresu a zobrazenú oblasť mapy; samotnú polohu im neposielame. Cesta k vybranému miestu sa počíta v telefóne. Tlačidlo Navigovať otvorí mapy v telefóne (Apple Maps alebo Google Maps) s cieľom cesty.</p>
     <p>Fotku balenia lieku alebo receptu spracúvame rovnako ako na webe (pozri Rozpoznanie lieku z fotky): aplikácia ju zmenší a pošle na rozpoznanie, fotku ani výsledok neukladáme. Fotoaparát a fotky sa otvoria až po vašom ťuknutí a povolení.</p>
     <p>Niektoré sekcie (napríklad 3D telo, zubár či očkovanie) aplikácia zobrazuje priamo zo stránok doplatkyliekov.sk; platia pre ne rovnaké pravidlá ako pre web, vrátane súhrnného merania návštevnosti a rýchlosti načítania službou Cloudflare Web Analytics bez cookies. Aktualizácie obsahu aplikácie sa sťahujú zo služby Expo (650 Industries, Inc., USA). Tá pritom spracúva IP adresu, typ zariadenia, náhodné číslo inštalácie aplikácie, ktoré vás neidentifikuje, a údaj o prípadnej neúspešnej aktualizácii; slúžia na doručenie aktualizácií, počítanie inštalácií a opravu chýb.</p>
+    <h2 id="podnet">Podnety na zlepšenie</h2>
+    <p>Na stránke <a href="/podnet/">Nahlásiť podnet</a> nám môžete napísať, čo máme zlepšiť. Podnet je anonymný: meno ani kontakt nepýtame. Spracúvame len druh podnetu, jeho text a adresu stránky, ktorej sa týka. Podnet odošle náš web mestovcislach.sk, ktorý má rovnakého prevádzkovateľa, a do našej schránky ho e-mailom doručí služba Brevo (Sendinblue SAS, Francúzsko). Na webe ho neukladáme ani nezverejňujeme.</p>
+    <p>Počet podnetov z jednej IP adresy počítame v dočasnej pamäti Cloudflare, ktorá sa po hodine vymaže; k podnetu sa IP adresa nepripája. Podnet uchováme, kým ho vyhodnotíme, najdlhšie rok. Ak doň napíšete osobné údaje, použijeme ich len na posúdenie podnetu (oprávnený záujem, čl. 6 ods. 1 písm. f) GDPR) a na požiadanie ich vymažeme. Údaje o svojom zdraví doň, prosím, nepíšte.</p>
     <h2>Vaše práva</h2>
     <p>Máte právo na prístup k údajom, ich opravu, vymazanie, obmedzenie spracúvania, prenosnosť a právo kedykoľvek odvolať súhlas. Žiadosti posielajte na {CONTACT}. Máte tiež právo podať sťažnosť Úradu na ochranu osobných údajov Slovenskej republiky (dataprotection.gov.sk).</p>
   </section>"""
@@ -3756,7 +3815,7 @@ def build():
   <p><a class="cta" href="/">Vyhľadať liek →</a></p>"""
         write(path, page(t, d, path, body, ld))
         urls.append((path, "0.6"))
-    urls += [("/moje-lieky/", "0.5"), ("/o-nas/", "0.3"), ("/kontakt/", "0.3"), ("/ochrana-sukromia/", "0.2"), ("/podmienky-pouzivania/", "0.2")]
+    urls += [("/moje-lieky/", "0.5"), ("/o-nas/", "0.3"), ("/kontakt/", "0.3"), ("/ochrana-sukromia/", "0.2"), ("/podmienky-pouzivania/", "0.2"), ("/podnet/", "0.3")]
 
     # --- výhody poisťovní (overené ručne, treba pravidelne aktualizovať) ---
     VYHODY_OVERENE = "25. 10. 2026"
@@ -4486,7 +4545,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
                  "DEMO": demo_html, "TICKER": ticker_html,
                  "FRESH": (f'<p class="fresh">Doplatky podľa zoznamu ministerstva platného od {sk_date(cur_iso) if cur_iso else esc(PLATNOST)}'
                            f' · údaje sme naposledy overili {sk_date(dt.date.today().isoformat())} · <a href="/ako-pocitame/">Ako počítame</a></p>'),
-                 "FOOTER": site_footer(esc(PLATNOST)), "BOTTOM": bottom_nav("/"), "PANELS": site_panels("/")}.items():
+                 "FOOTER": podnet_pas("/") + site_footer(esc(PLATNOST)), "BOTTOM": bottom_nav("/"), "PANELS": site_panels("/")}.items():
         tpl = tpl.replace(f"<!--{k}-->", v)
     tpl = tpl.replace('<link rel="canonical" href="https://doplatkyliekov.sk/">', '<link rel="canonical" href="https://doplatkyliekov.sk/">\n' + hreflang_links(alt_paths("root")))
     (SITE / "index.html").write_text(versioned(tpl), encoding="utf-8")
