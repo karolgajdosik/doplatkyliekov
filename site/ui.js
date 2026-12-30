@@ -77,6 +77,11 @@
     document.querySelectorAll('[data-open="' + id + '"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
+  /* Otázka z odkazu na asistenta sa odošle sama len po skutočnom kliknutí (asistent.js), inak by roboty prechádzaním odkazov míňali AI. */
+  document.addEventListener('click', function (e) {
+    var a = e.isTrusted && e.target.closest && e.target.closest('a[href^="/asistent/?"]');
+    if (a) try { sessionStorage.setItem('asistent.klik', String(Date.now())); } catch (err) { /* bez úložiska */ }
+  }, true);
   document.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target : null;
     if (!t) return;
