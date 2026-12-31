@@ -17,6 +17,7 @@ jobs:
       - run: python -u scripts/build_kvalita.py
       - name: Uložiť
         run: |
+          python3 scripts/strazca_poklesu.py nemocnice-extra || true
           git add data/nemocnice_extra.json data/kvalita.json
           git diff --cached --quiet && exit 0
           git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -m "Nemocnice: doplnkové údaje (programy, ZZS, spokojnosť, okolie, indikátory kvality)"

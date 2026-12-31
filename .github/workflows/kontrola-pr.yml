@@ -29,5 +29,7 @@ jobs:
         run: python3 .github/automatizacia/test_zlucovanie.py
       - name: Python skripty sa dajú preložiť
         run: python -m compileall -q scripts
+      - name: Test strážcu poklesu údajov
+        run: python scripts/test_strazca_poklesu.py
       - name: Build stránok (rovnaký príkaz ako Cloudflare Pages)
         run: python3 scripts/build_pages.py
