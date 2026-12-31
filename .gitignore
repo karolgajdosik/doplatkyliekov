@@ -86,3 +86,4 @@ site/dostupnost-lekarov/
 site/telo/
 site/lekarne_reg.json
 kontrola_zoznamov.md
+tests/test-chyba-*.png

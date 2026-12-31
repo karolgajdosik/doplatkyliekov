@@ -107,5 +107,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/strazca_poklesu.py mesacne || true
           for f in data/lekarne.json data/vydajne.json data/pobocky.json data/pil data/pil_map.json data/pil_pozor.json data/register.json data/kupele.json data/nemocnice.json; do [ -e "$f" ] && git add "$f"; done
           if git diff --cached --quiet; then echo "Bez zmien."; else git commit -m "Mesačné dáta: letáky, lekárne, výdajne a pobočky" && git pull --rebase -q && git push; fi

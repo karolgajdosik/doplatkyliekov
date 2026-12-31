@@ -47,6 +47,9 @@ jobs:
         continue-on-error: true
         run: python scripts/build_vyhody.py
 
+      - name: Strážca poklesu údajov (pri nápadnom poklese ostane predošlá verzia)
+        run: python scripts/strazca_poklesu.py update-data data site/data.json
+
       - name: Overiť generovanie podstránok
         run: python scripts/build_pages.py
 

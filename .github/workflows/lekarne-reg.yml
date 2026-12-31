@@ -36,5 +36,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898237+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/strazca_poklesu.py lekarne-reg || true
           git add data/lekarne_reg.json
           if git diff --cached --quiet; then echo "Bez zmien."; else git commit -m "Lekárne z registrov VÚC" && git pull --rebase -q && git push; fi
