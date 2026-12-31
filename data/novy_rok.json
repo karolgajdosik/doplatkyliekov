@@ -2,9 +2,9 @@
  "rok": 2027,
  "platnost": "2027-01-01",
  "up": 68,
- "down": 53,
- "gone": 35,
- "new": 38,
+ "down": 38,
+ "gone": 26,
+ "new": 25,
  "top_down": [
   {
    "n": "Lenalidomid STADA 10 mg tvrdé kapsuly",
@@ -14,15 +14,6 @@
    "od": 255.11,
    "do": 0.0,
    "d": -255.11
-  },
-  {
-   "n": "Pomalidomid Grindeks 4 mg tvrdé kapsuly",
-   "slug": "pomalidomid-grindeks-4-mg-tvrde-kapsuly-8157e",
-   "s": "Pomalidomid",
-   "pack": "cps dur 21x4 mg",
-   "od": 215.3,
-   "do": 0.0,
-   "d": -215.3
   },
   {
    "n": "Pomalidomid STADA 4 mg tvrdé kapsuly",
@@ -43,15 +34,6 @@
    "d": -184.83
   },
   {
-   "n": "Fingolimod Mylan 0,5 mg tvrdé kapsuly",
-   "slug": "fingolimod-mylan-0-5-mg-tvrde-kapsuly-8580d",
-   "s": "Fingolimod",
-   "pack": "cps dur 28x0,5 mg",
-   "od": 155.64,
-   "do": 0.0,
-   "d": -155.64
-  },
-  {
    "n": "Alutard SQ jedy hmyzu",
    "slug": "alutard-sq-jedy-hmyzu-8531b",
    "s": "Hmyz",
@@ -59,15 +41,6 @@
    "od": 123.81,
    "do": 0.0,
    "d": -123.81
-  },
-  {
-   "n": "Teriflunomide Viatris 14 mg filmom obalené tablety",
-   "slug": "teriflunomide-viatris-14-mg-filmom-obalene-tablety-2367e",
-   "s": "Teriflunomid",
-   "pack": "tbl flm 28x14 mg",
-   "od": 100.99,
-   "do": 0.0,
-   "d": -100.99
   },
   {
    "n": "Alutard SQ jedy hmyzu",
@@ -88,13 +61,40 @@
    "d": -63.04
   },
   {
-   "n": "Dimethyl fumarate Mylan 240 mg tvrdé gastrorezistentné kapsuly",
-   "slug": "dimethyl-fumarate-mylan-240-mg-tvrde-gastrorezistentne-kapsu-7001e",
-   "s": "Dimetyl-fumarát",
-   "pack": "cps dur 56x240 mg",
-   "od": 40.48,
+   "n": "Nilotinib STADA 200 mg tvrdé kapsuly",
+   "slug": "nilotinib-stada-200-mg-tvrde-kapsuly-7309e",
+   "s": "Nilotinib",
+   "pack": "cps dur 120",
+   "od": 18.45,
    "do": 0.0,
-   "d": -40.48
+   "d": -18.45
+  },
+  {
+   "n": "Enkia 2,5 mg filmom obalené tablety",
+   "slug": "enkia-2-5-mg-filmom-obalene-tablety-0538f",
+   "s": "Rivaroxabán",
+   "pack": "tbl flm 196x2,5 mg",
+   "od": 28.39,
+   "do": 15.03,
+   "d": -13.36
+  },
+  {
+   "n": "Metoject PEN 7,5 mg injekčný roztok naplnený v injekčnom pere",
+   "slug": "metoject-pen-7-5-mg-injekcny-roztok-naplneny-v-injekcnom-per-4680e",
+   "s": "Metotrexát",
+   "pack": "sol ira 1x0,15 ml/7,5 mg",
+   "od": 5.12,
+   "do": 0.0,
+   "d": -5.12
+  },
+  {
+   "n": "Metylfenidát Neuraxpharm 54 mg tablety s predĺženým uvoľňovaním",
+   "slug": "metylfenidat-neuraxpharm-54-mg-tablety-s-predlzenym-uvolnova-4887d",
+   "s": "Metylfenidát",
+   "pack": "tbl plg 30x54 mg",
+   "od": 4.69,
+   "do": 0.0,
+   "d": -4.69
   }
  ],
  "top_up": [
@@ -171,6 +171,15 @@
    "d": 133.42
   },
   {
+   "n": "Imatinib Glenmark 400 mg filmom obalené tablety",
+   "slug": "imatinib-glenmark-400-mg-filmom-obalene-tablety-3996a",
+   "s": "Imatinib",
+   "pack": "tbl flm 30x400 mg",
+   "od": 0.0,
+   "do": 87.28,
+   "d": 87.28
+  },
+  {
    "n": "Imatinib STADA Arzneimittel 400 mg filmom obalené tablety",
    "slug": "imatinib-stada-arzneimittel-400-mg-filmom-obalene-tablety-0218f",
    "s": "Imatinib",
@@ -178,15 +187,6 @@
    "od": 0.0,
    "do": 87.21,
    "d": 87.21
-  },
-  {
-   "n": "Bendamustine Glenmark 2,5 mg/ml",
-   "slug": "bendamustine-glenmark-2-5-mg-ml-6402b",
-   "s": "Bendamustín",
-   "pack": "plc ifo 5x25 mg",
-   "od": 0.0,
-   "do": 65.05,
-   "d": 65.05
   }
  ],
  "dp_ok": true,
@@ -194,5 +194,5 @@
  "dp_up": 0,
  "dp_gone": 12,
  "zp_ok": true,
- "vytvorene": "2026-12-30"
+ "vytvorene": "2026-12-31"
 }

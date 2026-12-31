@@ -4,7 +4,7 @@
 <url><loc>https://doplatkyliekov.sk/lieky/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
 <url><loc>https://doplatkyliekov.sk/skupiny/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
 <url><loc>https://doplatkyliekov.sk/zmeny/</loc><lastmod>2026-12-30</lastmod><priority>0.7</priority></url>
-<url><loc>https://doplatkyliekov.sk/vypadky/</loc><lastmod>2026-12-30</lastmod><priority>0.7</priority></url>
+<url><loc>https://doplatkyliekov.sk/vypadky/</loc><lastmod>2026-12-31</lastmod><priority>0.7</priority></url>
 <url><loc>https://doplatkyliekov.sk/ochranny-limit/</loc><lastmod>2026-12-30</lastmod><priority>0.7</priority></url>
 <url><loc>https://doplatkyliekov.sk/liek/helicid-10-8723b/</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
 <url><loc>https://doplatkyliekov.sk/liek/omemyl-20-mg-3392c/</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
@@ -5581,7 +5581,7 @@
 <url><loc>https://doplatkyliekov.sk/clanky/ako-usetrit-na-liekoch/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
 <url><loc>https://doplatkyliekov.sk/clanky/co-su-generika/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
 <url><loc>https://doplatkyliekov.sk/clanky/preco-sa-meni-doplatok/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
-<url><loc>https://doplatkyliekov.sk/clanky/zmeny-doplatkov-januar-2027/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
+<url><loc>https://doplatkyliekov.sk/clanky/zmeny-doplatkov-januar-2027/</loc><lastmod>2026-12-31</lastmod><priority>0.6</priority></url>
 <url><loc>https://doplatkyliekov.sk/clanky/zmeny-doplatkov-december-2026/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
 <url><loc>https://doplatkyliekov.sk/clanky/zmeny-doplatkov-november-2026/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
 <url><loc>https://doplatkyliekov.sk/clanky/zmeny-doplatkov-oktober-2026/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
@@ -5610,6 +5610,7 @@
 <url><loc>https://doplatkyliekov.sk/kontakt/</loc><lastmod>2026-12-30</lastmod><priority>0.3</priority></url>
 <url><loc>https://doplatkyliekov.sk/ochrana-sukromia/</loc><lastmod>2026-12-30</lastmod><priority>0.2</priority></url>
 <url><loc>https://doplatkyliekov.sk/podmienky-pouzivania/</loc><lastmod>2026-12-30</lastmod><priority>0.2</priority></url>
+<url><loc>https://doplatkyliekov.sk/podnet/</loc><lastmod>2026-12-30</lastmod><priority>0.3</priority></url>
 <url><loc>https://doplatkyliekov.sk/vyhody-poistovni/</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
 <url><loc>https://doplatkyliekov.sk/asistent/</loc><lastmod>2026-12-30</lastmod><priority>0.7</priority></url>
 <url><loc>https://doplatkyliekov.sk/hu/asszisztens/</loc><lastmod>2026-12-30</lastmod><priority>0.6</priority></url>
