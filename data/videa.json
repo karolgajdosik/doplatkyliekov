@@ -1,5 +1,41 @@
 [
   {
+    "id": "zriedkava-choroba",
+    "nazov": "Koľko ľudí má zriedkavú chorobu?",
+    "od": "2027-02-26T15:30:00+01:00",
+    "dlzka": 29
+  },
+  {
+    "id": "liek-namiesa-lekarnik",
+    "nazov": "Liek, ktorý namieša lekárnik",
+    "od": "2027-02-24T15:30:00+01:00",
+    "dlzka": 29
+  },
+  {
+    "id": "ambulancia-bez-zmluvy",
+    "nazov": "Ambulancia so zmluvou a bez zmluvy",
+    "od": "2027-02-22T15:30:00+01:00",
+    "dlzka": 33
+  },
+  {
+    "id": "co-je-dispenzarizacia",
+    "nazov": "Čo je dispenzarizácia?",
+    "od": "2027-02-19T15:30:00+01:00",
+    "dlzka": 25
+  },
+  {
+    "id": "prepustenie-z-nemocnice",
+    "nazov": "Ideš z nemocnice domov. Na čo máš nárok?",
+    "od": "2027-02-17T15:30:00+01:00",
+    "dlzka": 31
+  },
+  {
+    "id": "stat-plati-poistne",
+    "nazov": "Za koho platí zdravotné poistenie štát?",
+    "od": "2027-02-15T15:30:00+01:00",
+    "dlzka": 25
+  },
+  {
     "id": "doplnok-nie-je-liek",
     "nazov": "Výživový doplnok nie je liek",
     "od": "2027-02-12T15:30:00+01:00",
