@@ -1791,3 +1791,24 @@ h2 { letter-spacing: -0.025em; }
 .pf-z { overflow-wrap: anywhere; } .pf-z button { min-height: 32px; padding: 0 6px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .pf-stav { font-weight: 700; } .pf-stav:empty { display: none; }
 .pf-pasca { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Pozvánka na mobilnú appku na úvode */
+.appka { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; overflow: hidden; padding: 28px 22px 0; border: 1px solid var(--line); border-radius: 28px; background: radial-gradient(90% 120% at 100% 0, var(--glow), transparent 62%), var(--surface); }
+.appka h2 { margin: 6px 0 12px; }
+.appka-text > p:not(.eyebrow) { max-width: 60ch; margin: 0; font-size: 18px; line-height: 1.55; }
+.appka .appka-text .appka-znaky { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 20px; }
+.appka-znaky span { padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 99px; font-size: 15px; font-weight: 600; }
+.appka-btn { display: inline-flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 26px 0 20px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); font-size: 18px; font-weight: 700; text-decoration: none; box-shadow: 0 14px 34px -14px var(--accent); transition: transform .25s ease; }
+.appka-btn:hover { transform: translateY(-2px); color: var(--accent-ink); }
+.appka-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.appka-btn svg { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.appka small { display: block; margin-top: 12px; color: var(--muted); font-size: 15px; }
+.appka-tel { display: flex; justify-content: center; height: 330px; perspective: 1100px; }
+.appka-tel img { flex: none; width: clamp(140px, 42vw, 190px); height: auto; align-self: flex-start; border: 6px solid #1a222b; border-radius: 30px; box-shadow: 0 0 0 1.5px #4c5864, 0 34px 60px -18px rgba(0, 0, 0, .7); }
+.appka-tel img:first-child { margin: 34px -46px 0 0; transform: rotateY(24deg) rotateZ(-5deg); animation: appka-pohyb 7s ease-in-out infinite; }
+.appka-tel img:last-child { z-index: 1; transform: rotateY(-16deg) rotateZ(3deg); animation: appka-pohyb 7s ease-in-out -3.5s infinite; }
+@keyframes appka-pohyb { 50% { translate: 0 -12px; } }
+@media (max-width: 400px) { .appka-btn { gap: 10px; padding: 0 20px 0 16px; font-size: 17px; white-space: nowrap; } }
+@media (min-width: 860px) { .appka { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; padding: 0 20px 0 44px; } .appka-text { padding: 40px 0; } .appka-tel { height: 440px; padding-top: 34px; } .appka-tel img { width: 232px; } }
+@media (min-width: 1400px) { .appka h2 { font-size: 40px; } .appka-text > p:not(.eyebrow) { font-size: 20px; } .appka-tel { height: 520px; } .appka-tel img { width: 270px; } }
+@media (prefers-reduced-motion: reduce) { .appka-tel img { animation: none; } .appka-btn { transition: none; } }
