@@ -605,6 +605,7 @@ def site_footer(platnost_html, alts=None):
     <p>Zdroj: Zoznam kategorizovaných liekov Ministerstva zdravotníctva SR, platný od {platnost_html}, a hlásenia o dodávkach liekov ŠÚKL. Ceny sú v eurách s DPH.</p>
     <p>Stránka slúži na informáciu, nie je reklamou na lieky a nenahrádza radu lekára ani lekárnika. Poradie liekov určuje výlučne výška doplatku.</p>
     {social_links()}
+    <p><a href="{APPKA}" target="_blank" rel="noopener">Aplikácia Doplatky liekov pre Android v Google Play</a></p>
     <p>{lang_links(alts or alt_paths("root"), "sk")}</p>
   </footer>"""
 
@@ -1933,6 +1934,25 @@ def compute_versions():
         f = SITE / name
         if f.exists():
             ASSET_VER["/" + name] = hashlib.sha1(f.read_bytes()).hexdigest()[:10]
+
+
+APPKA = "https://play.google.com/store/apps/details?id=sk.doplatkyliekov.app"
+SIPKA = _svg('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>')
+
+
+def appka_html():
+    """Pozvánka na mobilnú appku na úvode. Obrazovky sú skutočné, názvy liekov sú na nich rozmazané. Po schválení v App Store doplniť aj iPhone."""
+    return f"""<section class="section appka" id="appka">
+    <div class="appka-text">
+      <p class="eyebrow">Novinka</p>
+      <h2>Doplatky liekov aj v mobile</h2>
+      <p>Odfotíte krabičku alebo recept a uvidíte doplatok aj lacnejší liek s rovnakou látkou. Nájdete lekára, lekáreň či nemocnicu v okolí a vypočítate si, či vám má poisťovňa niečo vrátiť.</p>
+      <p class="appka-znaky"><span>Zadarmo</span><span>Bez reklám</span><span>Bez registrácie</span></p>
+      <a class="appka-btn" href="{APPKA}" target="_blank" rel="noopener">{SIPKA}Stiahnuť v Google Play</a>
+      <small>Zatiaľ pre telefóny s Androidom.</small>
+    </div>
+    <div class="appka-tel" aria-hidden="true"><img src="/img3d/appka-lekari.webp" alt="" width="480" height="1091" loading="lazy"><img src="/img3d/appka-domov.webp" alt="" width="480" height="1091" loading="lazy"></div>
+  </section>"""
 
 
 def videa_html():
@@ -4541,7 +4561,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
                           f'<b>{eur(t[3][0]["dop"])}</b></a></li>' for t in tops_b[:8])
         ticker_html = (f'<section class="ticker" aria-label="Najväčšie úspory: rovnaká látka, nižší doplatok"><div class="tk-track">'
                        f'<ul>{items_t}</ul><ul aria-hidden="true">{items_t.replace("<a ", "<a tabindex=\"-1\" ")}</ul></div></section>')
-    for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header("/"), "VIDEA": videa_html(), "TILES": tiles_html, "BANNER": banner_html, "MAPA": mapa_html, "CONDS": conds_html,
+    for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header("/"), "APPKA": appka_html(), "VIDEA": videa_html(), "TILES": tiles_html, "BANNER": banner_html, "MAPA": mapa_html, "CONDS": conds_html,
                  "DEMO": demo_html, "TICKER": ticker_html,
                  "FRESH": (f'<p class="fresh">Doplatky podľa zoznamu ministerstva platného od {sk_date(cur_iso) if cur_iso else esc(PLATNOST)}'
                            f' · údaje sme naposledy overili {sk_date(dt.date.today().isoformat())} · <a href="/ako-pocitame/">Ako počítame</a></p>'),
@@ -4570,7 +4590,7 @@ document.querySelectorAll('[data-print]').forEach(function (b) {
         tiles_l = L["tiles"](L["date"](nxt["platnostIso"]) if nxt else "", n_vyp, zero_total)
         tiles_l_html = "".join(f'<a class="tile{cls}" href="{h}">{IC[ic]}<strong>{esc(t)}</strong><span>{esc(sub)}</span></a>'
                                for h, ic, t, sub, cls in tiles_l)
-        for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header_l(L, L["root"]), "TILES": tiles_l_html, "CONDS": conds_html, "VIDEA": "", "DEMO": "", "TICKER": "", "BANNER": "", "FRESH": "",
+        for k, v in {"PREFS_HEAD": PREFS_HEAD, "HEADER": site_header_l(L, L["root"]), "TILES": tiles_l_html, "CONDS": conds_html, "APPKA": "", "VIDEA": "", "DEMO": "", "TICKER": "", "BANNER": "", "FRESH": "",
                      "FOOTER": site_footer_l(L, esc(PLATNOST), alt_paths("root")), "BOTTOM": bottom_nav_l(L, L["root"]),
                      "PANELS": site_panels_l(L, L["root"])}.items():
             tl = tl.replace(f"<!--{k}-->", v)
