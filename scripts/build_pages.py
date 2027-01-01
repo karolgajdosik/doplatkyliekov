@@ -1941,17 +1941,15 @@ SIPKA = _svg('<path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/>')
 
 
 def appka_html():
-    """Pozvánka na mobilnú appku na úvode. Obrazovky sú skutočné, názvy liekov sú na nich rozmazané. Po schválení v App Store doplniť aj iPhone."""
-    return f"""<section class="section appka" id="appka">
+    """Novinka o mobilnej appke úplne hore na úvode, nízka, aby pod ňou ostalo vidieť hľadanie. Obrazovky sú skutočné, názvy liekov sú na nich rozmazané. Po schválení v App Store doplniť aj iPhone."""
+    return f"""<section class="appka" id="appka" aria-label="Novinka: mobilná aplikácia">
     <div class="appka-text">
       <p class="eyebrow">Novinka</p>
-      <h2>Doplatky liekov aj v mobile</h2>
-      <p>Odfotíte krabičku alebo recept a uvidíte doplatok aj lacnejší liek s rovnakou látkou. Nájdete lekára, lekáreň či nemocnicu v okolí a vypočítate si, či vám má poisťovňa niečo vrátiť.</p>
-      <p class="appka-znaky"><span>Zadarmo</span><span>Bez reklám</span><span>Bez registrácie</span></p>
-      <a class="appka-btn" href="{APPKA}" target="_blank" rel="noopener">{SIPKA}Stiahnuť v Google Play</a>
-      <small>Zatiaľ pre telefóny s Androidom.</small>
+      <p class="appka-nazov">Doplatky liekov aj v mobile</p>
+      <p class="appka-popis">Odfotíte krabičku a uvidíte doplatok aj lacnejší liek s rovnakou látkou. Zadarmo, bez reklám a bez registrácie.</p>
+      <div class="appka-akcia"><a class="appka-btn" href="{APPKA}" target="_blank" rel="noopener">{SIPKA}<span>Stiahnuť <span class="appka-dlhe">v Google Play</span></span></a><small>Zatiaľ pre Android</small></div>
     </div>
-    <div class="appka-tel" aria-hidden="true"><img src="/img3d/appka-lekari.webp" alt="" width="480" height="1091" loading="lazy"><img src="/img3d/appka-domov.webp" alt="" width="480" height="1091" loading="lazy"></div>
+    <div class="appka-tel" aria-hidden="true"><img src="/img3d/appka-lekari.webp" alt="" width="480" height="1091"><img src="/img3d/appka-domov.webp" alt="" width="480" height="1091"></div>
   </section>"""
 
 
