@@ -4,7 +4,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from poistka_zoznamu import prevezmi
+from poistka_zoznamu import je_kopia, prevezmi
 
 d = Path(tempfile.mkdtemp())
 
@@ -27,4 +27,5 @@ assert not beh(JAN, B, "2027-01-02"), "po zrušení sa čaká odznova"
 assert not beh(JAN, C, "2027-01-03"), "iná zmena čaká odznova"
 assert beh(JAN, C, "2027-01-04"), "zmena potvrdená v iný deň prejde"
 assert beh(FEB, B, "2027-01-20"), "nový mesiac sa prevezme hneď"
+assert je_kopia({"X": [3, 1, 2]}, A) and not je_kopia(B, A) and not je_kopia(C, A) and not je_kopia({}, {}), "kópia platného zoznamu"
 print("poistka zoznamu: v poriadku")
