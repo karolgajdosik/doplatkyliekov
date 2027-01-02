@@ -1,5 +1,41 @@
 [
   {
+    "id": "platba-navyse",
+    "nazov": "Môže lekár pýtať peniaze navyše?",
+    "od": "2027-03-12T15:30:00+01:00",
+    "dlzka": 27
+  },
+  {
+    "id": "lekar-v-inej-krajine",
+    "nazov": "K lekárovi do inej krajiny. Vráti ti poisťovňa peniaze?",
+    "od": "2027-03-10T15:30:00+01:00",
+    "dlzka": 27
+  },
+  {
+    "id": "prva-pomoc-je-povinnost",
+    "nazov": "Prvá pomoc je povinnosť zo zákona",
+    "od": "2027-03-08T15:30:00+01:00",
+    "dlzka": 22
+  },
+  {
+    "id": "lekar-na-dovolenke",
+    "nazov": "Tvoj lekár má dovolenku. Kto ťa ošetrí?",
+    "od": "2027-03-05T15:30:00+01:00",
+    "dlzka": 24
+  },
+  {
+    "id": "vychadzky-na-pn",
+    "nazov": "Môžeš ísť na PN von?",
+    "od": "2027-03-03T15:30:00+01:00",
+    "dlzka": 23
+  },
+  {
+    "id": "kto-sa-pozeral",
+    "nazov": "Kto sa pozeral do tvojej zdravotnej knižky?",
+    "od": "2027-03-01T15:30:00+01:00",
+    "dlzka": 22
+  },
+  {
     "id": "zriedkava-choroba",
     "nazov": "Koľko ľudí má zriedkavú chorobu?",
     "od": "2027-02-26T15:30:00+01:00",
