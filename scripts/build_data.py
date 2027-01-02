@@ -30,7 +30,7 @@ import openpyxl
 
 sys.path.insert(0, str(Path(__file__).parent))
 from build_pages import lean_groups  # noqa: E402
-from poistka_zoznamu import prevezmi  # noqa: E402
+from poistka_zoznamu import je_kopia, prevezmi  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE_DATA = ROOT / "site" / "data.json"
@@ -422,6 +422,9 @@ def main():
         nb = ng = None
         if (DATA / "next.json").exists():
             nb = True
+    if ng and je_kopia(prices_map(ng), prices_map(groups)):
+        print(f"Zoznam od {label(ny, nm)} je len kópia platného zoznamu, beriem ho ako nezverejnený")
+        nb = ng = None
     if ng:
         novy = {"platnost": label(ny, nm), "platnostIso": f"{ny}-{nm:02d}-01", "prices": prices_map(ng)}
         prevziat, zmien = prevezmi(DATA, novy, today.isoformat())

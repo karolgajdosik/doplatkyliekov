@@ -3,6 +3,9 @@
 Prvý zverejnený zoznam sa prevezme hneď. Keď sa už prevzatý zoznam na ten istý mesiac zmení, nová podoba sa uloží
 až vtedy, keď ju ministerstvo vráti aj v iný deň. Dovtedy ostáva predošlá. Dôvod: 30. 12. 2026 prišli jeden deň iné
 ceny na január (podľa všetkého februárový návrh) a na druhý deň sa vrátili pôvodné.
+
+Zoznam úplne zhodný s platným sa berie ako nezverejnený: 1. 1. 2027 bola na podstránke februára len kópia januárového
+a web preto hlásil „0 zmien od 1. februára“ namiesto januárových zmien. Medzi mesiacmi sa vždy zmenia desiatky balení.
 """
 
 import hashlib
@@ -14,6 +17,11 @@ def _nacitaj(p):
         return json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+
+
+def je_kopia(ceny, platne):
+    """True, ak sú ceny budúceho zoznamu do jedného zhodné s platným zoznamom."""
+    return bool(ceny) and {k: list(v) for k, v in ceny.items()} == {k: list(v) for k, v in platne.items()}
 
 
 def prevezmi(data, novy, dnes):
