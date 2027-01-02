@@ -253,7 +253,12 @@ await check('Ochranný limit – kalkulačka', async () => {
   await page.fill('#suma', '150');
   await page.locator('#suma').dispatchEvent('input');
   await page.waitForFunction(() => (document.querySelector('#vysledok') || {}).textContent?.trim().length > 10);
-  return 'výsledok zobrazený';
+  // sumy majú byť na aktuálny rok (LIMIT_ROK sa prepína sám 1. 1., ak je rok v PMMZ a od Nového roka prebehol build)
+  const h = await page.evaluate(() => [...document.querySelectorAll('h2')].map((e) => e.textContent).find((t) => /Limity na štvrťrok/.test(t)) || '');
+  const rok = new Date().getFullYear();
+  assert(h.includes('(' + rok + ')'), `sumy limitu nie sú na rok ${rok}: „${h.trim()}“`);
+  const hr = await page.evaluate(() => (document.body.innerText.match(/[Dd]ôchodok do ([\d\s ]+,\d{2}) €/) || [])[1] || '');
+  return `výsledok zobrazený, sumy na rok ${rok}` + (hr ? `, hranica dôchodku ${hr.trim()} €` : '');
 });
 
 await check('Lekárne a pobočky v okolí – hľadanie obce', async () => {
